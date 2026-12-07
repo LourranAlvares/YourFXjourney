@@ -53,7 +53,7 @@ const assert = require("node:assert/strict"),
     await p.evaluate(() => {
       taGo("trades");
       F.sym = "OTHER";
-      diaryMonth = "2020-01";
+      diaryDate = "2020-01-01";
       edit(null);
     });
     await p.locator("#f_symbol").fill("EURUSD");
@@ -63,8 +63,8 @@ const assert = require("node:assert/strict"),
       .locator("#dlg")
       .getByRole("button", { name: "Salvar", exact: true })
       .click();
-    assert.equal(await p.evaluate(() => diaryMonth), "2026-10");
-    assert.equal(await p.evaluate(() => F.sym), "");
+    assert.equal(await p.evaluate(() => diaryDate), "2026-10-01");
+    assert.equal(await p.evaluate(() => F.sym), "OTHER");
     const tradeId = await p.evaluate(() => S.trades[0].id);
     await p.reload();
     await p.waitForSelector(".smc-home");

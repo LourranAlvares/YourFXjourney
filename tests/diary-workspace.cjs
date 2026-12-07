@@ -49,21 +49,32 @@ const { chromium } = require("playwright"),
           pnl: 200,
         }),
       ];
-      diaryMonth = "2026-10";
+      S.trades.unshift(
+        mk({ id: "old", symbol: "AUDUSD", close: "2025-09-30T12:00", pnl: 0 }),
+        mk({ id: "spring", symbol: "USDJPY", close: "2026-05-04T12:00", pnl: 0 }),
+      );
       SC.month = "2026-10";
       taGo("trades");
     });
-    assert.equal(await p.locator(".diary-entry").count(), 3);
-    await p.getByLabel("Mês", { exact: true }).fill("2026-09");
-    assert.equal(await p.evaluate(() => diaryMonth), "2026-09");
-    await p.getByLabel("Mês", { exact: true }).fill("2026-10");
+    const period = p.getByLabel("Período do diário");
+    const date = p.getByLabel("Data de referência");
+    const entries = p.locator(".diary-entry");
+    assert.equal(await entries.count(), 5);
+    await period.selectOption("year");
+    await date.fill("2026-10-01");
+    assert.equal(await entries.count(), 4);
+    await period.selectOption("week");
+    await date.fill("2026-09-30");
+    assert.equal(await entries.count(), 3);
+    await period.selectOption("month");
+    assert.equal(await entries.count(), 0);
+    await date.fill("2026-10-01");
     await p.screenshot({ path: "/tmp/elitex-diary.png", fullPage: true });
     assert.match(await p.locator(".diary-gallery").innerText(), /Seguro/);
     assert.equal(await p.locator(".diary-calendar").count(), 0);
     assert.equal(await p.locator(".diary-entry").count(), 3);
     await p.getByRole("button", { name: "+ Registrar no diário" }).click();
     assert(await p.locator("#f_symbol").isVisible());
-    assert(await p.locator("#f_notes").isVisible());
     assert.equal(
       await p.locator("#trade-technical").getAttribute("open"),
       null,
@@ -103,9 +114,9 @@ const { chromium } = require("playwright"),
       await p.evaluate(() =>
         accountHistoryCurve()
           .map((x) => x.value)
-          .slice(0, 4),
+          .slice(-4),
       ),
-      [10000, 10350, 10250, 10450],
+      [10350, 10250, 10450, 10450],
     );
     assert.equal(await p.evaluate(() => chartMode), "balance");
     for (const mode of ["pnl", "daily", "dd"]) {

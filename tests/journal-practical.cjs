@@ -83,6 +83,30 @@ const assert = require("node:assert/strict"),
     await p.reload();
     await p.waitForSelector(".smc-home");
     assert.equal(await p.evaluate(() => S.trades.at(-1).pnl), -5.2);
+    const screenshotId = await p.evaluate(() => {
+      const draft = mk({ id: "legacy-screenshot", img: [document.createElement("canvas").toDataURL()] });
+      S.tradeDrafts.push(draft);
+      draft.screenshotIntake = true;
+      draft.close = "2026-11-04T14:00";
+      draft.pnl = -20;
+      draft.notes = "Perda conferida";
+      return draft.id;
+    });
+    await p.evaluate((id) => {
+      taGo("trades");
+      editShotDraft(id);
+    }, screenshotId);
+    await p.getByRole("button", { name: "Confirmar dados e concluir" }).click();
+    await p.waitForFunction((id) => S.trades.some((t) => t.id === id), screenshotId);
+    assert(await p.evaluate((id) => !S.tradeDrafts.some((t) => t.id === id), screenshotId));
+    await p.evaluate((id) => edit(id), screenshotId);
+    await p.getByRole("button", { name: "Salvar", exact: true }).click();
+    await p.reload();
+    await p.waitForSelector(".smc-home");
+    const recovered = await p.evaluate((id) => S.trades.find((t) => t.id === id), screenshotId);
+    assert.equal(recovered.pnl, -20);
+    assert.equal(recovered.notes, "Perda conferida");
+    assert.equal(recovered.img.length, 1);
     await p.evaluate(() => {
       taGo("trades");
       edit(null);

@@ -132,16 +132,20 @@ async function diarySaveRecord(mode = "auto") {
     }
     if (cur !== trade || K !== owner || !dialog.open) return false;
     const record = diaryReadRecord();
+    const review = document.getElementById("shot-reviewed");
+    const alreadyRealized = S.trades.some((t) => t.id === record.id);
     const confirmed =
-      !record.screenshotIntake ||
-      !!document.getElementById("shot-reviewed")?.checked;
-    const realized =
-      mode !== "planned" &&
+      mode === "complete" ||
+      (review ? review.checked : !record.screenshotIntake || alreadyRealized);
+    const hasResult =
       /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(record.close || "") &&
       Number.isFinite(Date.parse(record.close)) &&
-      typeof record.pnl === "number" &&
-      Number.isFinite(record.pnl) &&
-      confirmed;
+      Number.isFinite(record.pnl);
+    if (mode === "complete" && !hasResult)
+      throw Error("Informe a data e a hora de fechamento e o resultado da operação.");
+    if (alreadyRealized && hasResult && !confirmed)
+      throw Error("Confirme os campos reconhecidos antes de salvar a nova leitura do print.");
+    const realized = mode !== "planned" && hasResult && confirmed;
     const now = new Date().toISOString();
     record.createdAt = record.createdAt || now;
     record.updatedAt = now;
@@ -168,9 +172,9 @@ async function diarySaveRecord(mode = "auto") {
     // Persist first: a quota/auth failure must keep both saved records and this editor intact.
     persistState(next);
     S = next;
-    if (realized) {
-      diaryMonth = record.close.slice(0, 7);
-      F = { ...F, from: "", to: "", sym: "", strat: "" };
+    if (realized && tab === "trades") {
+      diaryDate = record.close.slice(0, 10);
+      diaryPage = 0;
     }
     shotGeneration++;
     dialog.close();
@@ -219,11 +223,20 @@ function diaryEditPartial(id) {
     document.getElementById("f_leverage").value = cur.leverage ?? "";
   thumbs();
   if (typeof journalQuickRefresh === "function") journalQuickRefresh(true);
+  const save = document.querySelector('#dlg button[onclick="saveT()"]');
+  const complete = document.createElement("button");
+  complete.className = "b";
+  complete.type = "button";
+  complete.textContent = cur.screenshotIntake
+    ? "Confirmar dados e concluir"
+    : "Concluir operação";
+  complete.onclick = () => diarySaveRecord("complete");
+  save.after(complete);
   document.getElementById("shot-status").textContent =
-    "Todos os campos são opcionais. Seus prints e notas podem ser salvos sem resultado financeiro.";
+    "Para concluir, informe o resultado e o fechamento. Confira os dados do print, se houver.";
+  if (typeof journalQuickRefresh === "function") journalQuickRefresh();
 }
-function diaryPartialList() {
-  const records = S.tradeDrafts || [];
+function diaryPartialList(records) {
   if (!records.length) return "";
   return `<section class="card diary-partials" aria-label="Registros do Diário sem resultado"><div class="section-head"><h2>Registros salvos · sem resultado confirmado</h2><span>${records.length} registro(s)</span></div><p class="muted-note">Prints, notas e planejamentos permanecem registrados. Sem fechamento e resultado confirmado, não entram no P&L ou win rate.</p><div class="diary-partial-grid">${[
     ...records,

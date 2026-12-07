@@ -11043,8 +11043,7 @@ body.smc-shell .ta-event-values b {
     padding: 8px;
     font-size: 16px;
   }
-  body.smc-shell .ta-economic-toolbar > .row,
-  body.smc-shell .diary-heading > .row {
+  body.smc-shell .ta-economic-toolbar > .row {
     display: grid;
     grid-template-columns: 38px minmax(0, 1fr) 38px auto;
     gap: 8px;
@@ -11059,7 +11058,8 @@ body.smc-shell .ta-event-values b {
     font-size: 11px;
   }
   body.smc-shell .ta-economic-toolbar input[type="date"],
-  body.smc-shell .diary-heading input[type="month"] {
+  body.smc-shell .diary-heading input[type="date"],
+  body.smc-shell .diary-heading select {
     width: 100%;
     height: 44px;
     font-size: 16px;
@@ -11073,12 +11073,6 @@ body.smc-shell .ta-event-values b {
     align-items: center;
     gap: 8px;
     margin-top: 5px;
-  }
-  body.smc-shell .diary-heading > .row {
-    grid-template-columns: 38px minmax(0, 1fr) 38px;
-  }
-  body.smc-shell .diary-heading > .row > button:nth-of-type(n + 3) {
-    grid-column: 1/-1;
   }
   body.smc-shell .ta-economic-events {
     padding: 12px;
@@ -11178,22 +11172,8 @@ body.smc-shell .share-live-day.premium-selected {
 }
 @media (max-width: 760px) {
   body.smc-shell .diary-heading > .row {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  body.smc-shell .diary-heading > .row > button:first-of-type {
-    grid-column: 1;
-  }
-  body.smc-shell .diary-heading > .row > label {
-    grid-column: 2 / span 4;
-  }
-  body.smc-shell .diary-heading > .row > button:nth-of-type(2) {
-    grid-column: 6;
-  }
-  body.smc-shell .diary-heading > .row > button:nth-of-type(3) {
-    grid-column: 1 / span 3;
-  }
-  body.smc-shell .diary-heading > .row > button:nth-of-type(4) {
-    grid-column: 4 / span 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   body.smc-shell .diary-heading .grid .k b {
     font-size: clamp(18px, 5vw, 22px);
@@ -12006,12 +11986,6 @@ body.smc-shell .diary-heading > .row .growth-insights-host {
 }
 body.smc-shell .diary-heading > .row .growth-insights-host[open] {
   flex: 1 0 100%;
-}
-@media (max-width: 760px) {
-  body.smc-shell .diary-heading > .row > button:nth-of-type(5),
-  body.smc-shell .diary-heading > .row .growth-insights-host {
-    grid-column: 1/-1;
-  }
 }
 body.smc-shell .diary-day {
   min-height: 56px;
@@ -13932,8 +13906,8 @@ const blk=(t,m,o)=>`<div class=card><h2>${t}</h2>${bars(m,o||Object.keys(m).sort
 const empty='<div class=card><h2>Comece importando seus trades</h2><p>Vá em <b>Trades</b>, envie o CSV exportado do TradingView (Strategy Tester ou History do Paper Trading/Broker) ou adicione trades manualmente. Todos os dados ficam apenas neste navegador.</p></div>';
 // ---------- views ----------
 function tbl(ts){return terminalTradeTable(ts)}
-function vTrades(ts){return shotDraftList()+diaryWorkspace(ts)+`<details class=card><summary>Importar histórico · TradingView / MT5</summary><h2>Importar TradingView ou MetaTrader 5</h2><div class=row><input id=isym placeholder="Ativo (ex. EURUSD) – só Strategy Tester"><input id=fi type=file accept=".csv,.txt,.xlsx,.htm,.html"><button class=b onclick="doImport()">Importar</button></div><div id=imsg></div><small><b>MT5:</b> Histórico → período completo → Relatório → HTML (.htm/.html), com a tabela de posições fechadas. Também aceita CSV equivalente. <b>TradingView:</b> <b>Strategy Tester → Lista de trades → Download (CSV)</b> e <b>Painel de trading → History → Exportar (CSV, todas as colunas)</b>. Nada é inventado: campos que o arquivo não traz (risco, estratégia, setup, prints) ficam vazios para você preencher. Horários são mantidos como no arquivo. * = P&L estimado.</small></details>
-<div class=row><button class=b onclick="edit(null)">+ Novo trade</button><button class="b s" onclick="bk()">Exportar backup</button><label class="b s">Restaurar backup<input type=file accept=".json" hidden onchange="rb(this.files[0])"></label><button class="b s clear-history-button" onclick="openClearHistory()" ${S.trades.length?'':'disabled'}>Limpar histórico</button></div><details class=card><summary>Todos os registros · tabela e gestão do histórico</summary>${tbl([...ts].sort((a,b)=>a.close<b.close?1:-1))||'<p class=mu>Nenhum trade.</p>'}</details>`}
+function vTrades(){return diaryWorkspace()+`<details class=card><summary>Importar histórico · TradingView / MT5</summary><h2>Importar TradingView ou MetaTrader 5</h2><div class=row><input id=isym placeholder="Ativo (ex. EURUSD) – só Strategy Tester"><input id=fi type=file accept=".csv,.txt,.xlsx,.htm,.html"><button class=b onclick="doImport()">Importar</button></div><div id=imsg></div><small><b>MT5:</b> Histórico → período completo → Relatório → HTML (.htm/.html), com a tabela de posições fechadas. Também aceita CSV equivalente. <b>TradingView:</b> <b>Strategy Tester → Lista de trades → Download (CSV)</b> e <b>Painel de trading → History → Exportar (CSV, todas as colunas)</b>. Nada é inventado: campos que o arquivo não traz (risco, estratégia, setup, prints) ficam vazios para você preencher. Horários são mantidos como no arquivo. * = P&L estimado.</small></details>
+<div class=row><button class=b onclick="edit(null)">+ Novo trade</button><button class="b s" onclick="bk()">Exportar backup</button><label class="b s">Restaurar backup<input type=file accept=".json" hidden onchange="rb(this.files[0])"></label><button class="b s clear-history-button" onclick="openClearHistory()" ${S.trades.length?'':'disabled'}>Limpar histórico</button></div><details class=card><summary>Todos os registros · tabela e gestão do histórico</summary>${tbl(S.trades.filter(t=>t.close).sort((a,b)=>b.close.localeCompare(a.close)))||'<p class=mu>Nenhum trade.</p>'}</details>`}
 const wdo=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 function vAna(ts){return eliteAnalysisView(ts)}
 function pats(ts){const A=st(ts),o=[];if(A.n<10)return[['','Poucos dados ('+A.n+' trades). Padrões só ficam confiáveis com amostras maiores (idealmente 30+ por grupo).']];const L=(k,s)=>`${k}: ${s.n} trades, resultado ${money(s.net)}, win rate ${s.wr.toFixed(0)}%`;
@@ -14116,7 +14090,6 @@ async function shotLoadLibrary(){if(embeddedShotRuntime())return;if(globalThis.T
 async function readTradingShot(file,options={}){if(!file)return;const run=++shotGeneration,trade=cur;let attached=false;if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>20*1024*1024){$('#shot-status').textContent='Use uma imagem PNG, JPEG ou WebP de até 20 MB.';return}const status=text=>{if(cur===trade&&run===shotGeneration&&$('#shot-status')){$('#shot-status').textContent=text;if($('#journal-reader-note'))$('#journal-reader-note').textContent=text}};status('Abrindo imagem…');try{const canvas=await diaryTrackImage(trade,decodeShotImage(file));if(cur!==trade||run!==shotGeneration||!$('#dlg').open)return;cur.screenshotIntake=true;if(!options.existing)cur.img.push(canvas.toDataURL('image/jpeg',.85));attached=true;thumbs();if(typeof journalResetReview==='function')journalResetReview();$('#shot-results').innerHTML='<p>Print aberto. Preparando identificação dos dados…</p><label class="shot-review"><input id="shot-reviewed" type="checkbox"> Conferi os dados antes de salvar</label>';status('Print aberto. Iniciando leitura…');await shotLoadLibrary();if(cur!==trade||run!==shotGeneration)return;if(!shotWorker)shotWorker=Tesseract.createWorker(['eng','por'],1,{workerPath:new URL('vendor/ocr/worker.min.js',location.href).href,corePath:new URL('vendor/ocr/core/',location.href).href,langPath:new URL('vendor/ocr/lang/',location.href).href,workerBlobURL:false,cacheMethod:'none',...(shotRuntime||{}),errorHandler:e=>status('Falha na leitura. O print continua anexado; tente novamente.'),logger:m=>status(m.status==='recognizing text'?'Lendo imagem… '+Math.round(m.progress*100)+'%':'Preparando o reconhecimento…')}).catch(e=>{shotWorker=null;throw e});const worker=await shotWait(shotWorker);const reading=await shotWait(shotReadChart(worker,canvas,()=>cur===trade&&run===shotGeneration&&$('#dlg').open,status));if(cur!==trade||run!==shotGeneration||!$('#dlg').open)return;const {result,parsed}=reading;const applied=[];for(const [key,value] of Object.entries(parsed.fields)){const input=$('#f_'+key);if(input&&input.value===''){input.value=value;applied.push(key)}}if(cur.isNew&&$('#f_side').value===cur.side){$('#f_side').value=parsed.fields.side||''}cur.shotEvidence={engine:'tesseract-7',reader:'TV-3',confidence:Math.round(result.data.confidence),issues:parsed.issues};if(typeof journalResetReview==='function')journalResetReview();$('#shot-results').innerHTML=`<p>${applied.length} campo(s) preenchido(s). Confira os valores que serão salvos; campos já preenchidos foram preservados.</p><div class="shot-summary">${Object.entries(parsed.fields).map(([key,value])=>`<div><small>${esc(FL.find(f=>f[0]===key)?.[1]||key)}</small><b>${esc(key==='side'?($('#f_side').value==='long'?'Compra':$('#f_side').value==='short'?'Venda':'Não identificado'):($('#f_'+key)?.value??value))}</b></div>`).join('')}</div>${parsed.issues.map(t=>`<p class="mu">${esc(t)}</p>`).join('')}<label class="shot-review"><input id="shot-reviewed" type="checkbox"> Conferi os campos reconhecidos com o print</label>`;$('#trade-technical').open=typeof journalQuickRefresh!=='function'&&Object.keys(parsed.fields).some(key=>!['symbol','close','pnl'].includes(key));thumbs();if(typeof journalQuickRefresh==='function')journalQuickRefresh(true);status(Object.keys(parsed.fields).length?(['entry','stop','target'].some(k=>parsed.fields[k]!=null)?'Leitura concluída. Confira os campos sugeridos antes de salvar.':'Leitura parcial: alguns dados não ficaram legíveis. Use Preencher com IA ou revise os campos ausentes.'):'Não consegui identificar campos com segurança. O print está anexado: tente uma captura mais nítida ou recortada na operação, ou preencha os campos que quiser.')}catch(e){if(cur===trade&&run===shotGeneration){const failed=shotWorker;shotWorker=null;Promise.resolve(failed).then(w=>w?.terminate?.()).catch(()=>{})}status((e.message||'Não foi possível ler os dados.')+(attached?' O print permanece anexado. Você pode salvar o registro e revisar os campos quando quiser.':' Nenhum print foi anexado. Escolha outra imagem ou salve somente suas notas.'));if(cur===trade&&run===shotGeneration)shotGeneration++}}
 function saveShotDraft(){return diarySaveRecord('planned')}
 function editShotDraft(id){return diaryEditPartial(id)}
-function shotDraftList(){return diaryPartialList()}
 function deleteShotDraft(id){if(confirm('Excluir este planejamento?')){S.tradeDrafts=(S.tradeDrafts||[]).filter(t=>t.id!==id);save();R()}}
 document.addEventListener('paste',event=>{if(!$('#dlg').open)return;const f=[...(event.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'))?.getAsFile();if(f){event.preventDefault();readTradingShot(f)}});
 
@@ -18111,9 +18084,8 @@ premiumMotion.addEventListener("change", () => {
 });
 </script>
 <script>/* Diary projections reuse existing records; no inferred profits or emotions. */
-let diaryMonth = new Date().toISOString().slice(0, 7),
-  diarySelected = "",
-  diaryMode = "gallery",
+let diaryPeriod = "all",
+  diaryDate = "",
   diaryPage = 0,
   diaryPageKey = "";
 function accountHistoryCurve() {
@@ -18143,48 +18115,33 @@ function accountHistoryCurve() {
   if (points.at(-1).date < today) points.push({ date: today, value, n: 0 });
   return points;
 }
-function diaryMove(n) {
-  const [y, m] = diaryMonth.split("-").map(Number);
-  diaryMonth = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7);
-  diarySelected = "";
+function diarySetPeriod(period, date = diaryDate) {
+  diaryPeriod = period;
+  diaryDate = date;
   R();
 }
-function diaryChoose(date) {
-  diarySelected = diarySelected === date ? "" : date;
-  R();
-}
-function diaryLatest() {
-  const rows = ft()
-    .filter((t) => t.close)
-    .sort((a, b) => a.close.localeCompare(b.close));
-  if (rows.length) diaryMonth = day(rows.at(-1)).slice(0, 7);
-  diarySelected = "";
-  R();
-}
-let diaryVisited = false;
-function diaryWorkspace(ts) {
-  if (!diaryVisited) {
-    diaryVisited = true;
-    if (ts.length && !ts.some((t) => day(t).slice(0, 7) === diaryMonth))
-      diaryMonth = [...ts]
-        .sort((a, b) => b.close.localeCompare(a.close))[0]
-        .close.slice(0, 7);
+function diaryRange() {
+  const anchor = diaryDate || taDailyDate();
+  if (diaryPeriod === "all") return null;
+  if (diaryPeriod === "year") {
+    const year = anchor.slice(0, 4);
+    return { from: year + "-01-01", to: year + "-12-31" };
   }
-  const month = ts.filter((t) => day(t).slice(0, 7) === diaryMonth),
-    rows = month
-      .filter((t) => !diarySelected || day(t) === diarySelected)
-      .sort((a, b) => b.close.localeCompare(a.close)),
-    totals = st(month),
-    known = month.map(realizedTradeR).filter((x) => x.value !== null);
+  return GrowthEngine.bounds(diaryPeriod, anchor);
+}
+function diaryWorkspace() {
+  const range = diaryRange();
+  const inRange = (record) => {
+    const date = record.close?.slice(0, 10);
+    return !range || (date >= range.from && date <= range.to);
+  };
+  const rows = S.trades
+    .filter((t) => t.close && inRange(t))
+    .sort((a, b) => b.close.localeCompare(a.close));
+  const totals = st(rows),
+    known = rows.map(realizedTradeR).filter((x) => x.value !== null);
 
-  const pageKey = [
-    diaryMonth,
-    diarySelected,
-    F.from,
-    F.to,
-    F.sym,
-    F.strat,
-  ].join("|");
+  const pageKey = range ? range.from + "|" + range.to : "all";
   if (pageKey !== diaryPageKey) {
     diaryPage = 0;
     diaryPageKey = pageKey;
@@ -18200,7 +18157,13 @@ function diaryWorkspace(ts) {
     g.pnl += t.pnl;
     groups.set(t.emotion, g);
   });
-  return `<section class="card diary-heading" aria-label="Resumo e navegação do diário"><div class="row"><button class="b s" onclick="diaryMove(-1)" aria-label="Mês anterior">‹</button><label><span class="sr-only">Mês</span><input type="month" value="${diaryMonth}" onchange="if(/^\\d{4}-\\d{2}$/.test(this.value)){diaryMonth=this.value;diarySelected='';R()}"></label><button class="b s" onclick="diaryMove(1)" aria-label="Próximo mês">›</button><button class="b s" onclick="diaryLatest()">Últimos registros</button><button class="b s" onclick="diarySelected='';R()">Mês completo</button><button class="b" onclick="diaryNew()">+ Registrar no diário</button></div><div class="grid">${kp("Resultado no mês", money(totals.net), cl(totals.net))}${kp("Operações", month.length)}${kp(known.length === month.length ? "R realizado" : "R conhecido · parcial", known.length ? shareR(known.reduce((a, b) => a + b.value, 0)) : "—", "", known.length + "/" + month.length + " com R conhecido")}${kp("Com diário", month.filter((t) => t.notes || t.feelings || t.img?.length).length)}</div></section><div class="diary-workspace-layout"><section class="diary-records-panel"><div class="section-head"><h2>${diarySelected ? "Registros de " + diarySelected : "Galeria do mês"}</h2><span>${rows.length} operações${diarySelected ? " · " + money(st(rows).net) : ""}</span></div><div class="diary-pagination"><span>${rows.length ? `${diaryPage * 12 + 1}–${Math.min(rows.length, diaryPage * 12 + 12)} de ${rows.length} registros` : "Nenhum registro"}</span><div><button class="b s" onclick="diaryPageMove(-1)" ${diaryPage === 0 ? "disabled" : ""}>Anteriores</button><span>Página ${diaryPage + 1} de ${pageCount}</span><button class="b s" onclick="diaryPageMove(1)" ${diaryPage >= pageCount - 1 ? "disabled" : ""}>Próximos</button></div></div><div class="diary-gallery">${pageRows.map((t) => diaryCard(t)).join("") || '<section class="card"><h3>Nenhum registro neste período</h3><p>Use “Últimos registros”, ajuste os filtros ou registre uma operação.</p></section>'}</div></section></div><details class="card diary-patterns"><summary>Padrões nos seus registros</summary>${diaryPatterns(rows)}${groups.size ? Array.from(groups, ([name, g]) => `<p><b>${esc(name)}</b> · ${g.n} operações · ${money(g.pnl)} ${g.n < 10 ? "· amostra pequena" : ""}</p>`).join("") : "<p>Registre como se sentiu para comparar sua execução ao longo do tempo.</p>"}<p class="muted-note">Somente sentimentos informados pelo usuário; associação descritiva, sem concluir causa ou eficiência. Os filtros do diário também se aplicam aqui.</p></details>`;
+  const periods = [
+    ["all", "Todo o histórico"],
+    ["week", "Semanal"],
+    ["month", "Mensal"],
+    ["year", "Anual"],
+  ];
+  return `<section class="card diary-heading" aria-label="Resumo e navegação do diário"><div class="row"><label>Período do diário <select onchange="diarySetPeriod(this.value)">${periods.map(([value, label]) => `<option value="${value}" ${value === diaryPeriod ? "selected" : ""}>${label}</option>`).join("")}</select></label>${range ? `<label>Data de referência <input type="date" value="${esc(diaryDate || taDailyDate())}" onchange="diarySetPeriod(diaryPeriod,this.value)"></label><small>${range.from} a ${range.to}</small>` : ""}<button class="b" onclick="diaryNew()">+ Registrar no diário</button></div><div class="grid">${kp("Resultado no período", money(totals.net), cl(totals.net))}${kp("Operações", rows.length)}${kp(known.length === rows.length ? "R realizado" : "R conhecido · parcial", known.length ? shareR(known.reduce((a, b) => a + b.value, 0)) : "—", "", known.length + "/" + rows.length + " com R conhecido")}${kp("Com diário", rows.filter((t) => t.notes || t.feelings || t.img?.length).length)}</div></section><div class="diary-workspace-layout"><section class="diary-records-panel"><div class="section-head"><h2>Histórico de operações</h2><span>${rows.length} operações</span></div><div class="diary-pagination"><span>${rows.length ? `${diaryPage * 12 + 1}–${Math.min(rows.length, diaryPage * 12 + 12)} de ${rows.length} registros` : "Nenhum registro"}</span><div><button class="b s" onclick="diaryPageMove(-1)" ${diaryPage === 0 ? "disabled" : ""}>Anteriores</button><span>Página ${diaryPage + 1} de ${pageCount}</span><button class="b s" onclick="diaryPageMove(1)" ${diaryPage >= pageCount - 1 ? "disabled" : ""}>Próximos</button></div></div><div class="diary-gallery">${pageRows.map((t) => diaryCard(t)).join("") || '<section class="card"><h3>Nenhum registro neste período</h3><p>Ajuste o período ou registre uma operação.</p></section>'}</div></section></div>${diaryPartialList((S.tradeDrafts || []).filter(inRange))}<details class="card diary-patterns"><summary>Padrões nos seus registros</summary>${diaryPatterns(rows)}${groups.size ? Array.from(groups, ([name, g]) => `<p><b>${esc(name)}</b> · ${g.n} operações · ${money(g.pnl)} ${g.n < 10 ? "· amostra pequena" : ""}</p>`).join("") : "<p>Registre como se sentiu para comparar sua execução ao longo do tempo.</p>"}<p class="muted-note">Somente sentimentos informados pelo usuário; associação descritiva, sem concluir causa ou eficiência. Os filtros do diário também se aplicam aqui.</p></details>`;
 }
 function diaryPageMove(delta) {
   diaryPage += delta;
@@ -18226,7 +18189,7 @@ function diaryCard(t) {
     )}<div class="diary-entry-actions"><button class="b s" data-id="${esc(t.id)}" onclick="edit(this.dataset.id)">Abrir / completar diário</button></div></article>`;
 }
 function diaryNew() {
-  edit(null, diarySelected || undefined);
+  edit(null);
   const details = document.querySelector("#trade-technical");
   if (details) details.open = false;
   document.querySelector("#f_notes")?.focus();
@@ -18424,16 +18387,20 @@ async function diarySaveRecord(mode = "auto") {
     }
     if (cur !== trade || K !== owner || !dialog.open) return false;
     const record = diaryReadRecord();
+    const review = document.getElementById("shot-reviewed");
+    const alreadyRealized = S.trades.some((t) => t.id === record.id);
     const confirmed =
-      !record.screenshotIntake ||
-      !!document.getElementById("shot-reviewed")?.checked;
-    const realized =
-      mode !== "planned" &&
+      mode === "complete" ||
+      (review ? review.checked : !record.screenshotIntake || alreadyRealized);
+    const hasResult =
       /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(record.close || "") &&
       Number.isFinite(Date.parse(record.close)) &&
-      typeof record.pnl === "number" &&
-      Number.isFinite(record.pnl) &&
-      confirmed;
+      Number.isFinite(record.pnl);
+    if (mode === "complete" && !hasResult)
+      throw Error("Informe a data e a hora de fechamento e o resultado da operação.");
+    if (alreadyRealized && hasResult && !confirmed)
+      throw Error("Confirme os campos reconhecidos antes de salvar a nova leitura do print.");
+    const realized = mode !== "planned" && hasResult && confirmed;
     const now = new Date().toISOString();
     record.createdAt = record.createdAt || now;
     record.updatedAt = now;
@@ -18460,9 +18427,9 @@ async function diarySaveRecord(mode = "auto") {
     // Persist first: a quota/auth failure must keep both saved records and this editor intact.
     persistState(next);
     S = next;
-    if (realized) {
-      diaryMonth = record.close.slice(0, 7);
-      F = { ...F, from: "", to: "", sym: "", strat: "" };
+    if (realized && tab === "trades") {
+      diaryDate = record.close.slice(0, 10);
+      diaryPage = 0;
     }
     shotGeneration++;
     dialog.close();
@@ -18511,11 +18478,20 @@ function diaryEditPartial(id) {
     document.getElementById("f_leverage").value = cur.leverage ?? "";
   thumbs();
   if (typeof journalQuickRefresh === "function") journalQuickRefresh(true);
+  const save = document.querySelector('#dlg button[onclick="saveT()"]');
+  const complete = document.createElement("button");
+  complete.className = "b";
+  complete.type = "button";
+  complete.textContent = cur.screenshotIntake
+    ? "Confirmar dados e concluir"
+    : "Concluir operação";
+  complete.onclick = () => diarySaveRecord("complete");
+  save.after(complete);
   document.getElementById("shot-status").textContent =
-    "Todos os campos são opcionais. Seus prints e notas podem ser salvos sem resultado financeiro.";
+    "Para concluir, informe o resultado e o fechamento. Confira os dados do print, se houver.";
+  if (typeof journalQuickRefresh === "function") journalQuickRefresh();
 }
-function diaryPartialList() {
-  const records = S.tradeDrafts || [];
+function diaryPartialList(records) {
   if (!records.length) return "";
   return `<section class="card diary-partials" aria-label="Registros do Diário sem resultado"><div class="section-head"><h2>Registros salvos · sem resultado confirmado</h2><span>${records.length} registro(s)</span></div><p class="muted-note">Prints, notas e planejamentos permanecem registrados. Sem fechamento e resultado confirmado, não entram no P&L ou win rate.</p><div class="diary-partial-grid">${[
     ...records,
@@ -23876,8 +23852,8 @@ async function growthOpenReview(mode = "week", anchor = null) {
   const range = GrowthEngine.bounds(
       mode,
       anchor ||
-        (mode === "month" && tab === "trades"
-          ? diaryMonth + "-01"
+        (tab === "trades" && mode === diaryPeriod
+          ? diaryDate || taDailyDate()
           : taDailyDate()),
     ),
     m = GrowthEngine.model(S, range, growthAdapter());

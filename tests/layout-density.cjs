@@ -116,7 +116,6 @@ const { chromium } = require("playwright"),
     ]) {
       await p.setViewportSize({ width, height });
       await p.evaluate(() => {
-        diaryMonth = "2026-10";
         taGo("trades");
       });
       await p.evaluate(

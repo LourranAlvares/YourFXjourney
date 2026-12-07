@@ -570,8 +570,8 @@ async function growthOpenReview(mode = "week", anchor = null) {
   const range = GrowthEngine.bounds(
       mode,
       anchor ||
-        (mode === "month" && tab === "trades"
-          ? diaryMonth + "-01"
+        (tab === "trades" && mode === diaryPeriod
+          ? diaryDate || taDailyDate()
           : taDailyDate()),
     ),
     m = GrowthEngine.model(S, range, growthAdapter());

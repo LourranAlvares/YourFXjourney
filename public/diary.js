@@ -1,7 +1,6 @@
 /* Diary projections reuse existing records; no inferred profits or emotions. */
-let diaryMonth = new Date().toISOString().slice(0, 7),
-  diarySelected = "",
-  diaryMode = "gallery",
+let diaryPeriod = "all",
+  diaryDate = "",
   diaryPage = 0,
   diaryPageKey = "";
 function accountHistoryCurve() {
@@ -31,48 +30,33 @@ function accountHistoryCurve() {
   if (points.at(-1).date < today) points.push({ date: today, value, n: 0 });
   return points;
 }
-function diaryMove(n) {
-  const [y, m] = diaryMonth.split("-").map(Number);
-  diaryMonth = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7);
-  diarySelected = "";
+function diarySetPeriod(period, date = diaryDate) {
+  diaryPeriod = period;
+  diaryDate = date;
   R();
 }
-function diaryChoose(date) {
-  diarySelected = diarySelected === date ? "" : date;
-  R();
-}
-function diaryLatest() {
-  const rows = ft()
-    .filter((t) => t.close)
-    .sort((a, b) => a.close.localeCompare(b.close));
-  if (rows.length) diaryMonth = day(rows.at(-1)).slice(0, 7);
-  diarySelected = "";
-  R();
-}
-let diaryVisited = false;
-function diaryWorkspace(ts) {
-  if (!diaryVisited) {
-    diaryVisited = true;
-    if (ts.length && !ts.some((t) => day(t).slice(0, 7) === diaryMonth))
-      diaryMonth = [...ts]
-        .sort((a, b) => b.close.localeCompare(a.close))[0]
-        .close.slice(0, 7);
+function diaryRange() {
+  const anchor = diaryDate || taDailyDate();
+  if (diaryPeriod === "all") return null;
+  if (diaryPeriod === "year") {
+    const year = anchor.slice(0, 4);
+    return { from: year + "-01-01", to: year + "-12-31" };
   }
-  const month = ts.filter((t) => day(t).slice(0, 7) === diaryMonth),
-    rows = month
-      .filter((t) => !diarySelected || day(t) === diarySelected)
-      .sort((a, b) => b.close.localeCompare(a.close)),
-    totals = st(month),
-    known = month.map(realizedTradeR).filter((x) => x.value !== null);
+  return GrowthEngine.bounds(diaryPeriod, anchor);
+}
+function diaryWorkspace() {
+  const range = diaryRange();
+  const inRange = (record) => {
+    const date = record.close?.slice(0, 10);
+    return !range || (date >= range.from && date <= range.to);
+  };
+  const rows = S.trades
+    .filter((t) => t.close && inRange(t))
+    .sort((a, b) => b.close.localeCompare(a.close));
+  const totals = st(rows),
+    known = rows.map(realizedTradeR).filter((x) => x.value !== null);
 
-  const pageKey = [
-    diaryMonth,
-    diarySelected,
-    F.from,
-    F.to,
-    F.sym,
-    F.strat,
-  ].join("|");
+  const pageKey = range ? range.from + "|" + range.to : "all";
   if (pageKey !== diaryPageKey) {
     diaryPage = 0;
     diaryPageKey = pageKey;
@@ -88,7 +72,13 @@ function diaryWorkspace(ts) {
     g.pnl += t.pnl;
     groups.set(t.emotion, g);
   });
-  return `<section class="card diary-heading" aria-label="Resumo e navegação do diário"><div class="row"><button class="b s" onclick="diaryMove(-1)" aria-label="Mês anterior">‹</button><label><span class="sr-only">Mês</span><input type="month" value="${diaryMonth}" onchange="if(/^\\d{4}-\\d{2}$/.test(this.value)){diaryMonth=this.value;diarySelected='';R()}"></label><button class="b s" onclick="diaryMove(1)" aria-label="Próximo mês">›</button><button class="b s" onclick="diaryLatest()">Últimos registros</button><button class="b s" onclick="diarySelected='';R()">Mês completo</button><button class="b" onclick="diaryNew()">+ Registrar no diário</button></div><div class="grid">${kp("Resultado no mês", money(totals.net), cl(totals.net))}${kp("Operações", month.length)}${kp(known.length === month.length ? "R realizado" : "R conhecido · parcial", known.length ? shareR(known.reduce((a, b) => a + b.value, 0)) : "—", "", known.length + "/" + month.length + " com R conhecido")}${kp("Com diário", month.filter((t) => t.notes || t.feelings || t.img?.length).length)}</div></section><div class="diary-workspace-layout"><section class="diary-records-panel"><div class="section-head"><h2>${diarySelected ? "Registros de " + diarySelected : "Galeria do mês"}</h2><span>${rows.length} operações${diarySelected ? " · " + money(st(rows).net) : ""}</span></div><div class="diary-pagination"><span>${rows.length ? `${diaryPage * 12 + 1}–${Math.min(rows.length, diaryPage * 12 + 12)} de ${rows.length} registros` : "Nenhum registro"}</span><div><button class="b s" onclick="diaryPageMove(-1)" ${diaryPage === 0 ? "disabled" : ""}>Anteriores</button><span>Página ${diaryPage + 1} de ${pageCount}</span><button class="b s" onclick="diaryPageMove(1)" ${diaryPage >= pageCount - 1 ? "disabled" : ""}>Próximos</button></div></div><div class="diary-gallery">${pageRows.map((t) => diaryCard(t)).join("") || '<section class="card"><h3>Nenhum registro neste período</h3><p>Use “Últimos registros”, ajuste os filtros ou registre uma operação.</p></section>'}</div></section></div><details class="card diary-patterns"><summary>Padrões nos seus registros</summary>${diaryPatterns(rows)}${groups.size ? Array.from(groups, ([name, g]) => `<p><b>${esc(name)}</b> · ${g.n} operações · ${money(g.pnl)} ${g.n < 10 ? "· amostra pequena" : ""}</p>`).join("") : "<p>Registre como se sentiu para comparar sua execução ao longo do tempo.</p>"}<p class="muted-note">Somente sentimentos informados pelo usuário; associação descritiva, sem concluir causa ou eficiência. Os filtros do diário também se aplicam aqui.</p></details>`;
+  const periods = [
+    ["all", "Todo o histórico"],
+    ["week", "Semanal"],
+    ["month", "Mensal"],
+    ["year", "Anual"],
+  ];
+  return `<section class="card diary-heading" aria-label="Resumo e navegação do diário"><div class="row"><label>Período do diário <select onchange="diarySetPeriod(this.value)">${periods.map(([value, label]) => `<option value="${value}" ${value === diaryPeriod ? "selected" : ""}>${label}</option>`).join("")}</select></label>${range ? `<label>Data de referência <input type="date" value="${esc(diaryDate || taDailyDate())}" onchange="diarySetPeriod(diaryPeriod,this.value)"></label><small>${range.from} a ${range.to}</small>` : ""}<button class="b" onclick="diaryNew()">+ Registrar no diário</button></div><div class="grid">${kp("Resultado no período", money(totals.net), cl(totals.net))}${kp("Operações", rows.length)}${kp(known.length === rows.length ? "R realizado" : "R conhecido · parcial", known.length ? shareR(known.reduce((a, b) => a + b.value, 0)) : "—", "", known.length + "/" + rows.length + " com R conhecido")}${kp("Com diário", rows.filter((t) => t.notes || t.feelings || t.img?.length).length)}</div></section><div class="diary-workspace-layout"><section class="diary-records-panel"><div class="section-head"><h2>Histórico de operações</h2><span>${rows.length} operações</span></div><div class="diary-pagination"><span>${rows.length ? `${diaryPage * 12 + 1}–${Math.min(rows.length, diaryPage * 12 + 12)} de ${rows.length} registros` : "Nenhum registro"}</span><div><button class="b s" onclick="diaryPageMove(-1)" ${diaryPage === 0 ? "disabled" : ""}>Anteriores</button><span>Página ${diaryPage + 1} de ${pageCount}</span><button class="b s" onclick="diaryPageMove(1)" ${diaryPage >= pageCount - 1 ? "disabled" : ""}>Próximos</button></div></div><div class="diary-gallery">${pageRows.map((t) => diaryCard(t)).join("") || '<section class="card"><h3>Nenhum registro neste período</h3><p>Ajuste o período ou registre uma operação.</p></section>'}</div></section></div>${diaryPartialList((S.tradeDrafts || []).filter(inRange))}<details class="card diary-patterns"><summary>Padrões nos seus registros</summary>${diaryPatterns(rows)}${groups.size ? Array.from(groups, ([name, g]) => `<p><b>${esc(name)}</b> · ${g.n} operações · ${money(g.pnl)} ${g.n < 10 ? "· amostra pequena" : ""}</p>`).join("") : "<p>Registre como se sentiu para comparar sua execução ao longo do tempo.</p>"}<p class="muted-note">Somente sentimentos informados pelo usuário; associação descritiva, sem concluir causa ou eficiência. Os filtros do diário também se aplicam aqui.</p></details>`;
 }
 function diaryPageMove(delta) {
   diaryPage += delta;
@@ -114,7 +104,7 @@ function diaryCard(t) {
     )}<div class="diary-entry-actions"><button class="b s" data-id="${esc(t.id)}" onclick="edit(this.dataset.id)">Abrir / completar diário</button></div></article>`;
 }
 function diaryNew() {
-  edit(null, diarySelected || undefined);
+  edit(null);
   const details = document.querySelector("#trade-technical");
   if (details) details.open = false;
   document.querySelector("#f_notes")?.focus();
