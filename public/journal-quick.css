@@ -110,13 +110,22 @@ button.diary-calendar-open {
   border-color: var(--gold, #c8a86a);
   color: var(--gold, #c8a86a);
   font-weight: 700;
+  background: linear-gradient(135deg, #30281d, #1b2028);
+  box-shadow: inset 0 1px #d7b98226;
 }
 
 #diary-calendar-dialog {
   box-sizing: border-box;
-  width: min(94vw, 620px);
-  max-height: 90dvh;
+  --calendar-accent: var(--gold, #d7b982);
+  width: min(calc(100vw - 24px), 744px);
+  max-width: none;
+  max-height: 92dvh;
   overflow-y: auto;
+  padding: clamp(12px, 2.5vw, 24px);
+  border: 1px solid #d7b98260;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at top right, #28251f 0%, transparent 42%), #141920;
+  box-shadow: 0 20px 64px #080a0fb3, inset 0 1px #d7b98229;
 }
 
 .diary-calendar-header,
@@ -133,13 +142,23 @@ button.diary-calendar-open {
   margin: 0;
 }
 
+.diary-calendar-header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #d7b98238;
+}
+
 .diary-calendar-toolbar {
-  margin: 12px 0;
+  margin: 14px 0;
+  padding: 8px;
+  border: 1px solid #d7b98230;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #252933, #181d25);
 }
 
 .diary-calendar-toolbar button {
-  flex: 0 0 38px;
-  font-size: 18px;
+  flex: 0 0 42px;
+  font-size: 22px;
+  line-height: 1;
 }
 
 .diary-calendar-month {
@@ -147,28 +166,34 @@ button.diary-calendar-open {
 }
 
 .diary-calendar-month h3 {
-  text-transform: capitalize;
+  font-size: clamp(16px, 3vw, 21px);
+}
+
+.diary-calendar-month h3::first-letter {
+  text-transform: uppercase;
 }
 
 .diary-calendar-board {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  background: var(--bd);
-  border: 1px solid var(--bd);
-  border-radius: 10px;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #d7b98238;
+  border-radius: 12px;
+  background: #10141b;
 }
 
 .diary-calendar-weekday,
 .diary-calendar-blank {
-  background: var(--card);
+  background: #181d25;
+  border-radius: 6px;
 }
 
 .diary-calendar-weekday {
   padding: 7px 0;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
+  color: var(--calendar-accent);
   font-weight: 700;
 }
 
@@ -177,15 +202,29 @@ button.diary-calendar-date {
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  min-height: 64px;
-  padding: 5px 6px;
-  border: 0;
-  border-radius: 0;
-  background: var(--card);
+  min-height: clamp(70px, 10.5vw, 84px);
+  padding: 7px 8px;
+  border: 1px solid #ffffff15;
+  border-radius: 7px;
+  background: linear-gradient(145deg, #262d38, #191f28);
   color: var(--tx);
   text-align: left;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
+}
+
+button.diary-calendar-date:hover {
+  border-color: #d7b9828a;
+  background: linear-gradient(145deg, #333744, #222936);
+}
+
+button.diary-calendar-date[aria-pressed="true"] {
+  background: linear-gradient(145deg, #3c3327, #24252b);
+}
+
+.diary-calendar-date > span {
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .diary-calendar-date[aria-pressed="true"],
@@ -207,7 +246,7 @@ button.diary-calendar-date {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .diary-calendar-no-trade,
@@ -217,6 +256,10 @@ button.diary-calendar-date {
 
 .diary-calendar-details {
   margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #d7b98238;
+  border-radius: 12px;
+  background: #1b212b;
 }
 
 .diary-calendar-details h3 {
@@ -241,20 +284,32 @@ button.diary-calendar-date {
 
 @media (max-width: 480px) {
   #diary-calendar-dialog {
-    padding: 10px;
+    width: calc(100vw - 12px);
+    padding: 9px;
+  }
+
+  .diary-calendar-board {
+    gap: 2px;
+    padding: 2px;
   }
 
   button.diary-calendar-date {
-    min-height: 60px;
-    padding: 4px 3px;
+    min-height: 70px;
+    padding: 5px 2px;
+  }
+
+  .diary-calendar-date > span {
+    font-size: 14px;
   }
 
   .diary-calendar-date > strong,
   .diary-calendar-date > small {
-    font-size: 9px;
+    font-size: 10px;
   }
 
+  .diary-calendar-date > strong,
   .diary-calendar-date > small {
+    overflow-wrap: anywhere;
     white-space: normal;
   }
 }

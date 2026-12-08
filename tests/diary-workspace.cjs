@@ -178,6 +178,8 @@ const { chromium } = require("playwright"),
     assert.match(await calendar.locator(".diary-calendar-month").innerText(), /outubro de 2026/i);
     assert.equal(await calendar.locator("[data-calendar-date]").count(), 31);
     const loss = calendar.locator('[data-calendar-date="2026-10-02"]');
+    assert((await calendar.boundingBox()).width >= 720);
+    assert((await loss.boundingBox()).height >= 80);
     assert.match(await loss.innerText(), /[−-]100/);
     assert.match(await loss.innerText(), /Nota/);
     assert.match(await details.innerText(), /Plano revisado/);
