@@ -71,7 +71,7 @@ const { chromium } = require("playwright"),
     await date.fill("2026-10-01");
     await p.screenshot({ path: "/tmp/elitex-diary.png", fullPage: true });
     assert.match(await p.locator(".diary-gallery").innerText(), /Seguro/);
-    assert.equal(await p.locator(".diary-calendar").count(), 0);
+    assert.equal(await p.getByRole("dialog", { name: "Calendário do Diário" }).count(), 0);
     assert.equal(await p.locator(".diary-entry").count(), 3);
     await p.getByRole("button", { name: "+ Registrar operação" }).click();
     assert(await p.locator("#f_symbol").isVisible());
@@ -169,9 +169,34 @@ const { chromium } = require("playwright"),
     assert.match(await written.innerText(), /Mercado lateral/);
     assert.equal(await p.evaluate(() => S.trades.length), 6);
     assert.equal(await p.evaluate(() => S.tradeDrafts?.length || 0), 0);
+    await period.selectOption("month");
+    await date.fill("2026-10-02");
+    const calendarButton = p.getByRole("button", { name: "Calendário do Diário" });
+    await calendarButton.click();
+    const calendar = p.getByRole("dialog", { name: "Calendário do Diário" });
+    const details = calendar.getByRole("region", { name: "Detalhes do dia" });
+    assert.match(await calendar.locator(".diary-calendar-month").innerText(), /outubro de 2026/i);
+    assert.equal(await calendar.locator("[data-calendar-date]").count(), 31);
+    const loss = calendar.locator('[data-calendar-date="2026-10-02"]');
+    assert.match(await loss.innerText(), /[−-]100/);
+    assert.match(await loss.innerText(), /Nota/);
+    assert.match(await details.innerText(), /Plano revisado/);
+    await calendar.getByRole("button", { name: "Mês anterior" }).click();
+    assert.equal(await calendar.locator("[data-calendar-date]").count(), 30);
+    const dayOff = calendar.locator('[data-calendar-date="2026-09-25"]');
+    assert.match(await dayOff.innerText(), /Sem operar/);
+    await dayOff.click();
+    assert.match(await details.innerText(), /Mercado lateral/);
+    await calendar.locator('[data-calendar-date="2026-09-26"]').click();
+    assert.match(await details.innerText(), /Nenhum registro/);
+    await p.setViewportSize({ width: 320, height: 640 });
+    assert(await calendar.evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+    await p.keyboard.press("Escape");
+    assert.equal(await calendar.count(), 0);
+    assert.equal(await date.inputValue(), "2026-10-02");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS diary gallery without duplicated calendar, quick editor persistence, evidence-based reconstructed R, risk suggestion, full balance baseline independent of filters, all chart modes, consistent card effect and 320–1920px",
+      "PASS diary calendar navigation, results, notes, non-trading days, mobile and quick editor persistence, evidence-based reconstructed R, risk suggestion, full balance baseline independent of filters, all chart modes, consistent card effect and 320–1920px",
     );
   } finally {
     await browser.close();

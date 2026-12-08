@@ -105,3 +105,156 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+button.diary-calendar-open {
+  border-color: var(--gold, #c8a86a);
+  color: var(--gold, #c8a86a);
+  font-weight: 700;
+}
+
+#diary-calendar-dialog {
+  box-sizing: border-box;
+  width: min(94vw, 620px);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.diary-calendar-header,
+.diary-calendar-toolbar,
+.diary-calendar-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.diary-calendar-header h2,
+.diary-calendar-month h3 {
+  margin: 0;
+}
+
+.diary-calendar-toolbar {
+  margin: 12px 0;
+}
+
+.diary-calendar-toolbar button {
+  flex: 0 0 38px;
+  font-size: 18px;
+}
+
+.diary-calendar-month {
+  text-align: center;
+}
+
+.diary-calendar-month h3 {
+  text-transform: capitalize;
+}
+
+.diary-calendar-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--bd);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+}
+
+.diary-calendar-weekday,
+.diary-calendar-blank {
+  background: var(--card);
+}
+
+.diary-calendar-weekday {
+  padding: 7px 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+button.diary-calendar-date {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 64px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+  color: var(--tx);
+  text-align: left;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.diary-calendar-date[aria-pressed="true"],
+.diary-calendar-date:focus-visible {
+  outline: 2px solid var(--gold, #c8a86a);
+  outline-offset: -2px;
+}
+
+.diary-calendar-date[aria-current="date"] > span {
+  color: var(--gold, #c8a86a);
+  font-weight: 700;
+}
+
+.diary-calendar-date > strong,
+.diary-calendar-date > small {
+  display: block;
+  max-width: 100%;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+}
+
+.diary-calendar-no-trade,
+.diary-calendar-note {
+  color: var(--gold, #c8a86a);
+}
+
+.diary-calendar-details {
+  margin-top: 14px;
+}
+
+.diary-calendar-details h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.diary-calendar-details ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diary-calendar-details li {
+  padding: 8px 0;
+  border-top: 1px solid var(--bd);
+}
+
+.diary-calendar-details li p {
+  margin: 5px 0 0;
+}
+
+@media (max-width: 480px) {
+  #diary-calendar-dialog {
+    padding: 10px;
+  }
+
+  button.diary-calendar-date {
+    min-height: 60px;
+    padding: 4px 3px;
+  }
+
+  .diary-calendar-date > strong,
+  .diary-calendar-date > small {
+    font-size: 9px;
+  }
+
+  .diary-calendar-date > small {
+    white-space: normal;
+  }
+}

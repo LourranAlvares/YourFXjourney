@@ -287,6 +287,13 @@ function diaryLegacyNote(record) {
   };
 }
 
+function diaryWrittenEntries() {
+  return [
+    ...(S.diaryEntries || []),
+    ...(S.tradeDrafts || []).filter(diaryIsLegacyNote).map(diaryLegacyNote),
+  ];
+}
+
 function diaryEntryList(entries) {
   const sorted = entries.slice().sort((a, b) => b.date.localeCompare(a.date));
   return `<section class="card diary-written-entries" aria-labelledby="diary-written-title">
