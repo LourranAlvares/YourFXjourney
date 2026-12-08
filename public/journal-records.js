@@ -118,6 +118,14 @@ function diaryReadRecord() {
   record.img = Array.isArray(cur.img) ? [...cur.img] : [];
   return record;
 }
+const diaryCloseError =
+  "Confira o fechamento. Use um ano com quatro dígitos, uma data válida e o horário.";
+function diaryValidClose(value) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/.test(value))
+    return false;
+  const date = new Date(value + "Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 16) === value.slice(0, 16);
+}
 async function diarySaveRecord(mode = "auto") {
   const trade = cur,
     owner = K,
@@ -137,12 +145,21 @@ async function diarySaveRecord(mode = "auto") {
     const confirmed =
       mode === "complete" ||
       (review ? review.checked : !record.screenshotIntake || alreadyRealized);
-    const hasResult =
-      /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(record.close || "") &&
-      Number.isFinite(Date.parse(record.close)) &&
-      Number.isFinite(record.pnl);
-    if (mode === "complete" && !hasResult)
-      throw Error("Informe a data e a hora de fechamento e o resultado da operação.");
+    const validClose = diaryValidClose(record.close);
+    const hasResult = validClose && Number.isFinite(record.pnl);
+    if (mode !== "planned") {
+      const closeInput = document.getElementById("f_close");
+      if ((record.close && !validClose) || closeInput.validity.badInput) {
+        closeInput.focus();
+        throw Error(diaryCloseError);
+      }
+      if (mode === "complete" && !hasResult) {
+        document.getElementById(validClose ? "f_pnl" : "f_close").focus();
+        throw Error(validClose
+          ? "Informe o resultado da operação."
+          : "Informe a data e a hora de fechamento.");
+      }
+    }
     if (alreadyRealized && hasResult && !confirmed)
       throw Error("Confirme os campos reconhecidos antes de salvar a nova leitura do print.");
     const realized = mode !== "planned" && hasResult && confirmed;
@@ -238,7 +255,7 @@ function diaryEditPartial(id) {
 }
 function diaryPartialList(records) {
   if (!records.length) return "";
-  return `<section class="card diary-partials" aria-label="Registros do Diário sem resultado"><div class="section-head"><h2>Registros salvos · sem resultado confirmado</h2><span>${records.length} registro(s)</span></div><p class="muted-note">Prints, notas e planejamentos permanecem registrados. Sem fechamento e resultado confirmado, não entram no P&L ou win rate.</p><div class="diary-partial-grid">${[
+  return `<section class="card diary-partials" aria-label="Registros do Diário sem resultado"><div class="section-head"><h2>Operações em revisão e planejamentos</h2><span>${records.length} registro(s)</span></div><p class="muted-note">Confirme o fechamento e o resultado para incluir a operação nas estatísticas.</p><div class="diary-partial-grid">${[
     ...records,
   ]
     .reverse()
@@ -249,4 +266,106 @@ function diaryPartialList(records) {
       return `<article class="diary-partial-card">${image ? `<img src="${esc(image)}" alt="Print do registro ${esc(record.symbol || "sem ativo")}" loading="lazy">` : ""}<div><h3>${esc(record.symbol || "Registro sem ativo informado")}</h3><p>${esc(record.notes || record.lesson || record.feelings || "Você pode adicionar detalhes quando quiser.")}</p><small>${esc(record.close || "Fechamento não informado")}</small>${typeof record.pnl === "number" ? `<p>Resultado informado: <b>${esc(formatAccountMoney(record.pnl))}</b> · aguardando conclusão</p>` : ""}<div class="row"><button class="b s" data-id="${esc(record.id)}" onclick="editShotDraft(this.dataset.id)">Revisar / concluir</button><button class="b s" data-id="${esc(record.id)}" onclick="deleteShotDraft(this.dataset.id)">Excluir registro</button></div></div></article>`;
     })
     .join("")}</div></section>`;
+}
+
+function diaryIsLegacyNote(record) {
+  return record.status === "journal" &&
+    !!(record.notes || record.feelings || record.lesson) &&
+    !record.screenshotIntake && !record.img?.length &&
+    ![
+      "symbol", "open", "close", "side", "strategy", "setup", "entry", "exit",
+      "stop", "target", "size", "risk", "pnl", "plannedRR", "realizedR",
+    ].some((key) => record[key] != null && record[key] !== "");
+}
+
+function diaryLegacyNote(record) {
+  return {
+    ...record,
+    kind: "note",
+    date: record.createdAt?.slice(0, 10) || "",
+    text: [record.notes, record.feelings, record.lesson].filter(Boolean).join("\n\n"),
+  };
+}
+
+function diaryEntryList(entries) {
+  const sorted = entries.slice().sort((a, b) => b.date.localeCompare(a.date));
+  return `<section class="card diary-written-entries" aria-labelledby="diary-written-title">
+    <h2 id="diary-written-title">Notas e dias sem operar</h2>
+    ${sorted.length ? `<div class="diary-partial-grid">${sorted.map((entry) => `
+      <article class="diary-partial-card">
+        <div>
+          <h3>${entry.kind === "no-trade" ? "Dia sem operar" : "Nota"}</h3>
+          <small>${entry.date ? esc(entry.date.split("-").reverse().join("/")) : "Sem data"}</small>
+          ${entry.text ? `<p class="diary-entry-text">${esc(entry.text)}</p>` : ""}
+          <button class="b s" type="button" data-id="${esc(entry.id)}" onclick="diaryOpenEntry(null, this.dataset.id)">Editar registro</button>
+        </div>
+      </article>`).join("")}</div>` : "<p>Nenhum registro neste período.</p>"}
+  </section>`;
+}
+
+function diaryOpenEntry(kind, id) {
+  const dialog = document.getElementById("diary-entry-dialog");
+  const stored = (S.diaryEntries || []).find((entry) => entry.id === id);
+  const legacy = !stored && (S.tradeDrafts || []).find(
+    (record) => record.id === id && diaryIsLegacyNote(record),
+  );
+  if (id && !stored && !legacy) return;
+  const entry = stored || (legacy && diaryLegacyNote(legacy));
+  const owner = K;
+  kind = entry?.kind || kind;
+  const isNote = kind === "note";
+  const date = entry?.date || (diaryPeriod !== "all" && diaryDate) || taDailyDate();
+  dialog.innerHTML = `<h2 id="diary-entry-title">${isNote ? "Nota do diário" : "Dia sem operar"}</h2>
+    <form class="diary-text-form">
+      <label>Data<input name="date" type="date" max="9999-12-31" required value="${esc(date)}"></label>
+      <label>${isNote ? "Nota" : "Detalhes (opcional)"}<textarea name="text" rows="5" ${isNote ? "required" : ""}>${esc(entry?.text || "")}</textarea></label>
+      <p role="alert" class="diary-save-status" data-state="error" hidden></p>
+      <div class="row">
+        ${entry ? '<button class="b d" type="button" data-delete-entry>Excluir registro</button>' : ""}
+        <button class="b s" type="button" onclick="this.closest('dialog').close()">Cancelar</button>
+        <button class="b" type="submit">Salvar registro</button>
+      </div>
+    </form>`;
+  const form = dialog.querySelector("form");
+  const error = form.querySelector('[role="alert"]');
+  function persist(replacement) {
+    if (K !== owner) return;
+    const entries = (S.diaryEntries || []).filter((row) => row.id !== id);
+    if (replacement) entries.push(replacement);
+    const next = { ...S, diaryEntries: entries };
+    if (legacy) next.tradeDrafts = S.tradeDrafts.filter((record) => record.id !== id);
+    try {
+      persistState(next);
+    } catch (err) {
+      error.textContent = err.message || "Não foi possível salvar o registro.";
+      error.hidden = false;
+      return;
+    }
+    S = next;
+    if (replacement) diaryDate = replacement.date;
+    dialog.close();
+    R();
+    diaryNotice(CLOUD_BOOT
+      ? "Alteração preservada neste navegador; aguardando confirmação da nuvem."
+      : replacement ? "Registro salvo no Diário." : "Registro excluído.");
+  }
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const date = form.elements.date.value;
+    const text = form.elements.text.value.trim();
+    const validDate = diaryValidClose(date + "T00:00");
+    if (!validDate || (isNote && !text)) {
+      error.textContent = !validDate
+        ? "Informe uma data válida."
+        : "Escreva a nota antes de salvar.";
+      error.hidden = false;
+      return;
+    }
+    persist({ ...entry, id: id || mk({}).id, kind, date, text });
+  };
+  const deleteButton = form.querySelector("[data-delete-entry]");
+  if (deleteButton) deleteButton.onclick = () => {
+    if (confirm("Excluir este registro do Diário?")) persist(null);
+  };
+  dialog.showModal();
 }

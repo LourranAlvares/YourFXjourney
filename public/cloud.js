@@ -371,13 +371,15 @@ async function eliteCloudLoadRemote() {
     alert(e.message);
   }
 }
+function eliteCloudHasHistory(data) {
+  return !!(data?.trades?.length || data?.tradingPlans?.length ||
+    data?.tradeDrafts?.length || data?.diaryEntries?.length);
+}
 function eliteCloudLegacy() {
   if (eliteCloud.user?.role !== "admin") return null;
   try {
     const data = JSON.parse(localStorage.getItem("yfx1") || "null");
-    return data && (data.trades?.length || data.tradingPlans?.length)
-      ? data
-      : null;
+    return eliteCloudHasHistory(data) ? data : null;
   } catch {
     return null;
   }
@@ -385,14 +387,14 @@ function eliteCloudLegacy() {
 function eliteCloudImportLegacy() {
   const data = eliteCloudLegacy();
   if (!data) return;
-  if (S.trades.length || S.tradingPlans?.length) {
+  if (eliteCloudHasHistory(S)) {
     alert(
       "Esta conta já contém dados. Exporte os dois históricos antes de substituir qualquer informação.",
     );
     return;
   }
   const d = document.getElementById("ta-dialog");
-  d.innerHTML = `<h2>Trazer meu histórico anterior</h2><p>Encontramos ${data.trades?.length || 0} trade(s) e ${data.tradingPlans?.length || 0} plano(s) salvos anteriormente neste navegador. Só importe se esses dados forem seus.</p><label><input type="checkbox" id="cloud-legacy-confirm"> Confirmo que este histórico é meu e quero associá-lo à minha conta.</label><div class="cloud-account-actions"><button class="b" id="cloud-legacy-import">Importar para minha conta</button><button class="b s" onclick="document.getElementById('ta-dialog').close()">Cancelar</button></div>`;
+  d.innerHTML = `<h2>Trazer meu histórico anterior</h2><p>Encontramos ${data.trades?.length || 0} trade(s) e ${data.tradingPlans?.length || 0} plano(s) salvos anteriormente neste navegador. O backup também inclui notas e outros registros do Diário, quando houver. Só importe se esses dados forem seus.</p><label><input type="checkbox" id="cloud-legacy-confirm"> Confirmo que este histórico é meu e quero associá-lo à minha conta.</label><div class="cloud-account-actions"><button class="b" id="cloud-legacy-import">Importar para minha conta</button><button class="b s" onclick="document.getElementById('ta-dialog').close()">Cancelar</button></div>`;
   d.showModal();
   document.getElementById("cloud-legacy-import").onclick = () => {
     if (!document.getElementById("cloud-legacy-confirm").checked) return;
@@ -403,7 +405,7 @@ function eliteCloudImportLegacy() {
   };
 }
 function eliteCloudSettingsPanel() {
-  return `<section class="card cloud-account-panel"><div class="section-head"><div><div class="eyebrow">Sua conta</div><h2>Conta e nuvem</h2><p>${esc(eliteCloud.user.email)}</p></div><span class="badge">${eliteCloud.user.role === "admin" ? "Administradora" : "Conta pessoal"}</span></div><p class="cloud-status" data-state="${eliteCloud.state}" role="status">${esc(eliteCloud.message)}</p><p>Diário, prints, plano e preferências de trading são salvos nesta conta. O acesso aos serviços online usa a sua sessão.</p><div class="cloud-account-actions"><button class="b s" onclick="eliteCloudFlush()" ${eliteCloud.flight ? "disabled" : ""}>Salvar agora</button><button class="b s" onclick="eliteCloudDownload()">Baixar meu backup</button><button class="b s" onclick="eliteCloudVersions()">Versões anteriores</button><a class="b s" href="/account?change_password=1">Alterar senha</a><button class="b s" onclick="eliteCloudLogout()">Sair da minha conta</button></div>${eliteCloud.conflict ? '<div class="cloud-banner"><h3>Conflito entre sessões</h3><p>Suas alterações locais foram preservadas. Baixe uma cópia antes de decidir qual versão usar.</p><div class="cloud-conflict-actions"><button class="b" onclick="eliteCloudDownload()">Baixar minhas alterações</button><button class="b s" onclick="eliteCloudLoadRemote()">Usar versão da nuvem</button></div></div>' : ""}${eliteCloudLegacy() && !S.trades.length && !S.tradingPlans?.length ? '<div class="cloud-banner"><h3>Seu histórico anterior</h3><p>Há dados antigos neste navegador. Eles não foram associados automaticamente a esta conta.</p><button class="b" onclick="eliteCloudImportLegacy()">Revisar e importar meu histórico</button></div>' : ""}</section>`;
+  return `<section class="card cloud-account-panel"><div class="section-head"><div><div class="eyebrow">Sua conta</div><h2>Conta e nuvem</h2><p>${esc(eliteCloud.user.email)}</p></div><span class="badge">${eliteCloud.user.role === "admin" ? "Administradora" : "Conta pessoal"}</span></div><p class="cloud-status" data-state="${eliteCloud.state}" role="status">${esc(eliteCloud.message)}</p><p>Diário, prints, plano e preferências de trading são salvos nesta conta. O acesso aos serviços online usa a sua sessão.</p><div class="cloud-account-actions"><button class="b s" onclick="eliteCloudFlush()" ${eliteCloud.flight ? "disabled" : ""}>Salvar agora</button><button class="b s" onclick="eliteCloudDownload()">Baixar meu backup</button><button class="b s" onclick="eliteCloudVersions()">Versões anteriores</button><a class="b s" href="/account?change_password=1">Alterar senha</a><button class="b s" onclick="eliteCloudLogout()">Sair da minha conta</button></div>${eliteCloud.conflict ? '<div class="cloud-banner"><h3>Conflito entre sessões</h3><p>Suas alterações locais foram preservadas. Baixe uma cópia antes de decidir qual versão usar.</p><div class="cloud-conflict-actions"><button class="b" onclick="eliteCloudDownload()">Baixar minhas alterações</button><button class="b s" onclick="eliteCloudLoadRemote()">Usar versão da nuvem</button></div></div>' : ""}${eliteCloudLegacy() && !eliteCloudHasHistory(S) ? '<div class="cloud-banner"><h3>Seu histórico anterior</h3><p>Há dados antigos neste navegador. Eles não foram associados automaticamente a esta conta.</p><button class="b" onclick="eliteCloudImportLegacy()">Revisar e importar meu histórico</button></div>' : ""}</section>`;
 }
 function vSettings() {
   const html = vSettingsLegacy();

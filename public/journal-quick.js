@@ -113,17 +113,31 @@ function journalQuickRefresh(showPrices = false) {
   if (confirmation && reviewInput)
     confirmation.append(reviewInput.closest("label"));
   const pnl = diaryNumericValue(document.getElementById("f_pnl")?.value),
-    close = document.getElementById("f_close")?.value,
+    closeInput = document.getElementById("f_close"),
+    close = closeInput.value,
+    invalidClose = closeInput.validity.badInput || (!!close && !diaryValidClose(close)),
     review = document.getElementById("shot-reviewed");
+  closeInput.setAttribute("aria-invalid", String(invalidClose));
+  const fixYear = document.getElementById("journal-fix-close-year");
+  // A segmented date field can append the month to an already-filled year.
+  const duplicateMonth = /^(\d{4})(\d{2})-(\d{2})(-.*)$/.exec(close);
+  const corrected = duplicateMonth && duplicateMonth[2] === duplicateMonth[3]
+    ? duplicateMonth[1] + "-" + duplicateMonth[3] + duplicateMonth[4]
+    : "";
+  fixYear.hidden = !corrected || !diaryValidClose(corrected);
+  if (!fixYear.hidden) {
+    fixYear.textContent = "Corrigir ano para " + corrected.slice(0, 4);
+    fixYear.onclick = () => journalQuickChoice("close", corrected);
+  }
   if (pnl !== null)
     document.getElementById("f_pnl").dataset.resultSign =
       pnl < 0 ? "loss" : "gain";
   const hint = document.getElementById("journal-result-hint");
-  if (hint)
-    hint.textContent =
-      pnl === null
-        ? "Pode salvar só o print ou as notas. Nenhum resultado será inventado."
-        : `Resultado informado: ${formatAccountMoney(pnl)}. ${!close ? "Escolha o fechamento (ou Agora) para concluir a operação." : review && !review.checked ? "Confira os dados reconhecidos e marque a confirmação do print para incluir no P&L." : "Este resultado entrará nas estatísticas ao salvar."}`;
+  hint.textContent = invalidClose
+    ? diaryCloseError
+    : pnl === null
+      ? "Pode salvar só o print ou as notas. Nenhum resultado será inventado."
+      : `Resultado informado: ${formatAccountMoney(pnl)}. ${!close ? "Escolha o fechamento (ou Agora) para concluir a operação." : review && !review.checked ? "Confira os dados reconhecidos e marque a confirmação do print para incluir no P&L." : "Este resultado entrará nas estatísticas ao salvar."}`;
   form
     .querySelectorAll("[data-result-sign]")
     .forEach((b) =>
@@ -287,7 +301,15 @@ function journalQuickMount() {
   now.className = "b s";
   now.textContent = "Encerrada agora";
   now.onclick = journalCloseNow;
-  document.getElementById("f_close").after(now);
+  const closeInput = document.getElementById("f_close");
+  closeInput.max = "9999-12-31T23:59:59.999";
+  closeInput.setAttribute("aria-describedby", "journal-result-hint");
+  const fixYear = document.createElement("button");
+  fixYear.type = "button";
+  fixYear.id = "journal-fix-close-year";
+  fixYear.className = "b s";
+  fixYear.hidden = true;
+  closeInput.after(now, fixYear);
   const hint = document.createElement("p");
   hint.id = "journal-result-hint";
   hint.className = "journal-result-hint";

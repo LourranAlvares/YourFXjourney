@@ -87,7 +87,7 @@ const assert = require("node:assert/strict"),
       const draft = mk({ id: "legacy-screenshot", img: [document.createElement("canvas").toDataURL()] });
       S.tradeDrafts.push(draft);
       draft.screenshotIntake = true;
-      draft.close = "2026-11-04T14:00";
+      draft.close = "202612-12-04T13:12";
       draft.pnl = -20;
       draft.notes = "Perda conferida";
       return draft.id;
@@ -96,7 +96,15 @@ const assert = require("node:assert/strict"),
       taGo("trades");
       editShotDraft(id);
     }, screenshotId);
-    await p.getByRole("button", { name: "Confirmar dados e concluir" }).click();
+    const complete = p.getByRole("button", { name: "Confirmar dados e concluir" });
+    await complete.click();
+    assert.match(await p.locator("#diary-save-status").innerText(), /ano com quatro dígitos/);
+    assert.equal(await p.locator("#f_close").inputValue(), "202612-12-04T13:12");
+    assert.equal(await p.locator("#f_close").getAttribute("aria-invalid"), "true");
+    await p.getByRole("button", { name: "Corrigir ano para 2026" }).click();
+    assert.equal(await p.locator("#f_close").inputValue(), "2026-12-04T13:12");
+    assert.equal(await p.locator("#f_close").getAttribute("aria-invalid"), "false");
+    await complete.click();
     await p.waitForFunction((id) => S.trades.some((t) => t.id === id), screenshotId);
     assert(await p.evaluate((id) => !S.tradeDrafts.some((t) => t.id === id), screenshotId));
     await p.evaluate((id) => edit(id), screenshotId);
@@ -105,6 +113,7 @@ const assert = require("node:assert/strict"),
     await p.waitForSelector(".smc-home");
     const recovered = await p.evaluate((id) => S.trades.find((t) => t.id === id), screenshotId);
     assert.equal(recovered.pnl, -20);
+    assert.equal(recovered.close, "2026-12-04T13:12");
     assert.equal(recovered.notes, "Perda conferida");
     assert.equal(recovered.img.length, 1);
     await p.evaluate(() => {

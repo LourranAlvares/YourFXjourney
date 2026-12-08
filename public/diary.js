@@ -46,12 +46,17 @@ function diaryRange() {
 }
 function diaryWorkspace() {
   const range = diaryRange();
-  const inRange = (record) => {
-    const date = record.close?.slice(0, 10);
-    return !range || (date >= range.from && date <= range.to);
-  };
+  const inRange = (date) => !range || (date >= range.from && date <= range.to);
+  const drafts = S.tradeDrafts || [];
+  const entries = [
+    ...(S.diaryEntries || []),
+    ...drafts.filter(diaryIsLegacyNote).map(diaryLegacyNote),
+  ].filter((entry) => inRange(entry.date));
+  const pending = drafts.filter(
+    (record) => !diaryIsLegacyNote(record) && inRange(record.close?.slice(0, 10)),
+  );
   const rows = S.trades
-    .filter((t) => t.close && inRange(t))
+    .filter((t) => t.close && inRange(day(t)))
     .sort((a, b) => b.close.localeCompare(a.close));
   const totals = st(rows),
     known = rows.map(realizedTradeR).filter((x) => x.value !== null);
@@ -78,7 +83,7 @@ function diaryWorkspace() {
     ["month", "Mensal"],
     ["year", "Anual"],
   ];
-  return `<section class="card diary-heading" aria-label="Resumo e navegação do diário"><div class="row"><label>Período do diário <select onchange="diarySetPeriod(this.value)">${periods.map(([value, label]) => `<option value="${value}" ${value === diaryPeriod ? "selected" : ""}>${label}</option>`).join("")}</select></label>${range ? `<label>Data de referência <input type="date" value="${esc(diaryDate || taDailyDate())}" onchange="diarySetPeriod(diaryPeriod,this.value)"></label><small>${range.from} a ${range.to}</small>` : ""}<button class="b" onclick="diaryNew()">+ Registrar no diário</button></div><div class="grid">${kp("Resultado no período", money(totals.net), cl(totals.net))}${kp("Operações", rows.length)}${kp(known.length === rows.length ? "R realizado" : "R conhecido · parcial", known.length ? shareR(known.reduce((a, b) => a + b.value, 0)) : "—", "", known.length + "/" + rows.length + " com R conhecido")}${kp("Com diário", rows.filter((t) => t.notes || t.feelings || t.img?.length).length)}</div></section><div class="diary-workspace-layout"><section class="diary-records-panel"><div class="section-head"><h2>Histórico de operações</h2><span>${rows.length} operações</span></div><div class="diary-pagination"><span>${rows.length ? `${diaryPage * 12 + 1}–${Math.min(rows.length, diaryPage * 12 + 12)} de ${rows.length} registros` : "Nenhum registro"}</span><div><button class="b s" onclick="diaryPageMove(-1)" ${diaryPage === 0 ? "disabled" : ""}>Anteriores</button><span>Página ${diaryPage + 1} de ${pageCount}</span><button class="b s" onclick="diaryPageMove(1)" ${diaryPage >= pageCount - 1 ? "disabled" : ""}>Próximos</button></div></div><div class="diary-gallery">${pageRows.map((t) => diaryCard(t)).join("") || '<section class="card"><h3>Nenhum registro neste período</h3><p>Ajuste o período ou registre uma operação.</p></section>'}</div></section></div>${diaryPartialList((S.tradeDrafts || []).filter(inRange))}<details class="card diary-patterns"><summary>Padrões nos seus registros</summary>${diaryPatterns(rows)}${groups.size ? Array.from(groups, ([name, g]) => `<p><b>${esc(name)}</b> · ${g.n} operações · ${money(g.pnl)} ${g.n < 10 ? "· amostra pequena" : ""}</p>`).join("") : "<p>Registre como se sentiu para comparar sua execução ao longo do tempo.</p>"}<p class="muted-note">Somente sentimentos informados pelo usuário; associação descritiva, sem concluir causa ou eficiência. Os filtros do diário também se aplicam aqui.</p></details>`;
+  return `<section class="card diary-heading" aria-label="Resumo e navegação do diário"><div class="row"><label>Período do diário <select onchange="diarySetPeriod(this.value)">${periods.map(([value, label]) => `<option value="${value}" ${value === diaryPeriod ? "selected" : ""}>${label}</option>`).join("")}</select></label>${range ? `<label>Data de referência <input type="date" value="${esc(diaryDate || taDailyDate())}" onchange="diarySetPeriod(diaryPeriod,this.value)"></label><small>${range.from} a ${range.to}</small>` : ""}<button class="b" onclick="diaryNew()">+ Registrar operação</button><button class="b s" onclick="diaryOpenEntry('note')">+ Nova nota</button><button class="b s" onclick="diaryOpenEntry('no-trade')">+ Dia sem operar</button></div><div class="grid">${kp("Resultado no período", money(totals.net), cl(totals.net))}${kp("Operações", rows.length)}${kp(known.length === rows.length ? "R realizado" : "R conhecido · parcial", known.length ? shareR(known.reduce((a, b) => a + b.value, 0)) : "—", "", known.length + "/" + rows.length + " com R conhecido")}${kp("Com diário", rows.filter((t) => t.notes || t.feelings || t.img?.length).length)}</div></section><div class="diary-workspace-layout"><section class="diary-records-panel"><div class="section-head"><h2>Histórico de operações</h2><span>${rows.length} operações</span></div><div class="diary-pagination"><span>${rows.length ? `${diaryPage * 12 + 1}–${Math.min(rows.length, diaryPage * 12 + 12)} de ${rows.length} registros` : "Nenhum registro"}</span><div><button class="b s" onclick="diaryPageMove(-1)" ${diaryPage === 0 ? "disabled" : ""}>Anteriores</button><span>Página ${diaryPage + 1} de ${pageCount}</span><button class="b s" onclick="diaryPageMove(1)" ${diaryPage >= pageCount - 1 ? "disabled" : ""}>Próximos</button></div></div><div class="diary-gallery">${pageRows.map((t) => diaryCard(t)).join("") || '<section class="card"><h3>Nenhum registro neste período</h3><p>Ajuste o período ou registre uma operação.</p></section>'}</div></section></div>${diaryEntryList(entries)}${diaryPartialList(pending)}<details class="card diary-patterns"><summary>Padrões nos seus registros</summary>${diaryPatterns(rows)}${groups.size ? Array.from(groups, ([name, g]) => `<p><b>${esc(name)}</b> · ${g.n} operações · ${money(g.pnl)} ${g.n < 10 ? "· amostra pequena" : ""}</p>`).join("") : "<p>Registre como se sentiu para comparar sua execução ao longo do tempo.</p>"}<p class="muted-note">Somente sentimentos informados pelo usuário; associação descritiva, sem concluir causa ou eficiência. Os filtros do diário também se aplicam aqui.</p></details>`;
 }
 function diaryPageMove(delta) {
   diaryPage += delta;

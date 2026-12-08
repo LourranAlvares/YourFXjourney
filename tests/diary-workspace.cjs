@@ -73,7 +73,7 @@ const { chromium } = require("playwright"),
     assert.match(await p.locator(".diary-gallery").innerText(), /Seguro/);
     assert.equal(await p.locator(".diary-calendar").count(), 0);
     assert.equal(await p.locator(".diary-entry").count(), 3);
-    await p.getByRole("button", { name: "+ Registrar no diário" }).click();
+    await p.getByRole("button", { name: "+ Registrar operação" }).click();
     assert(await p.locator("#f_symbol").isVisible());
     assert.equal(
       await p.locator("#trade-technical").getAttribute("open"),
@@ -144,6 +144,31 @@ const { chromium } = require("playwright"),
         ),
       );
     }
+    await p.getByRole("button", { name: "+ Nova nota" }).click();
+    const editor = p.locator("#diary-entry-dialog");
+    await editor.getByLabel("Data").fill("2026-10-02");
+    await editor.getByLabel("Nota").fill("Revisei meu plano.\nEsperei pela abertura.");
+    await editor.getByRole("button", { name: "Salvar registro" }).click();
+    await p.getByRole("button", { name: "+ Dia sem operar" }).click();
+    await editor.getByLabel("Data").fill("2026-09-25");
+    await editor.getByLabel("Detalhes (opcional)").fill("Mercado lateral.");
+    await editor.getByRole("button", { name: "Salvar registro" }).click();
+    const written = p.locator(".diary-written-entries");
+    assert.match(await written.innerText(), /Mercado lateral/);
+    assert.doesNotMatch(await written.innerText(), /Revisei meu plano/);
+    await period.selectOption("all");
+    assert.match(await written.innerText(), /Revisei meu plano/);
+    const note = written.locator("article").filter({ hasText: "Revisei meu plano" });
+    await note.getByRole("button", { name: "Editar registro" }).click();
+    await editor.getByLabel("Nota").fill("Plano revisado.");
+    await editor.getByRole("button", { name: "Salvar registro" }).click();
+    await p.reload();
+    await p.waitForSelector(".reference-home");
+    await p.evaluate(() => taGo("trades"));
+    assert.match(await written.innerText(), /Plano revisado/);
+    assert.match(await written.innerText(), /Mercado lateral/);
+    assert.equal(await p.evaluate(() => S.trades.length), 6);
+    assert.equal(await p.evaluate(() => S.tradeDrafts?.length || 0), 0);
     assert.deepEqual(errors, []);
     console.log(
       "PASS diary gallery without duplicated calendar, quick editor persistence, evidence-based reconstructed R, risk suggestion, full balance baseline independent of filters, all chart modes, consistent card effect and 320–1920px",

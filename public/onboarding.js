@@ -106,6 +106,7 @@
       (configured() ||
         S.trades?.length ||
         S.tradeDrafts?.length ||
+        S.diaryEntries?.length ||
         S.tradingPlans?.length)
     ) {
       existing?.remove();
