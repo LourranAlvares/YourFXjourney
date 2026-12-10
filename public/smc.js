@@ -34,13 +34,50 @@ function smcHomeGreeting() {
   const name = String(taProfile().name || "trader").trim().split(/\s+/)[0] || "trader";
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
   const date = SessionEngine.formatInZone(new Date(), taProfile().timezone, { dateStyle: "full" });
-  return `<div class="home-greeting"><span aria-hidden="true">${esc(name[0].toUpperCase())}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}</small></div></div>`;
+  return `<div class="home-greeting"><span aria-hidden="true">${terminalIcon("user")}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}</small></div></div>`;
+}
+
+function smcHomeTopbar(menu, alerts) {
+  const name = taProfile().name.trim() || "Trader";
+  return `<div class="terminal-topbar reference-topbar home-topbar">${menu}${smcHomeGreeting()}
+    <button class="reference-search" onclick="eliteOpenTradeSearch()" aria-label="Buscar trades realizados">${terminalIcon("search")}<span>Buscar no SMC Elite...</span></button>
+    <div class="reference-top-actions">${alerts}
+      <button class="reference-icon" onclick="smcHomeHelp()" aria-label="Ajuda">${terminalIcon("help")}</button>
+      <button class="reference-icon" onclick="taGo('settings')" aria-label="Configurações">${terminalIcon("settings")}</button>
+      <button class="reference-icon home-profile-trigger" onclick="smcHomeProfile()" aria-label="Perfil e preferências">${esc(name[0].toUpperCase())}</button>
+    </div>
+  </div>`;
+}
+
+function smcHomeProfile() {
+  growthDialog("Perfil e preferências", `
+    <p>${esc(taProfile().name || "Trader")} · ${esc(eliteConnectionLabel())}</p>
+    <p><time id="elite-live-clock">${eliteClockText()}</time> · ${esc(taProfile().timezone)}</p>
+    <div class="row">${accountCurrencyControl()}
+      <button class="b s" type="button" aria-pressed="${eliteContrast}" onclick="eliteToggleContrast();smcHomeProfile()">Alternar contraste</button>
+      <button class="b s" onclick="this.closest('dialog').close();taGo('settings')">Configurações</button>
+    </div>`);
+}
+
+function smcHomeHelp() {
+  growthDialog("Ajuda · SMC Elite", `
+    <p>Prepare a sessão no Trading Plan, registre as operações no Diário e consulte os resultados no Dashboard.</p>
+    <div class="row"><button class="b s" onclick="smcOpenMetricsCoverage()">Como ler as métricas</button>
+    <button class="b s" onclick="this.closest('dialog').close();eliteOpenTools()">Ferramentas</button></div>`);
+}
+
+function smcPreviewArea(kind) {
+  if (kind === "community") {
+    growthDialog("Comunidade", "<p>A comunidade ainda não está disponível neste espaço.</p>");
+  } else {
+    growthDialog("SMC Elite Pro", "<p>Esta área ainda não tem uma assinatura disponível no site.</p>");
+  }
 }
 
 function smcHomeView() {
   const week = taDailyWeekStats();
   const actions = [
-    ["plan", "Plano do Dia", "Definir e revisar", "taGo('plan')"],
+    ["target", "Plano do Dia", "Definir e revisar", "taGo('plan')"],
     ["trades", "Registrar Trade", "Abrir diário", "taGo('trades');diaryNew()"],
     ["ana", "Analisar Performance", "Ver estatísticas", "taGo('ana')"],
     ["ins", "Estado Emocional", "Check-in diário", "growthCheckin()"],
@@ -50,9 +87,9 @@ function smcHomeView() {
       <div class="home-brand-copy">
         <h1 class="smc-brand-title">SMC <strong>ELITE</strong></h1>
         <p class="smc-brand-values">Disciplina <b>·</b> Execução <b>·</b> Evolução</p>
-        <p>Planeje, opere, registre e acompanhe sua evolução como trader.</p>
+        <p>Sua plataforma completa para planejar, operar, registrar, analisar e evoluir como trader profissional.</p>
         <div class="home-hero-actions">
-          <button class="home-primary" onclick="smcPrepareSession()">Preparar Sessão</button>
+          <button class="home-primary" onclick="smcPrepareSession()">${terminalIcon("play")} Preparar Sessão</button>
           <button onclick="taGo('dash')">${terminalIcon("ana")} Ver Dashboard</button>
         </div>
       </div>
@@ -119,15 +156,17 @@ function smcWeekCard(week) {
     .map(realizedTradeR).filter((r) => r.value !== null && r.source !== "price")
     .map((r) => total += r.value);
   const risk = week.r;
+  const displayR = (value) => value === null ? "—" : shareR(value).replace(".", ",");
   return smcHomeCard("ana", "Resumo da Semana", `
-    <div class="home-week-result"><strong class="${risk.total === null ? "" : cl(risk.total)}">${risk.total === null ? "—" : shareR(risk.total)}</strong>
+    <div class="home-week-result"><strong class="${risk.total === null ? "" : cl(risk.total)}">${displayR(risk.total)}</strong>
       ${eliteDashSpark([0, ...values], "#23cdf5")}</div>
     <dl class="home-week-metrics">
       <div><dt>Trades</dt><dd>${week.stats.n}</dd></div>
       <div><dt>Win rate</dt><dd>${week.stats.n ? week.stats.wr.toFixed(1).replace(".", ",") + "%" : "—"}</dd></div>
-      <div><dt>R médio</dt><dd>${risk.avg === null ? "—" : shareR(risk.avg)}</dd></div>
+      <div><dt>R médio</dt><dd>${displayR(risk.avg)}</dd></div>
+      <div><dt>Performance</dt><dd class="${risk.total === null ? "" : cl(risk.total)}">${displayR(risk.total)}</dd></div>
     </dl>${risk.n < week.stats.n ? `<small class="home-card-foot">${risk.n}/${week.stats.n} com R líquido conhecido</small>` : ""}`,
-    '<button onclick="growthOpenReview(\'week\')">Revisar</button>');
+    '<button onclick="growthOpenReview(\'week\')">Semana atual</button>');
 }
 
 function smcAdherenceCard() {
@@ -166,8 +205,12 @@ function smcFocusCard() {
   const action = ready
     ? `<button onclick="taGenerateBriefing()" ${taBriefing.pending ? "disabled" : ""}>${taBriefing.pending ? "Preparando…" : "Atualizar com IA"}</button>`
     : '<button onclick="taGo(\'settings\')">Conectar IA</button>';
-  return smcHomeCard("plan", "Foco do Dia",
-    `<p>${esc(focus)}</p>${criteria.length ? `<ul class="home-focus-list">${criteria.map((c) => `<li>${esc(c.label || c.definition)}</li>`).join("")}</ul>` : ""}`,
+  const reminders = criteria.length
+    ? criteria.map((c) => c.label || c.definition)
+    : ["Aguardar setups do plano", "Conferir o risco antes de operar", "Verificar o calendário econômico", "Registrar o estado emocional"];
+  return smcHomeCard("target", "Foco do Dia",
+    `<ul class="home-focus-list">${reminders.map((text) => `<li>${esc(text)}</li>`).join("")}</ul>
+    <details class="home-focus-detail"><summary>Orientação do dia</summary><p>${esc(focus)}</p></details>`,
     action);
 }
 
