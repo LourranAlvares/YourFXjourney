@@ -301,6 +301,38 @@ const { chromium } = require("playwright"),
     assert.deepEqual(afterTrade, {
       n: beforeTrade.n + 1, net: beforeTrade.net + 125, strategy: "Rompimento", setup: "Pullback",
     });
+    await p.evaluate(() => taGo("home"));
+    const focusCard = p.locator('[data-home-card="target"]');
+    assert.match(await focusCard.innerText(), /Check-in registrado/);
+    await p.getByRole("button", { name: /Meta semanal/ }).click();
+    await p.getByLabel("Dias por semana").fill("3");
+    await p.getByRole("button", { name: "Salvar meta" }).click();
+    assert.match(await p.locator(".home-week-goal").innerText(), /0\/3 dias/);
+    await p.getByRole("button", { name: "Preparar Sessão", exact: true }).click();
+    const prep = p.getByRole("dialog", { name: "Preparar Sessão" });
+    await prep.getByLabel("Revisar o plano").check();
+    await prep.getByLabel("Conferir o risco").check();
+    await prep.getByLabel("Verificar o calendário econômico").check();
+    await p.keyboard.press("Escape");
+    assert(await focusCard.getByLabel("Revisar o plano").isChecked());
+    assert.match(await p.locator(".home-week-goal").innerText(), /1\/3 dias/);
+    await focusCard.getByLabel("Conferir o risco").uncheck();
+    assert.match(await p.locator(".home-week-goal").innerText(), /0\/3 dias/);
+    await focusCard.getByLabel("Conferir o risco").check();
+    await p.reload();
+    await p.waitForSelector(".home-overview");
+    assert(await focusCard.getByLabel("Conferir o risco").isChecked());
+    assert.match(await p.locator(".home-week-goal").innerText(), /1\/3 dias/);
+    await p.getByRole("button", { name: "Avaliar", exact: true }).click();
+    assert(await p.getByRole("dialog", { name: "Avaliar aderência ao plano" }).getByRole("button", { name: "Editar operação" }).first().isVisible());
+    await p.keyboard.press("Escape");
+    await p.clock.setFixedTime(new Date("2026-10-31T09:12:34Z"));
+    await p.evaluate(() => taGo("home"));
+    assert(!(await focusCard.getByLabel("Revisar o plano").isChecked()));
+    assert.match(await p.locator(".home-week-goal").innerText(), /1\/3 dias/);
+    await p.clock.setFixedTime(new Date("2026-11-02T09:12:34Z"));
+    await p.evaluate(() => taGo("home"));
+    assert.match(await p.locator(".home-week-goal").innerText(), /0\/3 dias/);
     await p.goto(base + "/account");
     await p.getByRole("button", { name: "Criar conta", exact: true }).click();
     await p.evaluate(() => document.fonts.ready);

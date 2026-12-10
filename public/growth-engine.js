@@ -790,5 +790,6 @@
     allAchievements,
     reconcile,
     validDate,
+    logDate,
   };
 });

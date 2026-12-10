@@ -308,8 +308,7 @@ body.smc-shell #main .home-overview-card {
   min-height: 28px;
 }
 
-.home-session-list,
-.home-focus-list {
+.home-session-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -431,16 +430,6 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
 .home-overview-card p {
   margin: 0;
   font-size: 12px;
-}
-
-.home-focus-list li {
-  font-size: 11px;
-  padding: 2px 0;
-}
-
-.home-focus-list li::before {
-  content: "▹ ";
-  color: var(--gold);
 }
 
 .home-decision-state {
@@ -620,18 +609,6 @@ body.smc-shell .home-topbar .home-profile-trigger {
 
 .home-focus-detail summary {
   cursor: pointer;
-}
-
-.home-focus-list li::before {
-  content: "✓";
-  display: inline-grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  margin-inline-end: 7px;
-  border-radius: 3px;
-  color: #effaff;
-  background: linear-gradient(145deg, #24b8fa, #036ac9);
 }
 
 @media (min-width: 761px) {
@@ -1010,5 +987,112 @@ body.smc-shell .home-topbar .home-profile-trigger {
 @media (forced-colors: active) {
   .home-overview-card::after {
     display: none;
+  }
+}
+
+.home-checklist {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-overview-card .home-checklist {
+  width: min(100%, 230px);
+}
+
+.home-checklist label,
+.home-checkin-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #e3f1ff;
+  font-size: 11px;
+  min-height: 20px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.home-checklist label input[type="checkbox"] {
+  appearance: auto;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #0b96e7;
+}
+
+.home-checklist .home-checkin-step {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.home-checkin-step span:first-child {
+  display: grid;
+  place-items: center;
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 4px;
+  color: var(--gold-bright);
+  background: #103556;
+}
+
+.home-routine-error {
+  color: var(--negative);
+}
+
+.home-routine-error:empty {
+  display: none;
+}
+
+.home-week-goal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #194365;
+  border-radius: 6px;
+  min-width: 0;
+  min-height: 23px;
+  padding: 3px 7px;
+  background: #0a2238;
+  color: #b8def4;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.home-week-goal progress {
+  flex: 1;
+  width: 0;
+  min-width: 16px;
+  height: 5px;
+  accent-color: #20d3f9;
+}
+
+.home-week-goal strong {
+  margin-left: auto;
+  color: var(--gold-bright);
+}
+
+.home-goal-form label {
+  display: grid;
+  max-width: 160px;
+  margin-bottom: 12px;
+}
+
+#growth-dialog .home-checklist {
+  margin: 12px 0;
+}
+
+#growth-dialog .home-checklist :is(label, button) {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .home-checklist :is(label, button),
+  .home-week-goal {
+    min-height: 34px;
   }
 }

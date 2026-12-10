@@ -76,6 +76,7 @@ function smcPreviewArea(kind) {
 
 function smcHomeView() {
   const week = taDailyWeekStats();
+  const routine = smcRoutine();
   const actions = [
     ["target", "Plano do Dia", "Definir e revisar", "taGo('plan')"],
     ["trades", "Registrar Trade", "Abrir diário", "taGo('trades');diaryNew()"],
@@ -99,10 +100,10 @@ function smcHomeView() {
     </div>
     <div class="home-overview-grid">
       ${smcMarketSessions()}
-      ${smcWeekCard(week)}
+      ${smcWeekCard(week, routine)}
       ${smcAdherenceCard()}
       ${smcEconomicCard()}
-      ${smcFocusCard()}
+      ${smcFocusCard(routine)}
       ${smcDecisionCard()}
     </div>
     ${smcMetricsCoverage(week)}
@@ -128,9 +129,11 @@ function smcPrepareSession() {
   growthDialog("Preparar Sessão", `
     <p><strong>${session.configured ? esc(session.label + " · " + profile.session.start + "–" + profile.session.end + " (" + profile.session.timezone + ")") : "Configure seu horário de trading."}</strong></p>
     <p>${plan ? esc(plan.name) : "Defina os critérios do seu plano."}</p>
+    ${smcDailyChecklist()}
     <div class="row"><button class="b s" onclick="this.closest('dialog').close();taGo('settings')">Ajustar sessão</button>
     <button class="b" onclick="this.closest('dialog').close();taGo('plan')">Abrir Trading Plan</button>
-    <button class="b s" onclick="growthCheckin()">Fazer check-in</button></div>`);
+    <button class="b s" onclick="this.closest('dialog').close();taGo('risk')">Conferir risco</button>
+    <button class="b s" onclick="this.closest('dialog').close();taGo('economic')">Ver calendário</button></div>`);
 }
 
 function smcMarketSessions() {
@@ -150,7 +153,7 @@ function smcMarketSessions() {
   return smcHomeCard("clock", "Sessões do Mercado", `<ul class="home-session-list">${content.join("")}</ul><small class="home-card-foot">Horários de referência · ${esc(zone)}</small>`);
 }
 
-function smcWeekCard(week) {
+function smcWeekCard(week, routine) {
   let total = 0;
   const values = week.current.slice().sort((a, b) => a.close.localeCompare(b.close))
     .map(realizedTradeR).filter((r) => r.value !== null && r.source !== "price")
@@ -165,13 +168,18 @@ function smcWeekCard(week) {
       <div><dt>Win rate</dt><dd>${week.stats.n ? week.stats.wr.toFixed(1).replace(".", ",") + "%" : "—"}</dd></div>
       <div><dt>R médio</dt><dd>${displayR(risk.avg)}</dd></div>
       <div><dt>Performance</dt><dd class="${risk.total === null ? "" : cl(risk.total)}">${displayR(risk.total)}</dd></div>
-    </dl>${risk.n < week.stats.n ? `<small class="home-card-foot">${risk.n}/${week.stats.n} com R líquido conhecido</small>` : ""}`,
+    </dl>${risk.n < week.stats.n ? `<small class="home-card-foot">${risk.n}/${week.stats.n} com R líquido conhecido</small>` : ""}
+    ${smcWeeklyGoal(routine)}`,
     '<button onclick="growthOpenReview(\'week\')">Semana atual</button>');
 }
 
-function smcAdherenceCard() {
-  const rows = insUniverse().filter((t) => day(t) <= taDailyDate())
+function smcRecentClosedTrades() {
+  return insUniverse().filter((t) => day(t) <= taDailyDate())
     .sort((a, b) => b.close.localeCompare(a.close)).slice(0, 12);
+}
+
+function smcAdherenceCard() {
+  const rows = smcRecentClosedTrades();
   const process = panelProcess(rows);
   const followed = process.checked.filter(({ c }) => c.plan === true).length;
   const missed = process.plan.n - followed;
@@ -184,34 +192,35 @@ function smcAdherenceCard() {
   const percent = rate === null ? "—" : Math.round(rate) + "%";
   return smcHomeCard("risk", "Aderência ao Plano",
     eliteDashDistribution(parts, percent, "Aderência") +
-    `<small class="home-card-foot">${process.plan.n} de ${rows.length} operação(ões) avaliada(s)</small>`);
+    `<small class="home-card-foot">${process.plan.n} de ${rows.length} operação(ões) avaliada(s)</small>`,
+    '<button onclick="smcOpenMetricsCoverage(\'recent\')">Avaliar</button>');
 }
 
 function smcEconomicCard() {
   const events = smcSessionUpcomingEvents();
+  const connection = taDailyConnection();
+  const request = taDailyRequestState("events", taDailyDate());
+  const empty = !connection.ready ? connection.text
+    : request.status === "loading" ? "Consultando o calendário…"
+    : request.status === "error" ? "Calendário indisponível. Abra o calendário para tentar novamente."
+    : "Nenhum próximo evento na cobertura disponível.";
   return smcHomeCard("cal", "Próximos Eventos Econômicos",
     events.length ? events.map((e) => `<button class="reference-event home-economic-event" data-time="${esc(e.time)}" data-currency="${esc(e.currency)}" onclick="taOpenUpcomingEvent(this.dataset.time,this.dataset.currency)">
       <b class="impact-${["high", "medium", "low"].includes(e.impact) ? e.impact : "unknown"}">${{ high: "Alto", medium: "Médio", low: "Baixo" }[e.impact] || "—"}</b>
       <span>${esc(e.currency)} · ${esc(e.name)}</span><time>${esc(taDailyFormatTime(e.time, SessionEngine.zonedParts(new Date(e.time), taProfile().timezone).date === taDailyDate() ? undefined : { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</time>
-    </button>`).join("") : '<p>Nenhum próximo evento na cobertura disponível.</p>',
+    </button>`).join("") : `<p>${esc(empty)}</p>`,
     '<button onclick="taGo(\'economic\')">Ver todos</button>');
 }
 
-function smcFocusCard() {
-  const plan = taCurrentPlan();
-  const criteria = plan?.criteria?.filter((c) => c.required !== false).slice(0, 3) || [];
+function smcFocusCard(routine) {
+  const criteria = taCurrentPlan()?.criteria?.filter((c) => c.required !== false).slice(0, 3) || [];
   const focus = taBriefingHasResult() ? taBriefing.result.action : experienceModel().focus;
   const ready = taConnection.authenticated && taConnection.services?.ai;
-  const action = ready
-    ? `<button onclick="taGenerateBriefing()" ${taBriefing.pending ? "disabled" : ""}>${taBriefing.pending ? "Preparando…" : "Atualizar com IA"}</button>`
-    : '<button onclick="taGo(\'settings\')">Conectar IA</button>';
-  const reminders = criteria.length
-    ? criteria.map((c) => c.label || c.definition)
-    : ["Aguardar setups do plano", "Conferir o risco antes de operar", "Verificar o calendário econômico", "Registrar o estado emocional"];
-  return smcHomeCard("target", "Foco do Dia",
-    `<ul class="home-focus-list">${reminders.map((text) => `<li>${esc(text)}</li>`).join("")}</ul>
-    <details class="home-focus-detail"><summary>Orientação do dia</summary><p>${esc(focus)}</p></details>`,
-    action);
+  return smcHomeCard("target", "Foco do Dia", `${smcDailyChecklist(routine)}
+    <details class="home-focus-detail"><summary>Orientação do dia</summary><p>${esc(focus)}</p>
+    ${criteria.length ? `<ul>${criteria.map((c) => `<li>${esc(c.label || c.definition)}</li>`).join("")}</ul>` : ""}
+    ${ready ? `<button class="b s" onclick="taGenerateBriefing()" ${taBriefing.pending ? "disabled" : ""}>${taBriefing.pending ? "Preparando…" : "Atualizar com IA"}</button>` : '<button class="b s" onclick="taGo(\'settings\')">Conectar IA</button>'}
+    </details>`, '<button onclick="smcPrepareSession()">Preparar</button>');
 }
 
 function smcDecisionCard() {
@@ -219,7 +228,7 @@ function smcDecisionCard() {
   const zone = taProfile().timezone;
   const log = growthData().checkins.filter((entry) =>
     GrowthEngine.emotions[entry.emotion] && Number.isFinite(Date.parse(entry.at)) &&
-    Date.parse(entry.at) <= Date.now() && SessionEngine.zonedParts(entry.at, zone).date === today
+    Date.parse(entry.at) <= Date.now() && GrowthEngine.logDate(entry, zone) === today
   ).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   const emotion = log && GrowthEngine.emotions[log.emotion];
   return smcHomeCard("ins", "Estado de Decisão",
@@ -241,26 +250,155 @@ function smcMetricsCoverage(week) {
   </section>`;
 }
 
-function smcOpenMetricsCoverage() {
-  const week = taDailyWeekStats();
-  const pending = week.process.checked.flatMap(({ t, c }) => {
+function smcOpenMetricsCoverage(scope = "week") {
+  const recent = scope === "recent";
+  const process = recent ? panelProcess(smcRecentClosedTrades()) : taDailyWeekStats().process;
+  const pending = process.checked.flatMap(({ t, c }) => {
     const r = realizedTradeR(t);
     const missing = [
-      r.value === null || r.source === "price" ? "R líquido" : "",
+      !recent && (r.value === null || r.source === "price") ? "R líquido" : "",
       c.plan == null ? "Avaliação do plano" : "",
     ].filter(Boolean);
     return missing.length ? [{ t, missing }] : [];
-  }).reverse();
-  growthDialog("Dados das métricas", `
+  }).sort((a, b) => b.t.close.localeCompare(a.t.close));
+  growthDialog(recent ? "Avaliar aderência ao plano" : "Dados das métricas", `
     <p><strong>Resultado e taxa de acerto:</strong> registre o fechamento e o P&amp;L líquido, incluindo empates. O ativo, a estratégia e o setup permitem detalhar o Painel.</p>
     <p><strong>R líquido:</strong> preencha o risco inicial na moeda da operação ou informe o R líquido realizado. O Painel também identifica separadamente o R por preços, que não inclui custos.</p>
     <p><strong>Aderência:</strong> avalie se seguiu o plano na ficha da operação. Registros sem avaliação aparecem separados e podem deixar a cobertura insuficiente para calcular a taxa.</p>
     <p><strong>Retorno e saldo:</strong> confirme o capital inicial da conta e registre depósitos e saques em Risco &amp; Capital.</p>
+    ${recent && !pending.length ? `<p>${process.checked.length ? "As operações recentes já foram avaliadas." : "Nenhuma operação fechada para avaliar."}</p>` : ""}
     ${pending.length ? `<ul class="home-coverage-list">${pending.slice(0, 12).map(({ t, missing }) =>
       `<li><span><strong>${esc(t.symbol || "Operação")}</strong> · ${esc(day(t))}<br><small>${missing.join(" · ")}</small></span><button class="b s" data-id="${esc(t.id)}" onclick="this.closest('dialog').close();taGo('trades');edit(this.dataset.id)">Editar operação</button></li>`
     ).join("")}</ul>` : ""}
     <div class="row"><button class="b s" onclick="this.closest('dialog').close();taGo('trades')">Abrir Diário</button>
     <button class="b s" onclick="this.closest('dialog').close();taGo('dash');panelSwitch('capital')">Risco &amp; Capital</button></div>`);
+}
+
+const smcRoutineSteps = [
+  ["plan", "Revisar o plano"],
+  ["risk", "Conferir o risco"],
+  ["calendar", "Verificar o calendário econômico"],
+];
+
+function smcRoutine(today = taDailyDate()) {
+  const data = S.homeRoutine || {};
+  const dates = GrowthEngine.bounds("week", today);
+  const checkinDays = new Set(growthData().checkins
+    .filter((log) => GrowthEngine.emotions[log.emotion] && Number.isFinite(Date.parse(log.at)) && Date.parse(log.at) <= Date.now())
+    .map((log) => GrowthEngine.logDate(log, taProfile().timezone)));
+  const daySteps = data.days?.[today] || {};
+  const target = Object.entries(data.targets || {})
+    .filter(([week, value]) => week <= dates.from && Number.isInteger(value) && value >= 0 && value <= 7)
+    .sort(([a], [b]) => b.localeCompare(a))[0]?.[1] || 0;
+  const prepared = [...checkinDays].filter((date) =>
+    date >= dates.from && date <= today &&
+    smcRoutineSteps.every(([key]) => data.days?.[date]?.[key] === true)
+  ).length;
+  return { today, week: dates.from, daySteps, checkin: checkinDays.has(today), target, prepared };
+}
+
+function smcDailyChecklist(routine = smcRoutine()) {
+  return `<div class="home-checklist" data-routine-date="${esc(routine.today)}">
+    ${smcRoutineSteps.map(([key, label]) => `<label><input type="checkbox" data-routine-step="${key}" ${routine.daySteps[key] === true ? "checked" : ""} onchange="smcSaveDailyStep(this)">${label}</label>`).join("")}
+    <button type="button" class="home-checkin-step" onclick="growthCheckin()">
+      <span aria-hidden="true">${routine.checkin ? "✓" : "○"}</span>
+      <span>${routine.checkin ? "Check-in registrado" : "Fazer check-in emocional"}</span>
+    </button>
+    <p class="home-routine-error" aria-live="polite"></p>
+  </div>`;
+}
+
+function smcStoreRoutine(data) {
+  const next = { ...S, homeRoutine: data };
+  persistState(next);
+  S = next;
+}
+
+function smcSaveDailyStep(input) {
+  const checklist = input.closest("[data-routine-date]");
+  const error = checklist.querySelector(".home-routine-error");
+  const date = checklist.dataset.routineDate;
+  const key = input.dataset.routineStep;
+  error.textContent = "";
+  if (date !== taDailyDate()) {
+    input.checked = !input.checked;
+    error.textContent = "O dia mudou. Reabra a Home para ver o checklist de hoje.";
+    return;
+  }
+  if (!smcRoutineSteps.some(([step]) => step === key)) return;
+  const data = S.homeRoutine || {};
+  try {
+    smcStoreRoutine({ ...data, days: {
+      ...data.days,
+      [date]: { ...data.days?.[date], [key]: input.checked },
+    } });
+  } catch {
+    input.checked = !input.checked;
+    error.textContent = "Não foi possível salvar. Tente novamente.";
+    return;
+  }
+  smcRefreshRoutine();
+}
+
+function smcWeeklyGoal(routine) {
+  return `<button class="home-week-goal" type="button" onclick="smcEditWeeklyGoal()">
+    <span>Meta semanal</span>
+    ${routine.target ? `<progress aria-label="Dias de preparação concluídos" max="${routine.target}" value="${Math.min(routine.prepared, routine.target)}"></progress>
+      <strong>${routine.prepared}/${routine.target} dias</strong>` : "<strong>Definir meta ›</strong>"}
+  </button>`;
+}
+
+function smcEditWeeklyGoal() {
+  const routine = smcRoutine();
+  const dialog = growthDialog("Meta semanal de preparação", `
+    <p>Escolha em quantos dias quer concluir o Foco do Dia. O progresso conta cada data uma vez, usando o checklist e o check-in que você já salvou.</p>
+    <p>${routine.prepared} dia(s) de preparação concluído(s) nesta semana.</p>
+    <form class="home-goal-form">
+      <label>Dias por semana<input type="number" name="target" min="1" max="7" step="1" required value="${routine.target || ""}" inputmode="numeric"></label>
+      <div class="row"><button class="b" type="submit">Salvar meta</button>
+      ${routine.target ? '<button class="b s" type="button" data-remove-goal>Remover meta</button>' : ""}</div>
+      <small>A meta se repete nas próximas semanas até você alterá-la.</small>
+    </form>`);
+  const form = dialog.querySelector(".home-goal-form");
+  function save(target) {
+    const status = dialog.querySelector("[role=status]");
+    if (smcRoutine().week !== routine.week) {
+      status.textContent = "A semana mudou. Reabra a meta para atualizar.";
+      return;
+    }
+    const data = S.homeRoutine || {};
+    try {
+      smcStoreRoutine({ ...data, targets: { ...data.targets, [routine.week]: target } });
+    } catch {
+      status.textContent = "Não foi possível salvar a meta. Tente novamente.";
+      return;
+    }
+    dialog.close();
+    smcRefreshRoutine();
+    document.querySelector(".home-overview .home-week-goal")?.focus();
+  }
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (form.reportValidity()) save(form.elements.target.valueAsNumber);
+  };
+  const remove = form.querySelector("[data-remove-goal]");
+  if (remove) remove.onclick = () => save(0);
+}
+
+function smcRefreshRoutine() {
+  if (!document.querySelector(".home-overview, [data-routine-date]")) return;
+  const routine = smcRoutine();
+  document.querySelectorAll("[data-routine-date]").forEach((checklist) => {
+    if (checklist.dataset.routineDate !== routine.today) return;
+    checklist.querySelectorAll("[data-routine-step]").forEach((input) => {
+      input.checked = routine.daySteps[input.dataset.routineStep] === true;
+    });
+    const checkin = checklist.querySelector(".home-checkin-step");
+    checkin.children[0].textContent = routine.checkin ? "✓" : "○";
+    checkin.children[1].textContent = routine.checkin ? "Check-in registrado" : "Fazer check-in emocional";
+  });
+  const goal = document.querySelector(".home-overview .home-week-goal");
+  if (goal) goal.outerHTML = smcWeeklyGoal(routine);
 }
 
 // Rendering stays local; no extra model calls or changes to stored trading data.
