@@ -126,6 +126,7 @@ const { createApp } = require("../server/index.cjs");
     assert.equal(await metric.evaluate((d) => d.open), true);
     assert.equal(await metric.locator("tbody tr").count(), 60);
     await metric.getByRole("button", { name: "Fechar detalhes" }).click();
+    await p.locator(".panel-options > summary").click();
     await p
       .getByRole("button", { name: "Ocultar valores", exact: true })
       .click();

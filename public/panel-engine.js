@@ -49,7 +49,7 @@
     else if (preset === "custom") {
       from = custom.from || "";
       to = custom.to || today;
-    } else if (["30", "90"].includes(preset))
+    } else if (["7", "30", "90"].includes(preset))
       from = shift(today, -Number(preset) + 1);
     else if (preset === "lastmonth") {
       from = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10);

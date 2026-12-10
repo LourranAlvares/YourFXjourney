@@ -482,6 +482,7 @@ function filt() {
       week: "Esta semana",
       month: "Este mês",
       lastmonth: "Mês passado",
+      7: "Últimos 7 dias",
       30: "Últimos 30 dias",
       90: "Últimos 90 dias",
       year: "Este ano",

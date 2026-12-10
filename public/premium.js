@@ -215,10 +215,11 @@ function premiumCloseChart() {
 function premiumShowMetric(index) {
   const card = document.querySelectorAll(".primary-metrics .k")[index];
   if (!card) return;
-  const label = card.querySelector("small").textContent,
+  const model = card.classList.contains("panel-tile") ? panelModel() : null,
+    label = card.querySelector("small").textContent,
     value = card.querySelector("b").textContent,
-    note = card.querySelectorAll("small")[1]?.textContent || "",
-    trades = ft(),
+    note = (model ? PANEL_HELP[card.dataset.help] : card.querySelectorAll("small")[1]?.textContent) || "",
+    trades = model ? model.rows : ft(),
     rows = [...trades]
       .sort((a, b) => b.close.localeCompare(a.close))
       .slice(0, 100);
@@ -235,7 +236,7 @@ function premiumShowMetric(index) {
     document.body.append(dialog);
   }
   dialog.dataset.index = index;
-  dialog.innerHTML = `<div class="section-head"><div><div class="eyebrow">Dados do período · filtros atuais</div><h2 id="premium-metric-title">${esc(label)}</h2></div><button class="b s" onclick="document.querySelector('#premium-metric-dialog').close()">Fechar detalhes</button></div><div class="premium-metric-value">${esc(value)}</div><p>${esc(note)}</p><p class="muted-note">${index === 6 ? "Payoff realizado: ganho médio dividido pela perda média, sem presumir risco planejado. " : ""}${trades.length} operações no recorte. ${trades.length > 100 ? "Exibindo as 100 mais recentes. " : ""}Valores iguais aos do painel; nenhum registro foi alterado.</p>${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Fechamento</th><th>Ativo</th><th>P&L líquido</th><th>R com risco registrado</th></tr></thead><tbody>${rows.map((t) => `<tr><td>${esc(t.close.replace("T", " "))}</td><td>${esc(t.symbol || "—")}</td><td class="${cl(t.pnl)}">${signed(t.pnl)}${t.est ? " * estimado" : ""}</td><td>${t.risk > 0 ? (t.pnl / t.risk).toFixed(2) + "R" : "—"}</td></tr>`).join("")}</tbody></table></div>` : '<div class="ta-empty">Não há trades correspondentes aos filtros.</div>'}<button class="b s" onclick="document.querySelector('#premium-metric-dialog').close();taGo('trades')">Abrir histórico com estes filtros</button>`;
+  dialog.innerHTML = `<div class="section-head"><div><div class="eyebrow">Dados do período · filtros atuais</div><h2 id="premium-metric-title">${esc(label)}</h2></div><button class="b s" onclick="document.querySelector('#premium-metric-dialog').close()">Fechar detalhes</button></div><div class="premium-metric-value">${esc(value)}</div><p>${esc(note)}</p><p class="muted-note">${index === 6 ? "Payoff realizado: ganho médio dividido pela perda média, sem presumir risco planejado. " : ""}${trades.length} operações no recorte. ${trades.length > 100 ? "Exibindo as 100 mais recentes. " : ""}Valores iguais aos do painel; nenhum registro foi alterado.</p>${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Fechamento</th><th>Ativo</th><th>P&L líquido</th><th>R realizado</th></tr></thead><tbody>${rows.map((t) => `<tr><td>${esc(t.close.replace("T", " "))}</td><td>${esc(t.symbol || "—")}</td><td class="${cl(t.pnl)}">${signed(t.pnl)}${t.est ? " * estimado" : ""}</td><td>${model ? esc(panelR(performanceTradeR(t).value)) : t.risk > 0 ? (t.pnl / t.risk).toFixed(2) + "R" : "—"}</td></tr>`).join("")}</tbody></table></div>` : '<div class="ta-empty">Não há trades correspondentes aos filtros.</div>'}<button class="b s" onclick="document.querySelector('#premium-metric-dialog').close();taGo('trades')">Abrir histórico com estes filtros</button>`;
   dialog.showModal();
   premiumAnimate(dialog, [
     { opacity: 0.6, translate: "0 6px" },
@@ -513,7 +514,7 @@ document.addEventListener("click", (event) => {
 });
 document.addEventListener("keydown", (event) => {
   const metric = event.target.closest?.("[data-metric-index]");
-  if (metric && (event.key === "Enter" || event.key === " ")) {
+  if (metric && !metric.matches("button") && (event.key === "Enter" || event.key === " ")) {
     event.preventDefault();
     premiumHideTip();
     premiumShowMetric(Number(metric.dataset.metricIndex));

@@ -14,6 +14,10 @@ function terminalIcon(name) {
       "M8 3h8v7a4 4 0 0 1-8 0z M8 5H4v3a4 4 0 0 0 4 4 M16 5h4v3a4 4 0 0 1-4 4 M12 14v5 M8 21h8 M9 19h6",
     achievements:
       "M8 3h8v7a4 4 0 0 1-8 0z M8 5H4v3a4 4 0 0 0 4 4 M16 5h4v3a4 4 0 0 1-4 4 M12 14v5 M8 21h8",
+    trend: "M3 17l6-7 5 3 7-8 M16 5h5v5",
+    decline: "M3 6l6 7 5-3 7 8 M16 18h5v-5",
+    stack: "m12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5",
+    cross: "M4 4l16 16 M15 20h5v-5 M20 4 4 20 M4 15v5h5",
     user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a8 5 0 0 1 16 0v2z",
     help: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M9 8a3 3 0 1 1 4 3c-1 .5-1 1.5-1 3 M12 17h.01",
     play: "M8 5l12 7-12 7z",
@@ -133,6 +137,7 @@ function terminalChart(
     readout = false,
     color = null,
     netFormat = money,
+    skin = null,
   } = {},
 ) {
   id = id || "terminal-chart-" + ++terminalChartSequence;
@@ -153,6 +158,7 @@ function terminalChart(
     readout,
     color,
     netFormat,
+    skin,
     state: windowState,
   };
   terminalCharts.set(id, model);
@@ -160,6 +166,7 @@ function terminalChart(
 }
 function terminalDrawChart(model) {
   const { id, data, height: H, format, label, daily, readout, state } = model;
+  const dashboard = model.skin === "dashboard";
   const visible = data.slice(state.start, state.end),
     n = visible.length;
   if (!n)
@@ -173,10 +180,9 @@ function terminalDrawChart(model) {
           window.innerWidth - (window.innerWidth > 760 ? 260 : 40),
         ),
       ),
-    L = 14,
-    T = 20,
-    B = H - 34,
-    R = W - 114;
+    T = dashboard ? 16 : 20,
+    B = H - (dashboard ? 27 : 34),
+    R = W - (dashboard ? 14 : 114);
   const lo = Math.min(
       ...(model.includeZero === false ? [] : [0]),
       ...visible.map((p) => p.value),
@@ -188,6 +194,7 @@ function terminalDrawChart(model) {
     span = hi - lo || Math.max(1, Math.abs(hi) * 0.01),
     min = lo - span * 0.08,
     max = hi + span * 0.08;
+  const L = dashboard ? Math.min(100, Math.max(34, 8 + Math.max(format(min).length, format(max).length) * 7)) : 14;
   const x = (i) => (n === 1 ? (L + R) / 2 : L + (i / (n - 1)) * (R - L)),
     y = (v) => B - ((v - min) / (max - min)) * (B - T);
   const areaBase = Math.max(T, Math.min(B, y(0)));
@@ -199,17 +206,24 @@ function terminalDrawChart(model) {
   for (let i = 0; i <= 4; i++) {
     const v = min + ((max - min) * i) / 4,
       Y = y(v);
-    grid += `<line x1="${L}" x2="${R}" y1="${Y}" y2="${Y}" class="terminal-gridline"/><text x="${R + 12}" y="${Y + 4}" class="terminal-axis">${esc(format(v))}</text>`;
+    grid += `<line x1="${L}" x2="${R}" y1="${Y}" y2="${Y}" class="terminal-gridline"/><text x="${dashboard ? L - 7 : R + 12}" y="${Y + 4}" ${dashboard ? 'text-anchor="end"' : ""} class="terminal-axis">${esc(format(v))}</text>`;
   }
   const dates = [
     ...new Set(
-      R - L < 400
-        ? [0, n - 1]
-        : [0, Math.floor((n - 1) / 3), Math.floor(((n - 1) * 2) / 3), n - 1],
+      dashboard && n <= 7 && R - L >= 48 * n
+        ? visible.map((_, i) => i)
+        : R - L < 400
+          ? [0, n - 1]
+          : [0, Math.floor((n - 1) / 3), Math.floor(((n - 1) * 2) / 3), n - 1],
     ),
   ];
+  const dateFormat = dashboard && new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" });
   for (const i of dates) {
-    grid += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${B}" class="terminal-gridline"/><text x="${x(i)}" y="${H - 10}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}" class="terminal-axis">${esc(visible[i].date)}</text>`;
+    const date = visible[i].date;
+    const displayDate = dateFormat && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))
+      ? dateFormat.format(new Date(date)).replace(" de ", " ").replace(".", "")
+      : date;
+    grid += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${B}" class="terminal-gridline"/><text x="${x(i)}" y="${H - 10}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}" class="terminal-axis">${esc(displayDate)}</text>`;
   }
   const color =
       model.color ||
@@ -226,14 +240,31 @@ function terminalDrawChart(model) {
           return `<rect x="${x(i) - width / 2}" y="${Math.min(y(0), y(p.value))}" width="${width}" height="${Math.max(1, Math.abs(y(p.value) - y(0)))}" fill="${p.value < 0 ? "var(--r)" : "var(--g)"}" opacity=".75"/>`;
         })
         .join("")
-    : `<polygon points="${x(0)},${areaBase} ${points} ${x(n - 1)},${areaBase}" fill="${color}" opacity=".045"/><polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke"/><circle cx="${x(n - 1)}" cy="${y(visible.at(-1).value)}" r="2.5" fill="${color}"/>`;
+    : dashboard
+      ? `<defs><linearGradient id="${id}-area" x1="0" x2="0" y1="0" y2="1"><stop stop-color="${color}" stop-opacity=".42"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+        <polygon points="${x(0)},${B} ${points} ${x(n - 1)},${B}" fill="url(#${id}-area)"/>
+        <polyline class="panel-chart-glow" points="${points}" fill="none" stroke="${color}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+        ${visible.length <= 24 ? visible.map((p, i) => `<circle class="panel-chart-dot" cx="${x(i)}" cy="${y(p.value)}" r="3.2" fill="#bdfbff" stroke="${color}"/>`).join("") : `<circle cx="${x(n - 1)}" cy="${y(visible.at(-1).value)}" r="3" fill="${color}"/>`}`
+      : `<polygon points="${x(0)},${areaBase} ${points} ${x(n - 1)},${areaBase}" fill="${color}" opacity=".045"/><polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke"/><circle cx="${x(n - 1)}" cy="${y(visible.at(-1).value)}" r="2.5" fill="${color}"/>`;
+  let lastBadge = "";
+  if (dashboard && !daily) {
+    const value = visible.at(-1).value;
+    const text = format(value);
+    const width = 15 + text.length * 7;
+    const px = Math.max(L, Math.min(W - width - 1, x(n - 1) - width / 2));
+    const py = Math.max(1, y(value) - 32);
+    lastBadge = `<g class="panel-chart-last" aria-hidden="true">
+      <rect x="${px}" y="${py}" width="${width}" height="21" rx="6"/>
+      <text x="${px + width / 2}" y="${py + 14}" text-anchor="middle">${esc(text)}</text>
+    </g>`;
+  }
   const marks = visible
     .map(
       (p, i) =>
         `<circle class="chart-point" cx="${x(i)}" cy="${y(p.value)}" r="8" fill="transparent" tabindex="0" role="img" aria-label="${esc(describe(p))}" data-terminal-point="${i}" data-info="${esc(describe(p))}"></circle>`,
     )
     .join("");
-  return `<div class="terminal-chart-toolbar"><span class="terminal-chart-label">${esc(label)}</span><div class="terminal-chart-tools"><button type="button" aria-label="Pontos anteriores" data-chart-action="previous" ${state.start === 0 ? "disabled" : ""}>‹</button><button type="button" aria-label="Diminuir zoom" data-chart-action="out" ${n === data.length ? "disabled" : ""}>−</button><span>${n}/${data.length}</span><button type="button" aria-label="Aumentar zoom" data-chart-action="in" ${n <= 2 ? "disabled" : ""}>+</button><button type="button" aria-label="Próximos pontos" data-chart-action="next" ${state.end === data.length ? "disabled" : ""}>›</button><button type="button" aria-label="Restaurar gráfico" data-chart-action="reset">Tudo</button><button type="button" aria-label="${model.expanded ? "Fechar gráfico ampliado" : "Ampliar gráfico"}" data-chart-action="expand">${model.expanded ? "⤡" : "⤢"}</button></div></div><div ${readout ? 'id="chart-readout"' : ""} class="chart-readout" role="status">${esc(describe(visible.at(-1)))}</div><svg class="chart-svg terminal-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="group" aria-label="${esc(label)} por data" style="height:${H}px">${grid}<line x1="${R}" x2="${R}" y1="0" y2="${H}" stroke="var(--bd)"/><line x1="${L}" x2="${R}" y1="${areaBase}" y2="${areaBase}" stroke="var(--mu)" opacity=".25"/>${graph}<g class="terminal-crosshair" visibility="hidden"><line class="terminal-cross-x" y1="${T}" y2="${B}"/><line class="terminal-cross-y" x1="${L}" x2="${R}"/><circle r="3" fill="${color}"/></g>${marks}</svg><output class="premium-chart-tooltip" aria-hidden="true" hidden></output><div class="terminal-chart-caption">${state.start + 1}–${state.end} de ${data.length} pontos · Cursor / toque para inspecionar · Arraste para navegar · Ctrl + roda para zoom</div>`;
+  return `<div class="terminal-chart-toolbar"><span class="terminal-chart-label">${esc(label)}</span><div class="terminal-chart-tools"><button type="button" aria-label="Pontos anteriores" data-chart-action="previous" ${state.start === 0 ? "disabled" : ""}>‹</button><button type="button" aria-label="Diminuir zoom" data-chart-action="out" ${n === data.length ? "disabled" : ""}>−</button><span>${n}/${data.length}</span><button type="button" aria-label="Aumentar zoom" data-chart-action="in" ${n <= 2 ? "disabled" : ""}>+</button><button type="button" aria-label="Próximos pontos" data-chart-action="next" ${state.end === data.length ? "disabled" : ""}>›</button><button type="button" aria-label="Restaurar gráfico" data-chart-action="reset">Tudo</button><button type="button" aria-label="${model.expanded ? "Fechar gráfico ampliado" : "Ampliar gráfico"}" data-chart-action="expand">${model.expanded ? "⤡" : "⤢"}</button></div></div><div ${readout ? 'id="chart-readout"' : ""} class="chart-readout" role="status">${esc(describe(visible.at(-1)))}</div><svg class="chart-svg terminal-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="group" aria-label="${esc(label)} por data" style="height:${H}px">${grid}<line x1="${dashboard ? L : R}" x2="${dashboard ? L : R}" y1="${dashboard ? T : 0}" y2="${dashboard ? B : H}" stroke="var(--bd)"/><line x1="${L}" x2="${R}" y1="${areaBase}" y2="${areaBase}" stroke="var(--mu)" opacity=".25"/>${graph}${lastBadge}<g class="terminal-crosshair" visibility="hidden"><line class="terminal-cross-x" y1="${T}" y2="${B}"/><line class="terminal-cross-y" x1="${L}" x2="${R}"/><circle r="3" fill="${color}"/></g>${marks}</svg><output class="premium-chart-tooltip" aria-hidden="true" hidden></output><div class="terminal-chart-caption">${state.start + 1}–${state.end} de ${data.length} pontos · Cursor / toque para inspecionar · Arraste para navegar · Ctrl + roda para zoom</div>`;
 }
 function terminalAfterRender() {
   if (typeof eliteEnsureAnalysisSummary === "function")

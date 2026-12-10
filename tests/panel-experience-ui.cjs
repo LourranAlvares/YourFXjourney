@@ -117,12 +117,11 @@ const assert = require("node:assert/strict"),
       const m = terminalCharts.get("performance");
       return { width: m.plotWidth, height: m.height };
     });
-    assert(Math.abs(geometry.width / geometry.height - 1.8) < 0.02);
+    assert.equal(geometry.height, Math.max(165, Math.min(300, Math.round(geometry.width / 3.15))));
     await p.locator(".panel-info").first().click();
-    assert.match(await p.locator("#growth-dialog").innerText(), /líquido/);
-    await p.locator("#growth-dialog").evaluate((d) => d.close());
-    await p.locator("#panel-tab-overview").focus();
-    await p.keyboard.press("ArrowRight");
+    assert.match(await p.locator("#premium-metric-dialog").innerText(), /P&L líquido registrado/);
+    await p.getByRole("button", { name: "Fechar detalhes" }).click();
+    await p.locator("#panel-tab-overview").press("ArrowRight");
     assert.equal(
       await p.locator("#panel-tab-performance").getAttribute("aria-selected"),
       "true",

@@ -32,9 +32,9 @@ const { chromium } = require("playwright"),
     });
     const snapshot = await p.evaluate(() => JSON.stringify(S)),
       net = await p.evaluate(() => st(ft()).net);
-    assert.equal(await p.locator(".primary-metrics .k").count(), 6);
-    assert.equal(await p.locator(".elite-dash-charts > .card").count(), 1);
-    assert.equal(await p.locator(".panel-overview-bottom > .card").count(), 3);
+    assert.equal(await p.locator(".primary-metrics .k").count(), 5);
+    assert.equal(await p.locator(".panel-overview-left > .panel-main-chart").count(), 1);
+    assert.equal(await p.locator(".panel-overview-bottom > .card").count(), 2);
     assert.equal(
       await p.locator('[data-terminal-chart="dashboard-drawdown"]').count(),
       0,
@@ -54,31 +54,43 @@ const { chromium } = require("playwright"),
       false,
     );
     assert.match(await p.locator(".primary-metrics").innerText(), /48/);
+    await p.getByRole("button", { name: "Trades", exact: true }).click();
+    assert.equal(await p.evaluate(() => terminalCharts.get("performance").data.at(-1).value), 48);
+    await p.getByRole("button", { name: "P&L", exact: true }).click();
+    assert.equal(await p.evaluate(() => terminalCharts.get("performance").data.at(-1).value), net);
+    await p.getByLabel("Período do Dashboard", { exact: true }).selectOption("7");
+    assert.deepEqual(await p.evaluate(() => [F.from, F.to, panelModel().s.n]), ["2026-10-22", "2026-10-28", 6]);
+    await p.getByLabel("Período do Dashboard", { exact: true }).selectOption("all");
+    await p.getByRole("button", { name: "Ver todos os ativos" }).click();
+    assert(await p.locator(".panel-breakdown").evaluate((e) => e.open));
+    await p.getByRole("tab", { name: "Visão Geral" }).click();
+    await p.locator(".panel-chart-options > summary").click();
     for (const mode of ["dd", "daily", "balance", "pnl"]) {
       await p
         .getByLabel("Visualização do gráfico", { exact: true })
         .selectOption(mode);
       assert.equal(await p.evaluate(() => chartMode), mode);
-      assert.equal(await p.locator(".elite-dash-charts > .card").count(), 1);
+      assert.equal(await p.locator(".panel-overview-left > .panel-main-chart").count(), 1);
       assert.equal(
         await p.locator('[data-terminal-chart="performance"]').count(),
         1,
       );
     }
+    await p.locator(".panel-chart-options > summary").click();
     await p.screenshot({
       path: "/tmp/elitex-dashboard-reference.png",
       fullPage: true,
     });
     assert.equal(
-      await p.locator(".smc-filters-disclosure").evaluate((e) => e.open),
+      await p.locator(".panel-options").evaluate((e) => e.open),
       false,
     );
     assert(!(await p.getByLabel("Data inicial", { exact: true }).isVisible()));
-    await p.locator(".smc-filters-disclosure > summary").click();
+    await p.locator(".panel-options > summary").click();
     await p.getByLabel("Unidade do painel", { exact: true }).selectOption("r");
     const rTotal = await p.evaluate(() => eliteDashModel(ft()).stats.net);
     assert(Math.abs(rTotal - net / 50) < 1e-8);
-    assert.match(await p.locator(".panel-secondary").innerText(), /R/);
+    assert.match(await p.locator(".panel-main-chart").innerText(), /· R/);
     await p
       .getByLabel("Unidade do painel", { exact: true })
       .selectOption("money");
@@ -112,9 +124,9 @@ const { chromium } = require("playwright"),
     const filteredStats = await p.evaluate(() =>
       JSON.stringify(eliteDashModel(ft()).stats),
     );
-    await p.locator(".smc-filters-disclosure > summary").click();
+    await p.locator(".panel-options > summary").click();
     assert.match(
-      await p.locator(".smc-filter-summary").innerText(),
+      await p.locator(".panel-period-summary .panel-card-heading small").innerText(),
       /10\/10\/2026/,
     );
     assert.equal(
@@ -122,7 +134,7 @@ const { chromium } = require("playwright"),
       filteredStats,
     );
     assert(
-      (await p.locator(".smc-filters-disclosure").boundingBox()).height < 64,
+      (await p.locator(".panel-options").boundingBox()).height < 64,
     );
 
     await p.locator(".panel-calendar>summary").click();
@@ -170,11 +182,11 @@ const { chromium } = require("playwright"),
     );
     await p.waitForSelector(".reference-home");
     await p.evaluate(() => taGo("dash"));
-    assert.equal(await p.locator(".primary-metrics .k").count(), 6);
+    assert.equal(await p.locator(".primary-metrics .k").count(), 5);
     assert.equal(await p.locator('script[src^="public/"]').count(), 0);
     assert.deepEqual(errors, []);
     console.log(
-      "PASS reference dashboard: six metrics, real charts/donuts/groups, R coverage, monetary privacy, calendar drilldown, date filters, empty state, unchanged history and 320–1920px",
+      "PASS reference dashboard: five metrics, real charts/donuts/groups, R coverage, monetary privacy, calendar drilldown, date filters, empty state, unchanged history and 320–1920px",
     );
   } finally {
     await b.close();

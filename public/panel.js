@@ -7,6 +7,7 @@ const panelUI = {
   status: "closed",
   capitalMode: "dd",
   initialized: false,
+  showTrades: false,
   expanded: new Map(),
 };
 const PANEL_TABS = [
@@ -99,9 +100,6 @@ function panelNum(value, digits = 2) {
       ? "∞"
       : growthNum(value, digits);
 }
-function panelMetric(label, value, note = "", color = "", help = "") {
-  return `<div class="k"><small>${esc(label)}${help ? `<button class="panel-info" data-help="${help}" onclick="event.stopPropagation();panelExplain(this.dataset.help)" aria-label="Como interpretar ${esc(label)}">i</button>` : ""}</small><b class="${color}">${esc(value)}</b><small>${esc(note)}</small></div>`;
-}
 function panelOptions(values, selected, empty) {
   return (
     `<option value="">${esc(empty)}</option>` +
@@ -115,7 +113,7 @@ function panelOptions(values, selected, empty) {
       .join("")
   );
 }
-function panelSetRange(p) {
+function panelSetRange(p, showCustom = false) {
   rangePreset = p;
   const r = PanelEngine.bounds(p, taDailyDate(), F);
   F.from = r.from;
@@ -123,6 +121,11 @@ function panelSetRange(p) {
   if (F.from) cm = new Date(F.from + "T12:00");
   selDay = null;
   R();
+  if (showCustom && p === "custom") {
+    const filters = document.querySelector(".panel-options");
+    filters.open = true;
+    filters.querySelector('input[type="date"]').focus();
+  }
 }
 function panelResetFilters() {
   panelUI.account = null;
@@ -133,24 +136,21 @@ function panelResetFilters() {
   F = { from: "", to: "", sym: "", strat: "" };
   panelSetRange("all");
 }
+const PANEL_PERIODS = [
+  ["today", "Hoje"], ["7", "Últimos 7 dias"], ["week", "Semana"],
+  ["month", "Mês"], ["lastmonth", "Mês passado"], ["30", "Últimos 30 dias"],
+  ["90", "Últimos 90 dias"], ["quarter", "3 meses"], ["half", "6 meses"],
+  ["year", "Ano"], ["all", "Todo o histórico"], ["custom", "Personalizado"],
+];
+
+function panelPeriodSelect(label, showCustom = false) {
+  return `<select aria-label="${esc(label)}" onchange="panelSetRange(this.value,${showCustom})">${PANEL_PERIODS.map(
+    ([id, title]) => `<option value="${id}" ${rangePreset === id ? "selected" : ""}>${title}</option>`,
+  ).join("")}</select>`;
+}
+
 function panelFilterFields() {
-  return `<div class="filters panel-filter-fields" aria-label="Filtros de performance"><label>Período<select aria-label="Período" onchange="panelSetRange(this.value)">${[
-    ["today", "Hoje"],
-    ["week", "Semana"],
-    ["month", "Mês"],
-    ["quarter", "3 meses"],
-    ["half", "6 meses"],
-    ["year", "Ano"],
-    ["all", "Todo histórico"],
-    ["custom", "Personalizado"],
-  ]
-    .map(
-      ([id, label]) =>
-        `<option value="${id}" ${rangePreset === id ? "selected" : ""}>${label}</option>`,
-    )
-    .join(
-      "",
-    )}${["30", "90", "lastmonth"].includes(rangePreset) ? `<option value="${rangePreset}" selected>Período selecionado</option>` : ""}</select></label><label>De<input aria-label="Data inicial" type="date" value="${F.from}" onchange="customRange('from',this.value)"></label><label>Até<input aria-label="Data final" type="date" value="${F.to}" onchange="customRange('to',this.value)"></label><label>Ativo<select aria-label="Ativo" onchange="F.sym=this.value;R()">${panelOptions(
+  return `<div class="filters panel-filter-fields" aria-label="Filtros de performance"><label>Período${panelPeriodSelect("Período")}</label><label>De<input aria-label="Data inicial" type="date" value="${F.from}" onchange="customRange('from',this.value)"></label><label>Até<input aria-label="Data final" type="date" value="${F.to}" onchange="customRange('to',this.value)"></label><label>Ativo<select aria-label="Ativo" onchange="F.sym=this.value;R()">${panelOptions(
     S.trades.map((t) => t.symbol),
     F.sym,
     "Todos os ativos",
@@ -207,6 +207,10 @@ function panelGroups(groups, m, limit = null) {
     : '<p class="muted-note">Dados insuficientes neste período.</p>';
 }
 function panelChartData(m, mode) {
+  if (mode === "trades") {
+    let count = 0;
+    return m.daily.map(({ name, n }) => ({ date: name, value: count += n, n }));
+  }
   if (mode === "balance")
     return m.cap.available
       ? m.cap.curve.filter(
@@ -237,26 +241,148 @@ function panelChartData(m, mode) {
       };
     });
 }
-function panelMainChart(m) {
-  const data = panelChartData(m, chartMode),
-    isR =
-      chartMode === "r" || (eliteDashUnit === "r" && chartMode !== "balance"),
-    format = isR ? (n) => panelR(n) : money;
-  return `<div class="elite-dash-charts"><section class="card terminal-performance"><div class="section-head"><h2>Evolução do resultado</h2><label><span class="sr-only">Visualização do gráfico</span><select aria-label="Visualização do gráfico" onchange="chartMode=this.value;R()">${Object.entries(
-    chartNames,
-  )
-    .map(
-      ([key, label]) =>
-        `<option value="${key}" ${chartMode === key ? "selected" : ""}>${esc(label)}</option>`,
-    )
-    .join(
-      "",
-    )}</select></label></div>${data.length ? terminalChart(data, { id: "performance", height: 240, label: chartNames[chartMode] + (isR ? " · R" : ""), format, netFormat: format, daily: chartMode === "daily", includeZero: chartMode !== "balance", readout: true }) : `<div class="panel-empty">${chartMode === "balance" && !m.cap.available ? "Confirme o capital inicial da conta para visualizar o saldo." : "Dados insuficientes para este gráfico."}</div>`}<p class="muted-note">${chartMode === "balance" ? "Saldo realizado da conta completa até a data final; inclui movimentos registrados, sem equity de posições abertas." : "P&L fechado nos filtros. " + (isR ? `${m.known} de ${m.rows.length} operações com R válido${m.priceR ? "; há R por preço, sem ajuste de custos" : ""}.` : "Comissões já incluídas no P&L não são descontadas novamente.")}</p><button class="scene-link" onclick="chartMode='balance';R()">Saldo desde o início</button></section></div>`;
+function panelSelectChart(mode) {
+  panelUI.showTrades = mode === "trades";
+  if (!panelUI.showTrades) chartMode = mode;
+  R();
 }
+
+function panelMainChart(m) {
+  const mode = panelUI.showTrades ? "trades" : chartMode;
+  const data = panelChartData(m, mode);
+  const isR = mode === "r" || (eliteDashUnit === "r" && !["balance", "trades"].includes(mode));
+  const format = mode === "trades" ? (n) => growthNum(n, 0) : isR ? panelR : money;
+  const label = mode === "trades" ? "Trades acumulados" : chartNames[mode] + (isR ? " · R" : "");
+  return `<section class="card terminal-performance panel-main-chart">
+    <div class="panel-card-heading">${terminalIcon("trend")}<h2>Evolução do Resultado</h2>
+      <div class="panel-chart-controls">
+        <div class="panel-chart-switch" role="group" aria-label="Série do gráfico">
+          <button type="button" aria-pressed="${mode === "pnl"}" onclick="panelSelectChart('pnl')">P&L</button>
+          <button type="button" aria-pressed="${mode === "trades"}" onclick="panelSelectChart('trades')">Trades</button>
+        </div>${panelPeriodSelect("Período do Dashboard", true)}
+      </div>
+    </div>
+    ${data.length ? terminalChart(data, { id: "performance", height: 195, label, format,
+      netFormat: format, daily: mode === "daily", includeZero: mode !== "balance",
+      readout: true, skin: "dashboard", color: "#27d9fc",
+    }) : `<div class="panel-empty">${mode === "balance" && !m.cap.available ? "Confirme o capital inicial da conta para visualizar o saldo." : "Dados insuficientes para este gráfico."}</div>`}
+    <details class="panel-chart-options" ${document.querySelector(".panel-chart-options")?.open ? "open" : ""}><summary>Visualização e detalhes</summary>
+      <label>Visualização do gráfico<select aria-label="Visualização do gráfico" onchange="panelSelectChart(this.value)">
+        ${Object.entries({ ...chartNames, trades: "Trades acumulados" }).map(([key, title]) =>
+          `<option value="${key}" ${mode === key ? "selected" : ""}>${esc(title)}</option>`).join("")}</select></label>
+      <p class="muted-note">${mode === "balance" ? "Saldo realizado da conta até a data final, incluindo os movimentos registrados." :
+        mode === "trades" ? "Contagem acumulada de operações fechadas nos filtros." :
+        isR ? `${m.known} de ${m.rows.length} operações com R válido${m.priceR ? " · inclui R por preços sem custos" : ""}.` :
+        "Resultado fechado nos filtros. Comissões incluídas no P&L não são descontadas novamente."}</p>
+    </details>
+  </section>`;
+}
+
+function panelOverviewTile(icon, label, value, tone, help) {
+  return `<button class="k panel-tile panel-info" type="button" data-help="${help}"
+    aria-label="Como interpretar ${esc(label)}">
+    <span class="panel-tile-icon ${tone}">${terminalIcon(icon)}</span>
+    <span class="panel-tile-copy"><small>${esc(label)}</small><b class="${tone}">${esc(value)}</b></span>
+    <span class="panel-tile-arrow" aria-hidden="true">›</span>
+  </button>`;
+}
+
+function panelOverviewAdherence(m) {
+  const evaluated = m.process.plan.n;
+  const rate = m.process.plan.value;
+  const parts = [
+    { label: "Seguiu o plano", n: m.within.n, color: "#22dbf9" },
+    { label: "Sem avaliação", n: m.s.n - evaluated, color: "#7596b6" },
+    { label: "Fora do plano", n: m.outside.n, color: "#f35c73" },
+  ];
+  return `<section class="card panel-adherence">
+    <div class="panel-card-heading">${terminalIcon("target")}<h2>Aderência ao Plano</h2></div>
+    <div class="elite-dash-distribution">
+      ${eliteDashDonut([parts[0], parts[2]], rate === null ? "—" : growthNum(rate, 0) + "%", "Aderência entre operações avaliadas")}
+      <ul>${parts.map((part) => `<li><i style="background:${part.color}"></i><span>${part.label}</span><b>${part.n}</b></li>`).join("")}</ul>
+    </div>
+    <small>${evaluated}/${m.s.n} avaliadas</small>
+  </section>`;
+}
+
+function panelOverviewAssets(m) {
+  const rows = m.groups.asset.slice(0, 3);
+  const useR = eliteDashUnit === "r";
+  const value = (row) => useR ? row.r : m.mixed ? null : row.net;
+  const maximum = Math.max(0, ...rows.map((row) => Math.abs(value(row) || 0)));
+  const showBars = !dashboardMoneyHidden() && maximum > 0;
+  return `<section class="card panel-asset-overview">
+    <div class="panel-card-heading">${terminalIcon("ins")}<h2>Desempenho por Ativo</h2><button class="scene-link" aria-label="Ver todos os ativos" onclick="panelSwitch('performance');panelOpenBreakdown()">Ver todos ›</button></div>
+    ${rows.length ? `<ul>${rows.map((row) => {
+      const amount = value(row);
+      const assetIcon = eliteAssetIcon(row.name);
+      const icon = assetIcon.includes("asset-fx")
+        ? eliteNewsFlag(row.name.replace(/[^A-Za-z]/g, "").slice(0, 3))
+        : assetIcon;
+      const formatted = useR ? panelR(amount) :
+        amount > 0 && !dashboardMoneyHidden() ? "+" + panelMoney(amount, m) : panelMoney(amount, m);
+      return `<li><span class="panel-asset-name">${icon}<strong>${esc(row.name)}</strong></span>
+        <small>${row.n} ${row.n === 1 ? "trade" : "trades"}</small>
+        ${showBars ? `<span class="panel-asset-bar" aria-hidden="true"><i style="width:${Math.abs(amount || 0) / maximum * 100}%"></i></span>` : ""}
+        <b class="${amount === null || dashboardMoneyHidden() ? "" : cl(amount)}">${esc(formatted)}</b>
+      </li>`;
+    }).join("")}</ul>` : '<p class="muted-note">Sem operações neste período.</p>'}
+  </section>`;
+}
+
+function panelOpenBreakdown() {
+  const breakdown = document.querySelector(".panel-breakdown");
+  if (breakdown) {
+    breakdown.open = true;
+    breakdown.querySelector("summary").focus();
+  }
+}
+
+function panelOverviewSummary(m) {
+  const { s } = m;
+  const date = (value) => value.split("-").reverse().join("/");
+  const period = rangePreset === "custom"
+    ? [date(F.from) || "Início", date(F.to) || "Hoje"].join(" – ")
+    : PANEL_PERIODS.find(([id]) => id === rangePreset)?.[1] || "Período selecionado";
+  const items = [
+    ["ana", "Retorno do período", panelPct(m.returns.percent), cl(m.returns.percent)],
+    ["stack", "R médio", panelR(m.expectancyR), cl(m.expectancyR)],
+    ["cross", "Expectancy", panelMoney(s.n ? s.ex : null, m), cl(s.ex)],
+    ["trend", "R acumulado", panelR(m.r), cl(m.r)],
+  ];
+  return `<section class="card panel-period-summary">
+    <div class="panel-card-heading">${terminalIcon("cal")}<h2>Resumo do Período</h2><small>${esc(period)}</small></div>
+    <dl>${items.map(([icon, label, value, tone]) =>
+      `<div><dt>${terminalIcon(icon)}<span>${label}</span></dt><dd class="${tone}">${esc(value)}</dd></div>`).join("")}</dl>
+  </section>`;
+}
+
 function panelOverview(m) {
-  const s = m.s,
-    n = s.n;
-  return `<div class="primary-metrics elite-dash-metrics panel-primary">${panelMetric("P&L líquido", n ? panelMoney(s.net, m) : "Dados insuficientes", "Resultado fechado no período", cl(s.net), "net")}${panelMetric("Retorno do período", panelPct(m.returns.percent), m.returns.method, m.returns.percent === null ? "" : cl(m.returns.percent), "return")}${panelMetric("Win Rate", n ? growthNum(s.wr, 1) + "%" : "Dados insuficientes", `${s.w} ganhos / ${n} fechamentos`, "", "wr")}${panelMetric("Profit Factor", n && !m.mixed && (s.w || s.l) ? panelNum(m.mixed ? null : s.pf) : "Dados insuficientes", "Lucro bruto ÷ perda bruta", "", "pf")}${panelMetric("Drawdown máximo", n ? panelMoney(-s.dd, m) : "Dados insuficientes", "Queda da curva filtrada", s.dd ? "r" : "", "dd")}${panelMetric("Total de operações", String(n), "Fechadas com P&L válido", "", "n")}</div><section class="panel-secondary" aria-label="Resumo complementar"><span>Acumulado <b>${esc(panelR(m.r))}</b></span><span>Expectancy <b>${esc(panelMoney(n ? s.ex : null, m))} · ${esc(panelR(m.expectancyR))}</b></span><span><b>${s.w}</b> wins · <b>${s.l}</b> losses · <b>${n - s.w - s.l}</b> breakevens</span><span>Anterior <b>${m.priorRange && m.old.n ? panelMoney(s.net - m.old.net, m) : "Sem base comparável"}</b>${m.priorRange && m.old.n ? " · variação de P&L" : ""}</span></section><div class="panel-overview-focus">${panelMainChart(m)}<aside class="panel-overview-bottom"><section class="card"><h2>Ativos em resumo</h2>${panelGroups(m.groups.asset, m, 3)}<button class="scene-link" onclick="panelSwitch('performance')">Comparar todos os grupos ${terminalIcon("arrow")}</button></section><section class="card"><h2>Sessões em resumo</h2>${panelGroups(m.groups.session, m, 3)}</section><section class="card"><h2>Consistência do período</h2><p>${m.daily.length ? `${m.daily.filter((d) => d.net > 0).length} dias positivos, ${m.daily.filter((d) => d.net < 0).length} negativos e ${m.daily.filter((d) => d.net === 0).length} em equilíbrio.` : "Sem dias operados nos filtros."}</p><p>${m.weekly.length ? `${m.weekly.filter((w) => w.net > 0).length} de ${m.weekly.length} semanas com resultado positivo nos registros.` : "Sem semanas comparáveis."}</p><small>Lucro não comprova aderência. Confira os registros de execução em Insights.</small></section></aside></div><details class="card panel-calendar"><summary>Calendário de trading</summary><div class="elite-dash-calendar">${vCal(m.rows)}</div></details><details class="card"><summary>Operações recentes</summary><div class="terminal-recent">${m.rows.length ? terminalRecentTrades(m.rows) : "<p>Sem operações.</p>"}</div></details>`;
+  const { s } = m;
+  const { n } = s;
+  const insufficient = "—";
+  const net = n ? panelMoney(s.net, m) : insufficient;
+  const signedNet = n && !m.mixed && !dashboardMoneyHidden() && s.net > 0 ? "+" + net : net;
+  return `<div class="primary-metrics panel-primary panel-overview-metrics">
+    ${panelOverviewTile("ana", "P&L Líquido", signedNet, n && !m.mixed ? cl(s.net) : "", "net")}
+    ${panelOverviewTile("target", "Win Rate", n ? growthNum(s.wr, 1) + "%" : insufficient, "", "wr")}
+    ${panelOverviewTile("stack", "Profit Factor", n && !m.mixed && (s.w || s.l) ? panelNum(s.pf) : insufficient, "", "pf")}
+    ${panelOverviewTile("decline", "Drawdown Máx.", n ? panelMoney(-s.dd, m) : insufficient, s.dd ? "r" : "", "dd")}
+    ${panelOverviewTile("ana", "Operações", String(n), "", "n")}
+  </div>
+  <div class="panel-overview-focus">
+    <div class="panel-overview-left">${panelMainChart(m)}${panelOverviewSummary(m)}</div>
+    <aside class="panel-overview-bottom">${panelOverviewAdherence(m)}${panelOverviewAssets(m)}</aside>
+  </div>
+  <details class="card"><summary>Consistência e comparação do período</summary>
+    <div class="panel-secondary"><span><b>${s.w}</b> ganhos · <b>${s.l}</b> perdas · <b>${n - s.w - s.l}</b> empates</span>
+    <span>Expectancy em R <b>${esc(panelR(m.expectancyR))}</b></span>
+    <span>Variação de P&L <b>${m.priorRange && m.old.n ? esc(panelMoney(s.net - m.old.net, m)) : "Sem base comparável"}</b></span></div>
+    <p>${m.daily.length ? `${m.daily.filter((d) => d.net > 0).length} dias positivos, ${m.daily.filter((d) => d.net < 0).length} negativos e ${m.daily.filter((d) => d.net === 0).length} em equilíbrio.` : "Sem dias operados nos filtros."}</p>
+    <p>${m.weekly.length ? `${m.weekly.filter((w) => w.net > 0).length} de ${m.weekly.length} semanas com resultado positivo.` : "Sem semanas comparáveis."}</p>
+  </details>
+  <details class="card panel-calendar"><summary>Calendário de trading</summary><div class="elite-dash-calendar">${vCal(m.rows)}</div></details>
+  <details class="card"><summary>Operações recentes</summary><div class="terminal-recent">${m.rows.length ? terminalRecentTrades(m.rows) : "<p>Sem operações.</p>"}</div></details>`;
 }
 function panelEfficiency(m) {
   const s = m.s;
@@ -321,7 +447,7 @@ function panelEfficiency(m) {
       ],
       ["Maior sequência", `${s.mcw} ganhos · ${s.mcl} perdas`],
     ],
-  )}</details><details class="card panel-block"><summary>Ativos e sessões</summary><div class="panel-two-col"><section><h3>Por ativo</h3>${panelGroups(m.groups.asset, m)}</section><section><h3>Por sessão</h3>${panelGroups(m.groups.session, m)}</section><section><h3>Por horário de entrada</h3>${panelGroups(m.groups.hour, m)}</section><section><h3>Por dia da semana</h3>${panelGroups(m.groups.weekday, m)}</section></div></details><details class="card panel-block"><summary>Execução e setups</summary>${panelFacts(
+  )}</details><details class="card panel-block panel-breakdown"><summary>Ativos e sessões</summary><div class="panel-two-col"><section><h3>Por ativo</h3>${panelGroups(m.groups.asset, m)}</section><section><h3>Por sessão</h3>${panelGroups(m.groups.session, m)}</section><section><h3>Por horário de entrada</h3>${panelGroups(m.groups.hour, m)}</section><section><h3>Por dia da semana</h3>${panelGroups(m.groups.weekday, m)}</section></div></details><details class="card panel-block"><summary>Execução e setups</summary>${panelFacts(
     [
       [
         "R realizado médio",
@@ -678,7 +804,12 @@ function eliteDashboardView() {
     view = PANEL_TABS.some((t) => t[0] === panelUI.view)
       ? panelUI.view
       : "overview";
-  return `<section class="elite-dashboard panel-workspace"><div class="panel-tabs" role="tablist" aria-label="Seções do Painel">${PANEL_TABS.map(([id, label], i) => `<button id="panel-tab-${id}" role="tab" aria-selected="${view === id}" aria-controls="panel-content" tabindex="${view === id ? "0" : "-1"}" onclick="panelSwitch('${id}')" onkeydown="panelTabKey(event,${i})">${label}</button>`).join("")}</div><div class="panel-coverage"><span>${m.known} de ${m.s.n} operações com R válido${m.priceR ? " · inclui R por preço sem custos" : ""}</span><span>${m.open.length ? m.open.length + " posições abertas registradas · não entram no P&L" : "Resultados fechados"}${m.rows.some((t) => t.est) ? " · inclui P&L estimado" : ""}</span><button class="b s" onclick="smcOpenRiskReturn()">Configurar R</button></div>${m.mixed ? '<p class="panel-data-warning">Há moedas incompatíveis com a seleção. Totais monetários e razões de lucro/perda não são apresentados como conversões.</p>' : ""}<div id="panel-content" role="tabpanel" aria-labelledby="panel-tab-${view}">${view === "overview" ? panelOverview(m) : view === "performance" ? panelEfficiency(m) : view === "capital" ? panelCapital(m) : panelInsights(m)}</div><details class="card panel-method"><summary>Dados, fórmulas e limites de interpretação</summary><p>P&L é o resultado líquido registrado. Taxas já incluídas nos imports não são descontadas de novo. A moeda selecionada não executa câmbio. ${m.costN ? `${m.costN}/${m.s.n} operações têm componentes de custos separados; fluxo assinado registrado: ${panelMoney(m.costs, m)}.` : "Comissões e taxas não estão separadas nos registros legados; não são presumidas como zero."}</p><p>Win rate inclui breakevens no total. Profit factor divide ganhos pela perda bruta; expectancy é P&L líquido por operação. ${m.known}/${m.s.n} têm R válido; operações sem R não entram nos cálculos em R.</p><p>Retorno: ${esc(m.returns.method)}. Base de abertura ${esc(panelMoney(m.returns.opening, m))}. ${F.sym || F.strat || eliteDashSession || panelUI.side || panelUI.setup ? "O retorno filtrado representa uma parcela da conta, não o retorno integral." : ""}</p><p>Datas operacionais seguem os registros originais. Duração usa diferença entre horários registrados; fuso de corretora não é inferido. Contas, equity ao vivo, risco efetivo e oportunidades perdidas precisam de dados explícitos para aparecer.</p></details></section>`;
+  return `<section class="elite-dashboard panel-workspace">
+  <div class="panel-page-heading"><div class="panel-title">${terminalIcon("ana")}<div><h1>Dashboard</h1><p>Visão completa da sua performance no trading.</p></div></div>
+  <div class="panel-tabs" role="tablist" aria-label="Seções do Painel">${PANEL_TABS.map(([id, label], i) => `<button id="panel-tab-${id}" role="tab" aria-selected="${view === id}" aria-controls="panel-content" tabindex="${view === id ? "0" : "-1"}" onclick="panelSwitch('${id}')" onkeydown="panelTabKey(event,${i})">${label}</button>`).join("")}</div></div>${m.mixed ? '<p class="panel-data-warning">Há moedas incompatíveis com a seleção. Totais monetários e razões de lucro/perda não são apresentados como conversões.</p>' : ""}<div id="panel-content" role="tabpanel" aria-labelledby="panel-tab-${view}">${view === "overview" ? panelOverview(m) : view === "performance" ? panelEfficiency(m) : view === "capital" ? panelCapital(m) : panelInsights(m)}</div><details class="card panel-options" ${document.querySelector(".panel-options")?.open ? "open" : ""}><summary>Filtros e opções do Dashboard</summary>
+  ${panelFilterFields()}${smcDashboardFilterControls(ft())}
+  <div class="row"><button class="b s" aria-pressed="${dashboardMoneyHidden()}" onclick="toggleDashboardMoney()">${dashboardMoneyHidden() ? "Mostrar valores" : "Ocultar valores"}</button>
+  <button class="b" onclick="edit(null)">+ Novo trade</button></div><div class="panel-coverage"><span>${m.known} de ${m.s.n} operações com R válido${m.priceR ? " · inclui R por preço sem custos" : ""}</span><span>${m.open.length ? m.open.length + " posições abertas registradas · não entram no P&L" : "Resultados fechados"}${m.rows.some((t) => t.est) ? " · inclui P&L estimado" : ""}</span><button class="b s" onclick="smcOpenRiskReturn()">Configurar R</button></div></details><details class="card panel-method"><summary>Dados, fórmulas e limites de interpretação</summary><p>P&L é o resultado líquido registrado. Taxas já incluídas nos imports não são descontadas de novo. A moeda selecionada não executa câmbio. ${m.costN ? `${m.costN}/${m.s.n} operações têm componentes de custos separados; fluxo assinado registrado: ${panelMoney(m.costs, m)}.` : "Comissões e taxas não estão separadas nos registros legados; não são presumidas como zero."}</p><p>Win rate inclui breakevens no total. Profit factor divide ganhos pela perda bruta; expectancy é P&L líquido por operação. ${m.known}/${m.s.n} têm R válido; operações sem R não entram nos cálculos em R.</p><p>Retorno: ${esc(m.returns.method)}. Base de abertura ${esc(panelMoney(m.returns.opening, m))}. ${F.sym || F.strat || eliteDashSession || panelUI.side || panelUI.setup ? "O retorno filtrado representa uma parcela da conta, não o retorno integral." : ""}</p><p>Datas operacionais seguem os registros originais. Duração usa diferença entre horários registrados; fuso de corretora não é inferido. Contas, equity ao vivo, risco efetivo e oportunidades perdidas precisam de dados explícitos para aparecer.</p></details></section>`;
 }
 
 let panelChartObserver = null;
@@ -690,7 +821,9 @@ function panelFitChart() {
   const model = terminalCharts.get(root.dataset.terminalChart);
   if (!model) return;
   const width = Math.max(260, Math.round(root.clientWidth)),
-    height = Math.max(270, Math.round(width / 1.8));
+    height = model.skin === "dashboard"
+      ? Math.max(165, Math.min(300, Math.round(width / 3.15)))
+      : Math.max(270, Math.round(width / 1.8));
   if (model.plotWidth === width && model.height === height) return;
   model.plotWidth = width;
   model.height = height;

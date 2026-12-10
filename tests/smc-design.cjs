@@ -413,6 +413,7 @@ const { chromium } = require("playwright"),
     assert.equal(await p.evaluate(() => performanceTradeR(S.trades.find(t => t.id === "audit-mt5-unconfirmed")).value), null);
     await p.getByRole("button", { name: "Ver Dashboard" }).click();
     assert.equal(await p.evaluate(() => panelModel().priceR), 1);
+    await p.locator(".panel-options > summary").click();
     await p.getByRole("button", { name: "Configurar R", exact: true }).click();
     const riskConfig = p.getByRole("dialog", { name: "Configurar risco e retorno" });
     await riskConfig.getByLabel("Incluir R por preços").uncheck();

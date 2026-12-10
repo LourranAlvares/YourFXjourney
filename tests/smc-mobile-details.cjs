@@ -113,11 +113,9 @@ const { chromium, devices } = require("playwright"),
           ),
           route + " page overflow " + width,
         );
-        if (
-          (await p.locator(".smc-filters-disclosure").count()) &&
-          !(await p.locator(".smc-filters-disclosure").evaluate((e) => e.open))
-        )
-          await p.locator(".smc-filters-disclosure > summary").click();
+        const filters = p.locator(route === "dash" ? ".panel-options" : ".smc-filters-disclosure");
+        if (await filters.count() && !(await filters.evaluate((e) => e.open)))
+          await filters.locator(":scope > summary").click();
         assert(
           await p.locator(".filters label").evaluateAll((labels) =>
             labels.every((label) => {
