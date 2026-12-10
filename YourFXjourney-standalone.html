@@ -14193,7 +14193,12 @@ body.account-page :focus-visible {
 }
 
 /* Homepage overview uses the same routes and data as the workspace. */
-body.smc-shell #main:has(> .home-overview) > .reference-topbar {
+body.smc-shell #main:has(> .home-overview) {
+  --home-section-gap: 14px;
+}
+
+body.smc-shell #main:has(> .home-overview) > .home-topbar {
+  margin-block-end: 0 !important;
   gap: 8px;
 }
 
@@ -14228,9 +14233,9 @@ body.smc-shell #main:has(> .home-overview) > .reference-topbar {
 }
 
 .smc-home.reference-home.home-overview {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 12px !important;
+  display: flex !important;
+  flex-direction: column;
+  gap: var(--home-section-gap) !important;
 }
 
 .home-brand-hero {
@@ -14821,9 +14826,26 @@ body.smc-shell .home-topbar .home-profile-trigger {
     text-transform: uppercase;
   }
 
+  body.smc-shell #main:has(> .home-overview) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-block-size: min(100dvh, 1280px);
+    padding-block-end: 0;
+  }
+
+  body.smc-shell #main:has(> .home-overview) > .home-topbar {
+    flex-shrink: 0;
+  }
+
   body.smc-shell #main .smc-home.reference-home.home-overview {
-    padding: 0 16px 16px 18px !important;
-    gap: 14px !important;
+    flex: 1 0 auto;
+    padding: var(--home-section-gap) 16px var(--home-section-gap) 18px !important;
+  }
+
+  /* Distribute room on tall displays across the content instead of below it. */
+  .home-overview > :is(.home-brand-hero, .home-overview-grid) {
+    flex-grow: 1;
   }
 
   .home-brand-hero {
@@ -14874,9 +14896,7 @@ body.smc-shell .home-topbar .home-profile-trigger {
   }
 
   .home-action-grid {
-    position: relative;
-    margin-top: -19px;
-    gap: 14px;
+    gap: var(--home-section-gap);
   }
 
   .home-action-grid button {
@@ -14906,7 +14926,7 @@ body.smc-shell .home-topbar .home-profile-trigger {
   }
 
   .home-overview-grid {
-    gap: 14px;
+    gap: var(--home-section-gap);
   }
 
   .home-card-heading h2 {
@@ -15042,6 +15062,11 @@ body.smc-shell .home-topbar .home-profile-trigger {
 @media (max-width: 760px) {
   body.smc-shell #main:has(> .home-overview) > .home-topbar {
     grid-template-columns: 32px minmax(0, 1fr) auto;
+    margin-block-end: 0 !important;
+  }
+
+  body.smc-shell #main .smc-home.reference-home.home-overview {
+    padding-block-start: var(--home-section-gap) !important;
   }
 
   body.smc-shell .home-topbar .reference-top-actions {

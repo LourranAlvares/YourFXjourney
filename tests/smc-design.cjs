@@ -333,6 +333,36 @@ const { chromium } = require("playwright"),
     await p.clock.setFixedTime(new Date("2026-11-02T09:12:34Z"));
     await p.evaluate(() => taGo("home"));
     assert.match(await p.locator(".home-week-goal").innerText(), /0\/3 dias/);
+    await p.evaluate(() => {
+      S.assistantProfile = {
+        ...taProfile(),
+        session: { enabled: true, label: "Londres", timezone: "Europe/London",
+          start: "08:00", end: "17:00", days: [1, 2, 3, 4, 5] },
+      };
+      const growth = growthData();
+      growth.monitor = { ...growth.monitor, enabled: true, mode: "auto" };
+      const session = growthSession();
+      if (session.key) growth.prompts[session.key] = { ignored: true };
+      S.growth = growth;
+      R();
+    });
+    await p.waitForSelector(".growth-monitor-status");
+    for (const [width, height] of [[1978, 1170], [1440, 900], [390, 844]]) {
+      await p.setViewportSize({ width, height });
+      const layout = await p.evaluate(() => {
+        const blocks = Array.from(document.querySelectorAll(
+          ".home-topbar, .home-brand-hero, .home-action-grid, .home-overview-grid, .home-coverage, .home-more, .growth-monitor-status",
+        ), (e) => e.getBoundingClientRect());
+        return {
+          gaps: blocks.slice(1).map((rect, i) => rect.top - blocks[i].bottom),
+          trailing: innerHeight - blocks.at(-1).bottom,
+          overflow: document.documentElement.scrollWidth > innerWidth + 1,
+        };
+      });
+      assert(layout.gaps.every((gap) => Math.abs(gap - 14) <= 1), `Home gaps at ${width}px: ${layout.gaps}`);
+      assert(!layout.overflow, `Home horizontal overflow at ${width}px`);
+      if (width === 1978) assert(layout.trailing <= 30, `blank area under Home: ${layout.trailing}px`);
+    }
     await p.goto(base + "/account");
     await p.getByRole("button", { name: "Criar conta", exact: true }).click();
     await p.evaluate(() => document.fonts.ready);
