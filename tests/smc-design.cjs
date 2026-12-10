@@ -106,6 +106,20 @@ const { chromium } = require("playwright"),
     const snapshot = await p.evaluate(() => JSON.stringify(S));
     assert.match(await p.locator(".workspace-greeting strong").innerText(), /Lourran!/);
     assert.equal(await p.locator(".home-overview-card").count(), 6);
+    const market = p.locator('[data-home-card="clock"]');
+    assert.equal(await market.locator(".home-session-list li").count(), 3);
+    assert.match(await market.locator("li").first().innerText(), /Londres.*Aberta/s);
+    assert(await market.locator(".home-session-globe").evaluate(async (img) => {
+      await img.decode();
+      const globe = img.getBoundingClientRect();
+      const hours = img.previousElementSibling.getBoundingClientRect();
+      return img.naturalWidth > 0 && globe.height >= 40 && globe.top >= hours.bottom;
+    }));
+    await p.clock.setFixedTime(new Date("2026-10-30T11:30:00Z"));
+    await p.evaluate(() => R());
+    assert.match(await market.locator("li").nth(1).innerText(), /Nova York.*Em breve/s);
+    await p.clock.setFixedTime(new Date("2026-10-30T09:12:34Z"));
+    await p.evaluate(() => R());
     assert.equal(await p.locator(".home-action-grid button").count(), 4);
     assert.match(await p.locator(".home-week-result").innerText(), /6[.,]00R/);
     const eventCount = await p.locator(".home-economic-event").count();
@@ -381,12 +395,15 @@ const { chromium } = require("playwright"),
       S.growth = growth;
       R();
     });
-    await p.waitForSelector(".growth-monitor-status");
+    const monitor = p.locator(".growth-monitor-status");
+    await monitor.locator("summary").click();
+    assert(await monitor.getByRole("button", { name: "Configurar lembretes automáticos" }).isVisible());
+    await monitor.locator("summary").click();
     for (const [width, height] of [[1978, 1170], [1440, 900], [390, 844]]) {
       await p.setViewportSize({ width, height });
       const layout = await p.evaluate(() => {
         const blocks = Array.from(document.querySelectorAll(
-          ".workspace-topbar, .home-brand-hero, .home-action-grid, .home-overview-grid, .home-coverage, .home-more, .growth-monitor-status",
+          ".workspace-topbar, .home-brand-hero, .home-action-grid, .home-overview-grid, .home-supplement",
         ), (e) => e.getBoundingClientRect());
         return {
           gaps: blocks.slice(1).map((rect, i) => rect.top - blocks[i].bottom),
@@ -458,6 +475,8 @@ const { chromium } = require("playwright"),
       await p.locator(".smc-logo").getAttribute("src"),
       /^data:image/,
     );
+    assert.match(await p.locator(".home-session-globe").getAttribute("src"), /^data:image\/webp/);
+    await p.locator(".home-session-globe").evaluate((img) => img.decode());
     assert.deepEqual(errors, []);
     console.log(
       "PASS Home and Dashboard metrics from saved trades, immediate check-in refresh, responsive layout, registration and standalone build",

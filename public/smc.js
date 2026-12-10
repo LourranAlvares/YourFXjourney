@@ -81,7 +81,7 @@ function smcHomeView() {
     ["target", "Plano do Dia", "Definir e revisar", "taGo('plan')"],
     ["trades", "Registrar Trade", "Abrir diário", "taGo('trades');diaryNew()"],
     ["ana", "Analisar Performance", "Ver estatísticas", "taGo('ana')"],
-    ["ins", "Estado Emocional", "Check-in diário", "growthCheckin()"],
+    ["brain", "Estado Emocional", "Check-in diário", "growthCheckin()"],
   ];
   return `<section class="smc-home reference-home home-overview">
     <section class="home-brand-hero">
@@ -106,20 +106,22 @@ function smcHomeView() {
       ${smcFocusCard(routine)}
       ${smcDecisionCard()}
     </div>
-    ${smcMetricsCoverage(week)}
-    <details class="home-more scene-card"><summary>Mercado e ferramentas adicionais</summary>
-      ${smcAssetStrip()}
-      <div class="home-hero-actions">
-        <button onclick="growthOpenReview('week')">Revisar minha semana</button>
-        <button onclick="taGo('analyst')">Analisar um Setup com SMC IA</button>
-      </div>
-      ${experienceSpeech()}
-    </details>
+    <div class="home-supplement">
+      ${smcMetricsCoverage(week)}
+      <details class="home-more scene-card"><summary>Mercado e ferramentas adicionais</summary>
+        ${smcAssetStrip()}
+        <div class="home-hero-actions">
+          <button onclick="growthOpenReview('week')">Revisar minha semana</button>
+          <button onclick="taGo('analyst')">Analisar um Setup com SMC IA</button>
+        </div>
+        ${experienceSpeech()}
+      </details>
+    </div>
   </section>`;
 }
 
-function smcHomeCard(icon, title, content, action = "") {
-  return `<section class="scene-card home-overview-card" data-home-card="${icon}"><div class="home-card-heading">${terminalIcon(icon)}<h2>${title}</h2>${action}</div>${content}</section>`;
+function smcHomeCard(key, title, content, action = "", icon = key) {
+  return `<section class="scene-card home-overview-card" data-home-card="${key}"><div class="home-card-heading">${terminalIcon(icon)}<h2>${title}</h2>${action}</div>${content}</section>`;
 }
 
 function smcPrepareSession() {
@@ -144,13 +146,24 @@ function smcMarketSessions() {
     ["Ásia · Tóquio", "Asia/Tokyo", "09:00", "18:00"],
   ];
   const timeOptions = { hour: "2-digit", minute: "2-digit" };
+  const now = new Date();
   const content = sessions.map(([label, timezone, start, end]) => {
-    const session = SessionEngine.sessionOverview({ label, timezone, start, end, days: [1, 2, 3, 4, 5] });
-    const status = session.status === "active" ? "Aberta" : session.secondsRemaining <= 3600 ? "Em breve" : "Fechada";
-    const hours = `${SessionEngine.formatInZone(session.startAt, zone, timeOptions)}–${SessionEngine.formatInZone(session.endAt, zone, timeOptions)}`;
-    return `<li><b>${label}</b><span class="${session.status === "active" ? "home-session-open" : ""}">${status}</span><small>${hours}</small></li>`;
+    const session = SessionEngine.sessionOverview({ label, timezone, start, end, days: [1, 2, 3, 4, 5] }, now);
+    const active = session.status === "active";
+    const soon = session.configured && !active && session.secondsRemaining <= 3600;
+    const status = active ? "Aberta" : soon ? "Em breve" : "Fechada";
+    const startAt = soon ? session.nextStartAt : session.startAt;
+    const endAt = soon ? session.nextEndAt : session.endAt;
+    const hours = session.configured
+      ? `${SessionEngine.formatInZone(startAt, zone, timeOptions)}–${SessionEngine.formatInZone(endAt, zone, timeOptions)}`
+      : "—";
+    return `<li><b>${label}</b><span class="home-session-status ${active ? "home-session-open" : soon ? "home-session-soon" : ""}">${status}</span><small>${hours}</small></li>`;
   });
-  return smcHomeCard("clock", "Sessões do Mercado", `<ul class="home-session-list">${content.join("")}</ul><small class="home-card-foot">Horários de referência · ${esc(zone)}</small>`);
+  // The globe uses Natural Earth public-domain land geometry.
+  return smcHomeCard("clock", "Sessões do Mercado", `
+    <ul class="home-session-list">${content.join("")}</ul>
+    <img class="home-session-globe" src="public/smc-market-globe.webp" alt="" width="780" height="238" draggable="false">
+  `, `<small class="home-session-zone" title="Horários de referência · ${esc(zone)}">${esc(zone.split("/").at(-1).replaceAll("_", " "))}</small>`, "globe");
 }
 
 function riskReturnCurrency(trade = null) {
@@ -216,7 +229,7 @@ function smcWeekCard(week, routine) {
   const displayR = (value) => value === null ? "—" : shareR(value).replace(".", ",");
   return smcHomeCard("ana", "Resumo da Semana", `
     <div class="home-week-result"><strong class="${risk.total === null ? "" : cl(risk.total)}">${displayR(risk.total)}</strong>
-      ${eliteDashSpark([0, ...risk.curve], "#23cdf5")}</div>
+      ${eliteDashSpark([0, ...risk.curve], "#23cdf5", "home-week-spark-area")}</div>
     <dl class="home-week-metrics">
       <div><dt>Trades</dt><dd>${week.stats.n}</dd></div>
       <div><dt>Win rate</dt><dd>${week.stats.n ? week.stats.wr.toFixed(1).replace(".", ",") + "%" : "—"}</dd></div>
@@ -224,7 +237,7 @@ function smcWeekCard(week, routine) {
       <div><dt>Performance</dt><dd class="${risk.total === null ? "" : cl(risk.total)}">${displayR(risk.total)}</dd></div>
     </dl>${risk.n < week.stats.n || risk.priceN || risk.estimatedN ? `<small class="home-card-foot">${smcRiskCoverage(week)}${risk.priceN ? " · sem custos no R por preços" : ""}${risk.estimatedN ? " · inclui P&amp;L estimado" : ""}</small>` : ""}
     ${smcWeeklyGoal(routine)}`,
-    '<div class="home-week-controls"><button onclick="growthOpenReview(\'week\')">Semana atual</button><button onclick="smcOpenRiskReturn()">Configurar R</button></div>');
+    '<div class="home-week-controls"><button onclick="growthOpenReview(\'week\')">Semana atual</button><button class="home-week-risk-settings" aria-label="Configurar R" title="Configurar R" onclick="smcOpenRiskReturn()">' + terminalIcon("settings") + '</button></div>');
 }
 
 function smcRecentClosedTrades() {
@@ -238,14 +251,15 @@ function smcAdherenceCard() {
   const followed = process.checked.filter(({ c }) => c.plan === true).length;
   const missed = process.plan.n - followed;
   const parts = [
-    { label: "Seguiu o plano", n: followed, color: "#24cdf5" },
+    { label: "Seguiu o plano", n: followed, color: "#2bd98c" },
     { label: "Fora do plano", n: missed, color: "#ed506b" },
     { label: "Sem avaliação", n: rows.length - process.plan.n, color: "#345574" },
   ];
   const rate = process.plan.value;
+  const ring = [{ ...parts[0], color: "#24cdf5" }, parts[1]];
   const percent = rate === null ? "—" : Math.round(rate) + "%";
   return smcHomeCard("risk", "Aderência ao Plano",
-    eliteDashDistribution(parts, percent, "Aderência") +
+    eliteDashDistribution(parts, percent, "Aderência entre operações avaliadas", ring) +
     `<small class="home-card-foot">${process.plan.n} de ${rows.length} operação(ões) avaliada(s)</small>`,
     '<button onclick="smcOpenMetricsCoverage(\'recent\')">Avaliar</button>');
 }
@@ -288,7 +302,7 @@ function smcDecisionCard() {
   return smcHomeCard("ins", "Estado de Decisão",
     emotion ? `<strong class="home-decision-state ${["calm", "confident"].includes(log.emotion) ? "home-decision-ready" : ""}">${esc(emotion[0])}</strong><p>${esc(emotion[1])}</p>` :
       '<p>Registre como você está se sentindo antes de operar.</p>',
-    '<button onclick="growthCheckin()">Check-in</button>');
+    '<button onclick="growthCheckin()">Check-in</button>', "brain");
 }
 function smcRiskCoverage(week) {
   const { n, priceN } = week.r;

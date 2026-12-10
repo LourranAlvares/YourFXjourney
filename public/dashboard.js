@@ -46,7 +46,7 @@ function eliteDashChangeUnit(unit) {
   chartMode = unit === "r" ? "r" : "pnl";
   R();
 }
-function eliteDashSpark(data, color = "var(--g)") {
+function eliteDashSpark(data, color = "var(--g)", areaId = "") {
   if (data.length < 2) return "";
   const lo = Math.min(...data),
     range = Math.max(...data) - lo || 1,
@@ -57,7 +57,10 @@ function eliteDashSpark(data, color = "var(--g)") {
           `${(i * 100) / (a.length - 1)},${36 - ((v - lo) / range) * 32}`,
       )
       .join(" ");
-  return `<svg class="elite-dash-spark" viewBox="0 0 100 40" aria-hidden="true"><polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+  const area = areaId
+    ? `<defs><linearGradient id="${areaId}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".45"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><polygon points="0,40 ${points} 100,40" fill="url(#${areaId})"/>`
+    : "";
+  return `<svg class="elite-dash-spark" viewBox="0 0 100 40" aria-hidden="true" ${areaId ? 'preserveAspectRatio="none"' : ""}>${area}<polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function eliteDashDonut(parts, center, label, small = false) {
   const total = parts.reduce((n, p) => n + p.n, 0),
@@ -74,9 +77,9 @@ function eliteDashDonut(parts, center, label, small = false) {
       "",
     )}</svg>${small ? "" : `<span><b style="font-size:${Math.min(24, Math.max(10, 104 / Math.max(1, String(center).length)))}px">${esc(center)}</b></span><small class="elite-dash-donut-label">${esc(label)}</small>`}</div>`;
 }
-function eliteDashDistribution(parts, center, label) {
+function eliteDashDistribution(parts, center, label, ring = parts) {
   const total = parts.reduce((n, p) => n + p.n, 0);
-  return `<div class="elite-dash-distribution">${eliteDashDonut(parts, center, label)}<ul>${parts.map((p) => `<li><i style="background:${p.color}"></i><span>${p.label}</span><b>${p.n} <small>(${total ? ((p.n / total) * 100).toFixed(1) : "0.0"}%)</small></b></li>`).join("")}</ul></div>`;
+  return `<div class="elite-dash-distribution">${eliteDashDonut(ring, center, label)}<ul>${parts.map((p) => `<li><i style="background:${p.color}"></i><span>${p.label}</span><b>${p.n} <small>(${total ? ((p.n / total) * 100).toFixed(1) : "0.0"}%)</small></b></li>`).join("")}</ul></div>`;
 }
 function eliteDashBars(
   groups,

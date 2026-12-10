@@ -1,5 +1,6 @@
 /* Personal growth modules. All records use the existing account-scoped workspace. */
 const growthUI = {
+  monitorOpen: false,
   month: false,
   logLimit: 12,
   checkin: null,
@@ -428,7 +429,7 @@ function growthMonitorCard() {
   const running =
     g.monitor.enabled &&
     (g.monitor.mode === "auto" || g.activeRun?.sessionKey === s.key);
-  return `<section class="card growth-monitor-status"><strong>Check-ins da sessão</strong><p>${g.monitor.enabled ? (running ? "Ativos no seu horário · intervalo de " + g.monitor.frequency + " min." : "Aguardando você confirmar o início da atividade.") : "Desativados. O horário da sessão, sozinho, não ativa as perguntas."}</p><div class="row">${s.status === "active" && !running ? '<button class="b s" onclick="growthStart();growthTick()">Iniciar check-ins nesta sessão</button>' : ""}${!g.monitor.enabled || g.monitor.mode !== "auto" ? '<button class="b s" onclick="growthEnableAuto()">Ativar automaticamente no meu horário</button>' : ""}<button class="b s" onclick="growthCheckin()">Como estou me sentindo</button><button class="b s" onclick="taGo('settings');document.querySelector('.growth-settings-host')?.setAttribute('open','')">Configurar lembretes automáticos</button></div></section>`;
+  return `<details class="scene-card growth-monitor-status" ${growthUI.monitorOpen ? "open" : ""} ontoggle="if(this.isConnected)growthUI.monitorOpen=this.open"><summary>Check-ins da sessão</summary><p>${g.monitor.enabled ? (running ? "Ativos no seu horário · intervalo de " + g.monitor.frequency + " min." : "Aguardando você confirmar o início da atividade.") : "Desativados. O horário da sessão, sozinho, não ativa as perguntas."}</p><div class="row">${s.status === "active" && !running ? '<button class="b s" onclick="growthStart();growthTick()">Iniciar check-ins nesta sessão</button>' : ""}${!g.monitor.enabled || g.monitor.mode !== "auto" ? '<button class="b s" onclick="growthEnableAuto()">Ativar automaticamente no meu horário</button>' : ""}<button class="b s" onclick="growthCheckin()">Como estou me sentindo</button><button class="b s" onclick="taGo('settings');document.querySelector('.growth-settings-host')?.setAttribute('open','')">Configurar lembretes automáticos</button></div></details>`;
 }
 function growthSyncPrompt() {
   const banner = document.getElementById("growth-live-prompt");
@@ -496,7 +497,7 @@ function growthAfterRender() {
   growthSyncPrompt();
   if (CLOUD_BOOT && !eliteCloud.ready) return;
   if (tab === "home" && !document.querySelector(".growth-monitor-status")) {
-    const home = document.querySelector(".smc-home");
+    const home = document.querySelector(".home-supplement");
     if (home) home.insertAdjacentHTML("beforeend", growthMonitorCard());
   }
   setTimeout(growthTick, 0);

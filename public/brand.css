@@ -321,21 +321,79 @@ body.smc-shell #main .home-overview-card {
 
 .home-session-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 3px 0;
+  border-bottom: 1px solid #17324a;
   font-size: 11px;
+  line-height: 1.25;
 }
 
-.home-session-open,
-.home-decision-state.home-decision-ready {
-  color: var(--positive);
+.home-session-list li > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
 }
 
+.home-session-list li > b::before,
+.home-session-status::before {
+  content: "";
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #829eb9;
+}
+
+.home-session-list li:has(.home-session-open) > b::before,
 .home-session-open::before {
-  content: "● ";
+  background: #31df94;
+  box-shadow: 0 0 6px #31df9470;
+}
+
+.home-session-status {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: #162c42;
+  line-height: 1;
+  color: #d0e1f1;
+}
+
+.home-session-status.home-session-open {
+  background: #0d3026;
+  color: #6df0b6;
+}
+
+.home-session-soon::before {
+  background: #50d4ff;
+}
+
+.home-session-list small {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.home-session-zone {
+  color: var(--secondary);
+  font-size: 10px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.home-session-globe {
+  display: block;
+  width: min(100%, 400px);
+  height: clamp(51px, 7dvh, 72px);
+  align-self: center;
+  margin: auto auto -9px;
+  object-fit: cover;
+  object-position: center top;
 }
 
 .home-week-result {
@@ -426,6 +484,13 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
   text-align: left;
 }
 
+.smc-home .home-economic-event b.impact-medium {
+  background: #572c19;
+  color: #ffb475;
+}
+.smc-home .home-economic-event b {
+  padding-block: 3px;
+}
 .home-economic-event span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -440,9 +505,15 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
 .home-decision-state {
   align-self: flex-start;
   color: var(--gold-bright);
-  padding: 3px 8px;
+  padding: 4px 10px;
   border: 1px solid currentColor;
   border-radius: 20px;
+  background: #10283a;
+}
+
+.home-decision-state.home-decision-ready {
+  color: var(--positive);
+  background: #103327;
 }
 
 .home-more {
@@ -512,6 +583,53 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
   .home-action-grid button {
     font-size: 12px;
   }
+
+  .home-brand-copy .home-hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-brand-copy .home-hero-actions button {
+    justify-content: center;
+    gap: 5px;
+    padding: 7px;
+    font-size: 12px;
+  }
+}
+
+.home-supplement {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: var(--home-section-gap);
+  align-items: stretch;
+  min-width: 0;
+}
+
+.home-supplement:has(> .growth-monitor-status) {
+  grid-template-columns: 1.7fr 1fr .85fr;
+}
+
+.home-supplement:has(> details[open]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.smc-shell #main .home-supplement > details {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.home-supplement > details:not([open]) > summary {
+  height: 100%;
+  align-content: center;
+}
+
+.home-supplement .growth-monitor-status > summary {
+  cursor: pointer;
+}
+
+.home-supplement .growth-monitor-status > .row {
+  margin-bottom: 0;
 }
 
 body.smc-shell #main .home-coverage {
@@ -519,9 +637,9 @@ body.smc-shell #main .home-coverage {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 5px 10px;
   margin: 0;
-  padding: 12px;
+  padding: 7px 10px;
 }
 
 .home-coverage h2,
@@ -795,9 +913,9 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   }
 
   .home-brand-hero {
-    min-height: 266px;
-    background: linear-gradient(90deg, #02060e 6%, #02060ee8 34%, transparent 59%),
-      url("smc-assistant-hero.png") right 1% top 39% / auto 155% no-repeat, #02060e;
+    min-height: clamp(244px, 31dvh, 350px);
+    background: linear-gradient(90deg, #02060e 6%, #02060ee8 36%, transparent 63%),
+      url("smc-assistant-hero.png") right -62px top 38% / clamp(630px, 66vw, 1200px) 151% no-repeat, #02060e;
     box-shadow: inset 0 -19px 28px -22px #04b6ff;
   }
 
@@ -848,7 +966,7 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   .home-action-grid button {
     padding: 6px 12px 6px clamp(12px, 2.05vw, 28px);
     font-size: 12px;
-    min-height: 60px;
+    min-height: 56px;
     border-radius: 13px;
     border-color: #15486c;
     box-shadow: inset 0 0 12px #058bea30;
@@ -864,7 +982,7 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   body.smc-shell #main .home-overview-card {
     padding: 8px 16px;
     gap: 5px;
-    min-height: 138px;
+    min-height: 128px;
     border-radius: 13px;
     background: linear-gradient(145deg, #071829, #040f1b);
     border-color: #153956;
@@ -876,7 +994,7 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   }
 
   .home-card-heading h2 {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .home-card-heading button {
@@ -898,6 +1016,10 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
     padding-block: 0;
   }
 
+  .home-overview-card .home-checklist :is(label, button) {
+    min-height: 18px;
+  }
+
   .home-overview-card .home-focus-detail summary {
     min-height: 16px;
     padding: 0;
@@ -905,7 +1027,6 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   }
 
   .home-overview-card[data-home-card="risk"] .elite-dash-distribution {
-    gap: 14px;
     min-height: 0;
   }
 
@@ -926,29 +1047,14 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   }
 
   .home-overview-card .home-economic-event {
-    min-height: 27px !important;
-    padding-block: 3px !important;
+    min-height: 25px !important;
+    padding-block: 2px !important;
   }
 
-  .home-overview-card[data-home-card="clock"],
   .home-overview-card[data-home-card="target"] {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-  }
-
-  .home-overview-card[data-home-card="clock"]::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    left: 23%;
-    right: 17%;
-    bottom: -34px;
-    height: 48px;
-    border-radius: 50%;
-    border-top: 2px solid #2dcfff;
-    background: radial-gradient(ellipse at 55% 0, #0199ff, #022552 56%, #00091b);
-    box-shadow: 0 -5px 24px #009bff67;
   }
 
   .home-overview-card[data-home-card="target"]::after {
@@ -995,7 +1101,49 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   }
 
   body.smc-shell #main .home-overview-card:nth-child(-n + 3) {
-    min-height: 151px;
+    min-height: 166px;
+  }
+}
+
+@media (min-width: 1500px) {
+  .home-brand-copy {
+    width: min(57%, 740px);
+  }
+
+  .home-brand-copy .smc-brand-title {
+    font-size: clamp(66px, 4.4vw, 94px);
+  }
+
+  .home-brand-copy .smc-brand-values {
+    font-size: 20px;
+  }
+
+  .home-brand-copy > p:not(.smc-brand-values) {
+    max-width: 435px;
+    font-size: 16px;
+  }
+
+  .home-action-grid button {
+    font-size: 14px;
+    min-height: 62px;
+  }
+
+  .home-card-heading h2 {
+    font-size: 15px;
+  }
+
+  body.smc-shell #main .home-overview-card {
+    gap: 7px;
+  }
+
+  .home-session-list li,
+  .home-overview-card .elite-dash-distribution li,
+  .home-overview-card p {
+    font-size: 13px;
+  }
+
+  .home-session-globe {
+    height: clamp(62px, 8dvh, 96px);
   }
 }
 
@@ -1038,8 +1186,34 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   }
 }
 
+body.smc-shell #main .home-overview-card[data-home-card="clock"] {
+  overflow: hidden;
+}
+
+body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distribution {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distribution ul {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+body.smc-shell .home-overview-card[data-home-card="risk"] .home-card-foot {
+  margin-top: auto;
+}
+
+@media (max-width: 920px) {
+  .home-supplement,
+  .home-supplement:has(> .growth-monitor-status) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (forced-colors: active) {
-  .home-overview-card::after {
+  .home-overview-card::after,
+  .home-session-globe {
     display: none;
   }
 }
@@ -1154,8 +1328,21 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
 .home-week-controls {
   display: flex;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 0 3px;
+}
+
+.home-card-heading .home-week-risk-settings {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  min-height: 26px;
+  padding: 2px;
+}
+
+.home-week-risk-settings svg {
+  width: 15px;
+  height: 15px;
 }
 
 .home-goal-form label.risk-return-option {
