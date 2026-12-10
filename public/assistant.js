@@ -264,7 +264,10 @@ function taConnectionHelp() {
 }
 let eliteMoreNavOpen = false;
 function taNav() {
-  const primary = [
+  const home = tab === "home";
+  const primary = home
+    ? ["home", "plan", "trades", "dash", "risk", "ana", "economic", "achievements", "settings"]
+    : [
     "home",
     "dash",
     "trades",
@@ -278,7 +281,9 @@ function taNav() {
     primary.push("admin");
   const extra = tabs.filter(([id]) => !primary.includes(id));
   const button = (id) => {
-    const label = tabs.find((t) => t[0] === id)?.[1] || id;
+    const homeLabels = { home: "Home", trades: "Diário de Trading", dash: "Dashboard",
+      risk: "Risco & Gestão", ana: "Análises", economic: "Calendário Econômico", achievements: "Certificações" };
+    const label = (home && homeLabels[id]) || tabs.find((t) => t[0] === id)?.[1] || id;
     return `<button class="${id === tab ? "on" : ""}" ${id === tab ? 'aria-current="page"' : ""} aria-label="${esc(label)}" title="${esc(label)}" onclick="taGo('${id}')"><span aria-hidden="true">${terminalIcon(id)}</span><span class="elite-nav-label">${esc(label)}</span></button>`;
   };
   return `<div class="ta-nav-group">${primary.map(button).join("")}<details class="scene-more-nav" ${eliteMoreNavOpen || extra.some(([id]) => id === tab) ? "open" : ""} ontoggle="eliteMoreNavOpen=this.open"><summary>Mais ferramentas</summary><div class="elite-nav-extra">${extra.map(([id]) => button(id)).join("")}</div></details></div>`;

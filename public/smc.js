@@ -29,41 +29,159 @@ function smcAssetStrip() {
     '<button class="b s" onclick="taAssetOpen()">Escolher ativos</button>'
   }</div>${p.instruments.length>3?`<button class="scene-link home-more-assets" onclick="taAssetOpen()">Ver e organizar os ${p.instruments.length} ativos selecionados</button>`:""}<small class="muted-note">Variação: último fechamento horário versus fechamento anterior ao dia UTC. Volatilidade: amplitude relativa medida pelo ATR de 14 velas horárias; não indica direção. ${instruments.length ? "Confira a data e o horário da consulta." : "Conecte os dados de mercado nas Configurações."}</small></section>`;
 }
+function smcHomeGreeting() {
+  const hour = Number(taDailyParts().hour);
+  const name = String(taProfile().name || "trader").trim().split(/\s+/)[0] || "trader";
+  const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  const date = SessionEngine.formatInZone(new Date(), taProfile().timezone, { dateStyle: "full" });
+  return `<div class="home-greeting"><span aria-hidden="true">${esc(name[0].toUpperCase())}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}</small></div></div>`;
+}
+
 function smcHomeView() {
-  const p = taProfile(),
-    h = Number(taDailyParts().hour),
-    session = taDailySession(),
-    insight = taDailyInsight(taDailyWeekStats()),
-    valid = taBriefingHasResult(),
-    ready = taConnection.authenticated && taConnection.services?.ai,
-    events = smcSessionUpcomingEvents(),
-    name = String(p.name || "trader")
-      .trim()
-      .split(/\s+/)[0],
-    sessionTitle = session.configured
-      ? session.label || p.session.label
-      : "Prepare sua sessão",
-    sessionText = session.configured
-      ? `${p.session.start}–${p.session.end} · ${p.session.timezone}. ${taDailySessionCountdown(session)}.`
-      : "Defina seu horário e seu fuso para preparar o dia com clareza.",
-    tip =
-      insight.label === "Preparação inicial"
-        ? "Antes de executar, confira o contexto, os critérios de entrada e o risco previsto no seu plano."
-        : insight.label === "Registro observado"
-          ? "Aguarde um setup claro. Não há obrigação de operar; respeite os limites e os horários do seu plano."
-          : insight.action,
-    focus = valid ? taBriefing.result.action : experienceModel().focus;
-  return `<section class="smc-home reference-home"><div class="smc-hero-grid"><div class="smc-home-left"><section class="smc-desk reference-left"><div class="smc-office-scene" aria-hidden="true"><div class="scene-character-motion"></div></div><div class="scene-greeting"><h1><small>${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"},</small><span>${esc(name)}!</span></h1><div class="smc-brand-title">SMC <strong>ELITE</strong></div><p class="smc-brand-values">Disciplina <b>·</b> Execução <b>·</b> Evolução</p>${experienceSpeech()}</div><div class="reference-workspace-actions"><div class="scene-bottom-actions elite-function-actions">${[
-    ["reviews", "Revisar minha semana"],
-    ["analyst", "Analisar um Setup com SMC IA"],
-  ]
-    .map(
-      ([id, label]) =>
-        `<button onclick="${id === "reviews" ? "growthOpenReview('week')" : "taGo('" + id + "')"}">${terminalIcon(id === "reviews" ? "cal" : id)}<span>${label}</span></button>`,
-    )
-    .join(
-      "",
-    )}</div></div></section>${smcHomeQuickSummary(session)}</div><div class="reference-right"><section class="scene-card reference-briefing scene-focus"><div class="reference-card-heading">${terminalIcon("cal")}<h2>Briefing do Dia</h2><button class="scene-link" onclick="${ready ? "taGenerateBriefing()" : "taGo('settings')"}" ${taBriefing.pending ? "disabled" : ""}>${taBriefing.pending ? "Preparando…" : ready ? "Atualizar foco com IA" : "Conectar IA"}</button></div><p class="experience-bridge">Agora, vamos preparar sua sessão e conferir os próximos eventos.</p><div class="reference-briefing-body"><div class="reference-brief-row smc-session-row"><span class="reference-brief-icon">${terminalIcon("clock")}</span><div><h3>${esc(sessionTitle)}</h3><p>${esc(sessionText)}</p></div><button class="smc-arrow-action" onclick="taGo('settings')" aria-label="Ajustar minha sessão">${terminalIcon("arrow")}</button></div><div class="reference-brief-row"><span class="reference-brief-icon">${terminalIcon("ins")}</span><div><h3>Foco de hoje</h3><p>${esc(focus)}</p></div><button class="smc-arrow-action" onclick="taGo('ins')" aria-label="Revisar execução">${terminalIcon("arrow")}</button></div></div><details class="reference-method"><summary>Base do briefing</summary><p>${valid ? "Orientação da integração de IA, apoiada no plano e nos registros disponíveis." : esc(insight.label) + ". Prepare sua execução com os critérios do seu plano."}</p>${taBriefing.error ? `<p role="status">${esc(taBriefing.error)}</p>` : ""}</details></section>${smcAssetStrip()}<section class="scene-card reference-events"><div class="reference-card-heading">${terminalIcon("cal")}<h2>Próximos eventos</h2><button class="scene-link" onclick="taGo('economic')">Ver todos ${terminalIcon("arrow")}</button></div><p class="home-event-priority">Prioridade para moedas dos seus ativos e horários da sessão, quando disponíveis.</p>${events.length ? events.map((e) => `<button class="reference-event" data-time="${esc(e.time)}" data-currency="${esc(e.currency)}" onclick="taOpenUpcomingEvent(this.dataset.time,this.dataset.currency)"><time>${esc(taDailyFormatTime(e.time))}</time><span class="reference-currency">${eliteNewsFlag(e.currency)} ${esc(e.currency)}</span><span>${SessionEngine.zonedParts(new Date(e.time), p.timezone).date !== taDailyDate() ? esc(taDailyFormatTime(e.time, { day: "2-digit", month: "2-digit" })) + " · " : ""}${esc(e.name)}</span><b class="impact-${["high", "medium", "low"].includes(e.impact) ? e.impact : "unknown"}">${{ high: "Alto", medium: "Médio", low: "Baixo" }[e.impact] || "—"}</b></button>`).join("") : "<p>Nenhum próximo evento publicado na cobertura disponível.</p><small>Consulte Notícias para verificar a fonte e o período coberto.</small>"}</section></div></div></section>`;
+  const week = taDailyWeekStats();
+  const actions = [
+    ["plan", "Plano do Dia", "Definir e revisar", "taGo('plan')"],
+    ["trades", "Registrar Trade", "Abrir diário", "taGo('trades');diaryNew()"],
+    ["ana", "Analisar Performance", "Ver estatísticas", "taGo('ana')"],
+    ["ins", "Estado Emocional", "Check-in diário", "growthCheckin()"],
+  ];
+  return `<section class="smc-home reference-home home-overview">
+    <section class="home-brand-hero">
+      <div class="home-brand-copy">
+        <h1 class="smc-brand-title">SMC <strong>ELITE</strong></h1>
+        <p class="smc-brand-values">Disciplina <b>·</b> Execução <b>·</b> Evolução</p>
+        <p>Planeje, opere, registre e acompanhe sua evolução como trader.</p>
+        <div class="home-hero-actions">
+          <button class="home-primary" onclick="smcPrepareSession()">Preparar Sessão</button>
+          <button onclick="taGo('dash')">${terminalIcon("ana")} Ver Dashboard</button>
+        </div>
+      </div>
+    </section>
+    <div class="home-action-grid" role="group" aria-label="Atalhos do dia">
+      ${actions.map(([icon, title, caption, action]) => `<button onclick="${action}">${terminalIcon(icon)}<span><strong>${title}</strong><small>${caption}</small></span>${terminalIcon("arrow")}</button>`).join("")}
+    </div>
+    <div class="home-overview-grid">
+      ${smcMarketSessions()}
+      ${smcWeekCard(week)}
+      ${smcAdherenceCard()}
+      ${smcEconomicCard()}
+      ${smcFocusCard()}
+      ${smcDecisionCard()}
+    </div>
+    <details class="home-more scene-card"><summary>Mercado e ferramentas adicionais</summary>
+      ${smcAssetStrip()}
+      <div class="home-hero-actions">
+        <button onclick="growthOpenReview('week')">Revisar minha semana</button>
+        <button onclick="taGo('analyst')">Analisar um Setup com SMC IA</button>
+      </div>
+      ${experienceSpeech()}
+    </details>
+  </section>`;
+}
+
+function smcHomeCard(icon, title, content, action = "") {
+  return `<section class="scene-card home-overview-card"><div class="home-card-heading">${terminalIcon(icon)}<h2>${title}</h2>${action}</div>${content}</section>`;
+}
+
+function smcPrepareSession() {
+  const profile = taProfile();
+  const session = taDailySession();
+  const plan = taCurrentPlan();
+  growthDialog("Preparar Sessão", `
+    <p><strong>${session.configured ? esc(session.label + " · " + profile.session.start + "–" + profile.session.end + " (" + profile.session.timezone + ")") : "Configure seu horário de trading."}</strong></p>
+    <p>${plan ? esc(plan.name) : "Defina os critérios do seu plano."}</p>
+    <div class="row"><button class="b s" onclick="this.closest('dialog').close();taGo('settings')">Ajustar sessão</button>
+    <button class="b" onclick="this.closest('dialog').close();taGo('plan')">Abrir Trading Plan</button>
+    <button class="b s" onclick="growthCheckin()">Fazer check-in</button></div>`);
+}
+
+function smcMarketSessions() {
+  const zone = taProfile().timezone;
+  const sessions = [
+    ["Londres", "Europe/London", "08:00", "17:00"],
+    ["Nova York", "America/New_York", "08:00", "17:00"],
+    ["Ásia · Tóquio", "Asia/Tokyo", "09:00", "18:00"],
+  ];
+  const timeOptions = { hour: "2-digit", minute: "2-digit" };
+  const content = sessions.map(([label, timezone, start, end]) => {
+    const session = SessionEngine.sessionOverview({ label, timezone, start, end, days: [1, 2, 3, 4, 5] });
+    const status = session.status === "active" ? "Aberta" : session.secondsRemaining <= 3600 ? "Em breve" : "Fechada";
+    const hours = `${SessionEngine.formatInZone(session.startAt, zone, timeOptions)}–${SessionEngine.formatInZone(session.endAt, zone, timeOptions)}`;
+    return `<li><b>${label}</b><span class="${session.status === "active" ? "home-session-open" : ""}">${status}</span><small>${hours}</small></li>`;
+  });
+  return smcHomeCard("clock", "Sessões do Mercado", `<ul class="home-session-list">${content.join("")}</ul><small class="home-card-foot">Horários de referência · ${esc(zone)}</small>`);
+}
+
+function smcWeekCard(week) {
+  let total = 0;
+  const values = week.current.slice().sort((a, b) => a.close.localeCompare(b.close))
+    .map(realizedTradeR).filter((r) => r.value !== null && r.source !== "price")
+    .map((r) => total += r.value);
+  const risk = week.r;
+  return smcHomeCard("ana", "Resumo da Semana", `
+    <div class="home-week-result"><strong class="${risk.total === null ? "" : cl(risk.total)}">${risk.total === null ? "—" : shareR(risk.total)}</strong>
+      ${eliteDashSpark([0, ...values], "#23cdf5")}</div>
+    <dl class="home-week-metrics">
+      <div><dt>Trades</dt><dd>${week.stats.n}</dd></div>
+      <div><dt>Win rate</dt><dd>${week.stats.n ? week.stats.wr.toFixed(1).replace(".", ",") + "%" : "—"}</dd></div>
+      <div><dt>R médio</dt><dd>${risk.avg === null ? "—" : shareR(risk.avg)}</dd></div>
+    </dl>${risk.n < week.stats.n ? `<small class="home-card-foot">${risk.n}/${week.stats.n} com R líquido conhecido</small>` : ""}`,
+    '<button onclick="growthOpenReview(\'week\')">Revisar</button>');
+}
+
+function smcAdherenceCard() {
+  const rows = insUniverse().filter((t) => day(t) <= taDailyDate())
+    .sort((a, b) => b.close.localeCompare(a.close)).slice(0, 12);
+  const process = insProcess(rows);
+  const followed = process.checked.filter(({ c }) => c.plan === true).length;
+  const missed = process.plan.n - followed;
+  const parts = [
+    { label: "Seguiu o plano", n: followed, color: "#24cdf5" },
+    { label: "Fora do plano", n: missed, color: "#ed506b" },
+    { label: "Sem avaliação", n: rows.length - process.plan.n, color: "#345574" },
+  ];
+  const rate = process.plan.value;
+  const percent = rate === null ? "—" : Math.round(rate) + "%";
+  return smcHomeCard("risk", "Aderência ao Plano",
+    eliteDashDistribution(parts, percent, "Aderência") +
+    `<small class="home-card-foot">${process.plan.n} de ${rows.length} operação(ões) avaliada(s)</small>`);
+}
+
+function smcEconomicCard() {
+  const events = smcSessionUpcomingEvents();
+  return smcHomeCard("cal", "Próximos Eventos Econômicos",
+    events.length ? events.map((e) => `<button class="reference-event home-economic-event" data-time="${esc(e.time)}" data-currency="${esc(e.currency)}" onclick="taOpenUpcomingEvent(this.dataset.time,this.dataset.currency)">
+      <b class="impact-${["high", "medium", "low"].includes(e.impact) ? e.impact : "unknown"}">${{ high: "Alto", medium: "Médio", low: "Baixo" }[e.impact] || "—"}</b>
+      <span>${esc(e.currency)} · ${esc(e.name)}</span><time>${esc(taDailyFormatTime(e.time, SessionEngine.zonedParts(new Date(e.time), taProfile().timezone).date === taDailyDate() ? undefined : { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</time>
+    </button>`).join("") : '<p>Nenhum próximo evento na cobertura disponível.</p>',
+    '<button onclick="taGo(\'economic\')">Ver todos</button>');
+}
+
+function smcFocusCard() {
+  const plan = taCurrentPlan();
+  const criteria = plan?.criteria?.filter((c) => c.required !== false).slice(0, 3) || [];
+  const focus = taBriefingHasResult() ? taBriefing.result.action : experienceModel().focus;
+  const ready = taConnection.authenticated && taConnection.services?.ai;
+  const action = ready
+    ? `<button onclick="taGenerateBriefing()" ${taBriefing.pending ? "disabled" : ""}>${taBriefing.pending ? "Preparando…" : "Atualizar com IA"}</button>`
+    : '<button onclick="taGo(\'settings\')">Conectar IA</button>';
+  return smcHomeCard("plan", "Foco do Dia",
+    `<p>${esc(focus)}</p>${criteria.length ? `<ul class="home-focus-list">${criteria.map((c) => `<li>${esc(c.label || c.definition)}</li>`).join("")}</ul>` : ""}`,
+    action);
+}
+
+function smcDecisionCard() {
+  const today = taDailyDate();
+  const zone = taProfile().timezone;
+  const log = growthData().checkins.filter((entry) =>
+    GrowthEngine.emotions[entry.emotion] && Number.isFinite(Date.parse(entry.at)) &&
+    Date.parse(entry.at) <= Date.now() && SessionEngine.zonedParts(entry.at, zone).date === today
+  ).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  const emotion = log && GrowthEngine.emotions[log.emotion];
+  return smcHomeCard("ins", "Estado de Decisão",
+    emotion ? `<strong class="home-decision-state">${esc(emotion[0])}</strong><p>${esc(emotion[1])}</p>` :
+      '<p>Registre como você está se sentindo antes de operar.</p>',
+    '<button onclick="growthCheckin()">Check-in</button>');
 }
 // Rendering stays local; no extra model calls or changes to stored trading data.
 matchMedia("(max-width:760px)").addEventListener("change", () => {
@@ -109,13 +227,6 @@ function filt() {
       (tab === "dash" && eliteDashSession)
     );
   return `<details class="smc-filters-disclosure" data-view="${esc(tab)}" ${smcFilterDisclosure.get(tab) ? "open" : ""} ontoggle="smcRememberFilters(this)"><summary><span class="smc-filter-label">${terminalIcon("filter")}<b>Filtros</b>${changed ? '<i aria-label="Filtros ativos"></i>' : ""}</span><span class="smc-filter-summary">${active.map(esc).join(" · ")}</span><span class="smc-filter-chevron" aria-hidden="true">⌄</span></summary><div class="smc-filter-fields">${filterFields()}${tab === "dash" ? smcDashboardFilterControls(ft()) : ""}</div></details>`;
-}
-
-function smcHomeQuickSummary(session) {
-  const today = taDailyDate(),
-    count = insUniverse().filter((t) => day(t) === today).length,
-    plan = taCurrentPlan();
-  return `<section class="scene-card home-quick-summary"><div class="reference-card-heading">${terminalIcon("ins")}<h2>Resumo rápido</h2></div><div class="home-summary-grid"><button onclick="taGo('plan')">${terminalIcon("plan")}<span><small>Plano</small><b>${plan ? esc(plan.name) : "Defina seus critérios"}</b></span></button><button onclick="taGo('trades')">${terminalIcon("trades")}<span><small>Diário</small><b>${count} ${count === 1 ? "trade registrado hoje" : "trades registrados hoje"}</b></span></button><button onclick="taGo('risk')">${terminalIcon("risk")}<span><small>Preparação</small><b>Confira seus limites de risco</b></span></button><div class="home-session-summary">${terminalIcon("clock")}<span><small>Sessão configurada</small><b>${session.configured ? esc(session.label || taProfile().session.label) : "Defina sua sessão"}</b></span></div></div></section>`;
 }
 
 function smcSessionUpcomingEvents(){const currencies=taDailyCurrencies(),all=taUpcomingEvents(100),relevant=all.filter(e=>e.currency==='ALL'||currencies.includes(e.currency)),source=relevant.length?relevant:all;return source.sort((a,b)=>Number(taDailyEventWindow(b).withinSession)-Number(taDailyEventWindow(a).withinSession)||taDailyEventTime(a)-taDailyEventTime(b)).slice(0,3)}

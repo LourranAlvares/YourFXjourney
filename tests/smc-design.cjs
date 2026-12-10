@@ -90,16 +90,36 @@ const { chromium } = require("playwright"),
           risk: 50,
         }),
       );
+      for (const [i, pnl] of [150, 200, -50].entries()) {
+        S.trades.push(mk({
+          id: "current-week-" + i,
+          symbol: "EURUSD",
+          close: `2026-10-${27 + i}T10:00`,
+          pnl,
+          risk: 50,
+        }));
+      }
       R();
     });
     await p.waitForSelector(".reference-event");
     await p.evaluate(() => document.fonts.ready);
     const snapshot = await p.evaluate(() => JSON.stringify(S));
-    assert.equal(
-      await p.locator(".scene-greeting h1 span").innerText(),
-      "Lourran!",
-    );
-    assert.equal(await p.locator(".reference-event").count(), 3);
+    assert.match(await p.locator(".home-greeting strong").innerText(), /Lourran!/);
+    assert.equal(await p.locator(".home-overview-card").count(), 6);
+    assert.equal(await p.locator(".home-action-grid button").count(), 4);
+    assert.match(await p.locator(".home-week-result").innerText(), /6\.00R/);
+    const eventCount = await p.locator(".home-economic-event").count();
+    assert(eventCount >= 1 && eventCount <= 3);
+    await p.getByRole("button", { name: "Preparar Sessão", exact: true }).click();
+    assert(await p.getByRole("dialog", { name: "Preparar Sessão" }).isVisible());
+    await p.keyboard.press("Escape");
+    await p.getByRole("button", { name: "Registrar Trade" }).click();
+    assert(await p.locator("#dlg").isVisible());
+    await p.keyboard.press("Escape");
+    await p.evaluate(() => taGo("home"));
+    await p.getByRole("button", { name: "Estado Emocional" }).click();
+    assert(await p.locator("#growth-dialog").isVisible());
+    await p.keyboard.press("Escape");
     assert.equal(await p.locator(".smc-home-metrics .k").count(), 0);
     assert.equal(await p.locator(".smc-home-chart-grid .card").count(), 0);
     assert.equal(await p.locator("#elite-question").count(), 0);
@@ -198,7 +218,7 @@ const { chromium } = require("playwright"),
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate(() => taGo("home"));
     await p.screenshot({ path: "/tmp/smc-home-phone.png", fullPage: true });
-    assert.equal(await p.locator(".reference-event").count(), 2);
+    assert.equal(await p.locator(".home-economic-event").count(), eventCount);
     await p.locator(".reference-topbar > .terminal-icon-button").click();
     assert(await p.evaluate(() => document.getElementById("main").inert));
     await p.locator(".scene-more-nav summary").click();
