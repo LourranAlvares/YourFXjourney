@@ -14197,12 +14197,12 @@ body.smc-shell #main:has(> .home-overview) {
   --home-section-gap: 14px;
 }
 
-body.smc-shell #main:has(> .home-overview) > .home-topbar {
+body.smc-shell #main:has(> .home-overview) > .workspace-topbar {
   margin-block-end: 0 !important;
   gap: 8px;
 }
 
-.home-greeting {
+.workspace-greeting {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -14210,7 +14210,7 @@ body.smc-shell #main:has(> .home-overview) > .home-topbar {
   min-width: 0;
 }
 
-.home-greeting > span {
+.workspace-greeting > span {
   flex: 0 0 36px;
   display: grid;
   place-items: center;
@@ -14220,14 +14220,14 @@ body.smc-shell #main:has(> .home-overview) > .home-topbar {
   background: linear-gradient(135deg, #15486b, #0c223b);
 }
 
-.home-greeting strong,
-.home-greeting small {
+.workspace-greeting strong,
+.workspace-greeting small {
   display: block;
   overflow-wrap: anywhere;
   line-height: 1.3;
 }
 
-.home-greeting small {
+.workspace-greeting small {
   color: var(--secondary);
   font-size: 11px;
 }
@@ -14538,9 +14538,8 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
 }
 
 @media (min-width: 761px) and (max-width: 1200px) {
-  body.smc-shell #main:has(> .home-overview) > .reference-topbar {
+  body.smc-shell #main > .workspace-topbar {
     flex-wrap: wrap;
-    height: auto !important;
   }
 }
 
@@ -14570,15 +14569,11 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
     background: radial-gradient(ellipse at top, #102a49, #050912 66%);
   }
 
-  body.smc-shell #main:has(> .home-overview) > .reference-topbar {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .home-greeting {
+  .workspace-greeting {
     grid-column: 2;
   }
 
-  body.smc-shell #main:has(> .home-overview) .reference-search {
+  body.smc-shell #main > .workspace-topbar .reference-search {
     grid-column: 1 / -1;
   }
 
@@ -14652,8 +14647,8 @@ body.smc-shell #main .home-coverage {
   }
 }
 
-/* Home proportions follow the desktop reference; workspace routes retain their own layout. */
-body.smc-shell .home-topbar .reference-icon {
+/* Shared workspace navigation and Home sections follow the desktop reference. */
+body.smc-shell .workspace-topbar .reference-icon {
   display: grid;
   place-items: center;
   width: 34px;
@@ -14665,19 +14660,40 @@ body.smc-shell .home-topbar .reference-icon {
   color: #d4e9ff;
 }
 
-body.smc-shell .home-topbar .home-profile-trigger {
+body.smc-shell .workspace-topbar .reference-icon[aria-current="page"] {
+  color: var(--gold-bright);
+  border-color: var(--brand-edge);
+  background: #0c2640;
+}
+
+body.smc-shell .workspace-topbar .workspace-profile-trigger {
+  position: relative;
   border-radius: 50%;
   background: #123452;
   font-weight: 700;
 }
 
-.home-topbar .reference-icon svg,
-.home-greeting > span svg {
+body.smc-shell .workspace-profile-trigger:is([data-cloud-state="saving"], [data-cloud-state="pending"], [data-cloud-state="error"], [data-cloud-state="conflict"])::after {
+  content: "";
+  position: absolute;
+  inset: 1px 1px auto auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #28c6ed;
+}
+
+body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-cloud-state="conflict"])::after {
+  background: #ff5d7d;
+}
+
+.workspace-topbar .reference-icon svg,
+.workspace-greeting > span svg {
   width: 21px;
   height: 21px;
 }
 
-.home-topbar .reference-search span {
+.workspace-topbar .reference-search span {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
@@ -14701,24 +14717,28 @@ body.smc-shell .home-topbar .home-profile-trigger {
 }
 
 @media (min-width: 761px) {
-  body.smc-shell:not(.terminal-collapsed):has(.home-overview) {
+  html:has(body.smc-shell) {
+    scrollbar-gutter: stable;
+  }
+
+  body.smc-shell:not(.terminal-collapsed) {
     --sidebar-width: 208px;
   }
 
-  body.smc-shell:has(.home-overview) header {
+  body.smc-shell header {
     padding: 6px 6px 12px !important;
     background: radial-gradient(ellipse at 45% 90%, #053560 0%, transparent 26%),
       linear-gradient(142deg, #07101d, #02060d 74%) !important;
     border-color: #112236;
   }
 
-  body.smc-shell:has(.home-overview) header h1 {
+  body.smc-shell header h1 {
     height: 72px;
     margin-bottom: 10px !important;
     border-bottom: 1px solid #102338;
   }
 
-  body.smc-shell:has(.home-overview) header #nav .home-sidebar > button {
+  body.smc-shell header #nav .workspace-sidebar > button {
     min-height: 40px;
     padding: 6px 8px 6px 23px !important;
     border-radius: 9px;
@@ -14727,30 +14747,30 @@ body.smc-shell .home-topbar .home-profile-trigger {
     gap: 10px !important;
   }
 
-  body.smc-shell:has(.home-overview) header #nav .home-sidebar {
+  body.smc-shell header #nav .workspace-sidebar {
     gap: 0;
   }
 
-  body.smc-shell:has(.home-overview) header #nav .home-sidebar .elite-nav-label {
+  body.smc-shell header #nav .workspace-sidebar .elite-nav-label {
     font-size: 12px;
     white-space: nowrap;
   }
 
-  body.smc-shell:has(.home-overview) header #nav .home-sidebar button.on {
+  body.smc-shell header #nav .workspace-sidebar button.on {
     box-shadow: inset 3px 0 #20d9ff, inset 20px 0 20px -22px #26caff;
   }
 
-  body.smc-shell:not(.terminal-collapsed):has(.home-overview) header #nav .home-sidebar > button svg {
+  body.smc-shell:not(.terminal-collapsed) header #nav .workspace-sidebar > button svg {
     width: 20px;
     height: 20px;
   }
 
-  body.smc-shell:has(.home-overview) .home-sidebar .scene-more-nav,
-  body.smc-shell:has(.home-overview) header > .elite-profile {
+  body.smc-shell .workspace-sidebar .scene-more-nav,
+  body.smc-shell header > .elite-profile {
     display: none;
   }
 
-  body.smc-shell:has(.home-overview) header #nav .home-sidebar > .home-sidebar-pro {
+  body.smc-shell header #nav .workspace-sidebar > .workspace-sidebar-pro {
     width: min(166px, 100%);
     min-height: 58px;
     margin: clamp(34px, 14.45vh, 106px) auto 8px 17px;
@@ -14762,31 +14782,41 @@ body.smc-shell .home-topbar .home-profile-trigger {
     box-shadow: inset 0 0 9px #169af657, 0 0 13px #0c9cff71;
   }
 
-  body.smc-shell:has(.home-overview) header #nav .home-sidebar-pro svg {
+  body.smc-shell.terminal-collapsed header #nav .workspace-sidebar > button {
+    justify-content: center;
+    padding-inline: 0 !important;
+  }
+
+  body.smc-shell.terminal-collapsed header #nav .workspace-sidebar > .workspace-sidebar-pro {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  body.smc-shell header #nav .workspace-sidebar-pro svg {
     color: #ffcb67;
     width: 26px;
     height: 26px;
   }
 
-  .home-sidebar-pro small {
+  .workspace-sidebar-pro small {
     display: block;
     color: #d2e6ff;
     font-size: 10px;
   }
 
-  body.smc-shell #main:has(> .home-overview) > .home-topbar {
+  body.smc-shell #main > .workspace-topbar {
     height: 67px !important;
     padding: 0 24px 0 32px !important;
     gap: 22px !important;
     background: radial-gradient(ellipse at 15% 0%, #0a2037, transparent 68%), #020811 !important;
   }
 
-  body.smc-shell .home-topbar .reference-top-actions {
+  body.smc-shell .workspace-topbar .reference-top-actions {
     gap: 13px;
     flex: 0 0 auto;
   }
 
-  body.smc-shell .home-topbar .reference-search {
+  body.smc-shell .workspace-topbar .reference-search {
     flex: 0 1 234px;
     min-width: 125px;
     width: 234px;
@@ -14797,7 +14827,7 @@ body.smc-shell .home-topbar .home-profile-trigger {
     background: #05101d;
   }
 
-  body.smc-shell:not(.terminal-collapsed) .home-topbar > .terminal-icon-button {
+  body.smc-shell:not(.terminal-collapsed) .workspace-topbar > .terminal-icon-button {
     position: absolute;
     left: 0;
     width: 26px;
@@ -14805,24 +14835,24 @@ body.smc-shell .home-topbar .home-profile-trigger {
     opacity: 0;
   }
 
-  body.smc-shell:not(.terminal-collapsed) .home-topbar > .terminal-icon-button:is(:hover, :focus-visible) {
+  body.smc-shell:not(.terminal-collapsed) .workspace-topbar > .terminal-icon-button:is(:hover, :focus-visible) {
     opacity: 1;
   }
 
-  .home-greeting strong {
+  .workspace-greeting strong {
     font-size: 16px;
   }
 
-  .home-greeting > span {
+  .workspace-greeting > span {
     height: 40px;
     flex-basis: 40px;
   }
 
-  .home-greeting small {
+  .workspace-greeting small {
     font-size: 12px;
   }
 
-  .home-greeting small::first-letter {
+  .workspace-greeting small::first-letter {
     text-transform: uppercase;
   }
 
@@ -14834,7 +14864,7 @@ body.smc-shell .home-topbar .home-profile-trigger {
     padding-block-end: 0;
   }
 
-  body.smc-shell #main:has(> .home-overview) > .home-topbar {
+  body.smc-shell #main:has(> .home-overview) > .workspace-topbar {
     flex-shrink: 0;
   }
 
@@ -15060,35 +15090,34 @@ body.smc-shell .home-topbar .home-profile-trigger {
 }
 
 @media (max-width: 760px) {
-  body.smc-shell #main:has(> .home-overview) > .home-topbar {
+  body.smc-shell #main > .workspace-topbar {
     grid-template-columns: 32px minmax(0, 1fr) auto;
-    margin-block-end: 0 !important;
   }
 
   body.smc-shell #main .smc-home.reference-home.home-overview {
     padding-block-start: var(--home-section-gap) !important;
   }
 
-  body.smc-shell .home-topbar .reference-top-actions {
+  body.smc-shell .workspace-topbar .reference-top-actions {
     grid-column: 3;
     grid-row: 1;
     gap: 1px;
   }
 
-  body.smc-shell .home-topbar .reference-icon {
+  body.smc-shell .workspace-topbar .reference-icon {
     width: 26px;
   }
 
-  body.smc-shell .home-topbar .reference-icon svg {
+  body.smc-shell .workspace-topbar .reference-icon svg {
     width: 16px;
     height: 16px;
   }
 
-  .home-greeting {
+  .workspace-greeting {
     gap: 5px;
   }
 
-  .home-greeting > span {
+  .workspace-greeting > span {
     display: none;
   }
 }
@@ -16971,8 +17000,10 @@ function taPersist(patch) {
   }
 }
 function taGo(next) {
+  const changed = tab !== next;
   tab = next;
   R();
+  if (changed) window.scrollTo(0, 0);
 }
 async function taApi(path, options = {}) {
   if (location.protocol === "file:") {
@@ -17145,35 +17176,23 @@ function taConnectionHelp() {
 }
 let eliteMoreNavOpen = false;
 function taNav() {
-  const home = tab === "home";
-  const primary = home
-    ? ["home", "plan", "trades", "dash", "risk", "ana", "economic", "achievements"]
-    : [
-    "home",
-    "dash",
-    "trades",
-    "economic",
-    "plan",
-    "ana",
-    "risk",
-    "settings",
-  ];
+  const primary = ["home", "plan", "trades", "dash", "risk", "ana", "economic", "achievements"];
   if (typeof eliteCloud !== "undefined" && eliteCloud.user?.role === "admin")
     primary.push("admin");
   const extra = tabs.filter(([id]) => !primary.includes(id));
   const button = (id) => {
-    const homeLabels = { home: "Home", trades: "Diário de Trading", dash: "Dashboard",
+    const workspaceLabels = { home: "Home", trades: "Diário de Trading", dash: "Dashboard",
       risk: "Risco & Gestão", ana: "Análises", economic: "Calendário Econômico", achievements: "Certificações" };
-    const label = (home && homeLabels[id]) || tabs.find((t) => t[0] === id)?.[1] || id;
+    const label = workspaceLabels[id] || tabs.find((t) => t[0] === id)?.[1] || id;
     return `<button class="${id === tab ? "on" : ""}" ${id === tab ? 'aria-current="page"' : ""} aria-label="${esc(label)}" title="${esc(label)}" onclick="taGo('${id}')"><span aria-hidden="true">${terminalIcon(id)}</span><span class="elite-nav-label">${esc(label)}</span></button>`;
   };
   const primaryButtons = primary.map((id) =>
-    home && id === "achievements"
-      ? `<button class="home-sidebar-tools" onclick="eliteOpenTools()"><span aria-hidden="true">${terminalIcon("tools")}</span><span class="elite-nav-label">Ferramentas</span></button>${button(id)}
+    id === "achievements"
+      ? `<button class="workspace-sidebar-tools" onclick="eliteOpenTools()"><span aria-hidden="true">${terminalIcon("tools")}</span><span class="elite-nav-label">Ferramentas</span></button>${button(id)}
       <button onclick="smcPreviewArea('community')"><span aria-hidden="true">${terminalIcon("people")}</span><span class="elite-nav-label">Comunidade</span></button>`
       : button(id),
   ).join("");
-  return `<div class="ta-nav-group${home ? " home-sidebar" : ""}">${primaryButtons}<details class="scene-more-nav" ${eliteMoreNavOpen || extra.some(([id]) => id === tab) ? "open" : ""} ontoggle="eliteMoreNavOpen=this.open"><summary>Mais ferramentas</summary><div class="elite-nav-extra">${extra.map(([id]) => button(id)).join("")}</div></details>${home ? `<button class="home-sidebar-pro" onclick="smcPreviewArea('pro')"><span aria-hidden="true">${terminalIcon("crown")}</span><span class="elite-nav-label"><strong>SMC ELITE</strong><small>PRO</small></span></button>` : ""}</div>`;
+  return `<div class="ta-nav-group workspace-sidebar">${primaryButtons}<details class="scene-more-nav" ${eliteMoreNavOpen ? "open" : ""} ontoggle="eliteMoreNavOpen=this.open"><summary>Mais ferramentas</summary><div class="elite-nav-extra">${extra.map(([id]) => button(id)).join("")}</div></details><button class="workspace-sidebar-pro" onclick="smcPreviewArea('pro')"><span aria-hidden="true">${terminalIcon("crown")}</span><span class="elite-nav-label"><strong>SMC ELITE</strong><small>PRO</small></span></button></div>`;
 }
 function taInput(label, id, value = "", type = "text", extra = "") {
   return `<label>${esc(label)}<input ${id ? `id="${id}"` : ""} type="${type}" value="${esc(value ?? "")}" ${extra}></label>`;
@@ -21466,34 +21485,15 @@ function terminalTopbar() {
       ? document.body.classList.contains("elite-mobile-nav-open")
       : !terminalCollapsed;
   const unread = eliteAttentionModel().filter((a) => a.unread).length;
-  const date = new Intl.DateTimeFormat("pt-PT", {
-    timeZone: taProfile().timezone,
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date());
   const menu = `<button class="terminal-icon-button" onclick="terminalToggleNav()" aria-label="${navExpanded ? "Recolher" : "Expandir"} navegação" aria-expanded="${navExpanded}">${terminalIcon("menu")}</button>`;
   const alerts = `<button class="reference-icon reference-alert ${unread ? "has-alerts" : ""}" onclick="eliteOpenAlerts()" aria-label="Ver pontos de atenção" title="${unread ? unread + " novo(s) alerta(s)" : "Nenhum novo alerta"}">${terminalIcon("alert")}${unread ? `<span class="elite-alert-count" aria-hidden="true">${unread}</span><span class="sr-only" role="status">${unread} novos pontos de atenção nos registros.</span>` : ""}</button>`;
-  if (tab === "home") return smcHomeTopbar(menu, alerts);
-  return `<div class="terminal-topbar reference-topbar">${menu}<button class="reference-search" onclick="eliteOpenTradeSearch()" aria-label="Buscar trades realizados">${terminalIcon("search")}<span>Busque trades por data ou ativo…</span><kbd>Ctrl + K</kbd></button><div class="reference-top-actions">${alerts}<div class="reference-clock"><span id="elite-live-date">${esc(date)}</span><b id="elite-live-clock" title="${esc(taProfile().timezone)}">${eliteClockText()}</b></div>${accountCurrencyControl()}<button class="reference-icon" onclick="eliteToggleContrast()" aria-label="Alternar contraste" aria-pressed="${eliteContrast}">${terminalIcon(eliteContrast ? "sun" : "moon")}</button><button class="reference-connection" onclick="taGo('settings')" aria-label="Ver conexão"><i class="${taConnection.authenticated ? "connected" : ""}"></i><span class="terminal-connection-label">${esc(eliteConnectionLabel())}</span></button></div></div>`;
+  return smcWorkspaceTopbar(menu, alerts);
 }
 setInterval(() => {
   const node = document.getElementById("elite-live-clock");
   if (node && document.visibilityState !== "hidden") {
     const text = eliteClockText();
     if (node.textContent !== text) node.textContent = text;
-    const date = document.getElementById("elite-live-date");
-    if (date) {
-      const text = new Intl.DateTimeFormat("pt-PT", {
-        timeZone: taProfile().timezone,
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }).format(new Date());
-      if (date.textContent !== text) date.textContent = text;
-    }
   }
 }, 1000);
 function eliteToolRows(query = "") {
@@ -23122,37 +23122,37 @@ function smcAssetStrip() {
     '<button class="b s" onclick="taAssetOpen()">Escolher ativos</button>'
   }</div>${p.instruments.length>3?`<button class="scene-link home-more-assets" onclick="taAssetOpen()">Ver e organizar os ${p.instruments.length} ativos selecionados</button>`:""}<small class="muted-note">Variação: último fechamento horário versus fechamento anterior ao dia UTC. Volatilidade: amplitude relativa medida pelo ATR de 14 velas horárias; não indica direção. ${instruments.length ? "Confira a data e o horário da consulta." : "Conecte os dados de mercado nas Configurações."}</small></section>`;
 }
-function smcHomeGreeting() {
+function smcWorkspaceGreeting() {
   const hour = Number(taDailyParts().hour);
   const name = String(taProfile().name || "trader").trim().split(/\s+/)[0] || "trader";
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
   const date = SessionEngine.formatInZone(new Date(), taProfile().timezone, { dateStyle: "full" });
-  return `<div class="home-greeting"><span aria-hidden="true">${terminalIcon("user")}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}</small></div></div>`;
+  return `<div class="workspace-greeting"><span aria-hidden="true">${terminalIcon("user")}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}</small></div></div>`;
 }
 
-function smcHomeTopbar(menu, alerts) {
+function smcWorkspaceTopbar(menu, alerts) {
   const name = taProfile().name.trim() || "Trader";
-  return `<div class="terminal-topbar reference-topbar home-topbar">${menu}${smcHomeGreeting()}
+  return `<div class="terminal-topbar reference-topbar workspace-topbar">${menu}${smcWorkspaceGreeting()}
     <button class="reference-search" onclick="eliteOpenTradeSearch()" aria-label="Buscar trades realizados">${terminalIcon("search")}<span>Buscar no SMC Elite...</span></button>
     <div class="reference-top-actions">${alerts}
-      <button class="reference-icon" onclick="smcHomeHelp()" aria-label="Ajuda">${terminalIcon("help")}</button>
-      <button class="reference-icon" onclick="taGo('settings')" aria-label="Configurações">${terminalIcon("settings")}</button>
-      <button class="reference-icon home-profile-trigger" onclick="smcHomeProfile()" aria-label="Perfil e preferências">${esc(name[0].toUpperCase())}</button>
+      <button class="reference-icon" onclick="smcWorkspaceHelp()" aria-label="Ajuda">${terminalIcon("help")}</button>
+      <button class="reference-icon" onclick="taGo('settings')" aria-label="Configurações" ${tab === "settings" ? 'aria-current="page"' : ""}>${terminalIcon("settings")}</button>
+      <button class="reference-icon workspace-profile-trigger" onclick="smcWorkspaceProfile()" aria-label="Perfil e preferências">${esc(name[0].toUpperCase())}<span class="sr-only terminal-connection-label">${esc(eliteConnectionLabel())}</span></button>
     </div>
   </div>`;
 }
 
-function smcHomeProfile() {
+function smcWorkspaceProfile() {
   growthDialog("Perfil e preferências", `
     <p>${esc(taProfile().name || "Trader")} · ${esc(eliteConnectionLabel())}</p>
     <p><time id="elite-live-clock">${eliteClockText()}</time> · ${esc(taProfile().timezone)}</p>
     <div class="row">${accountCurrencyControl()}
-      <button class="b s" type="button" aria-pressed="${eliteContrast}" onclick="eliteToggleContrast();smcHomeProfile()">Alternar contraste</button>
+      <button class="b s" type="button" aria-pressed="${eliteContrast}" onclick="eliteToggleContrast();smcWorkspaceProfile()">Alternar contraste</button>
       <button class="b s" onclick="this.closest('dialog').close();taGo('settings')">Configurações</button>
     </div>`);
 }
 
-function smcHomeHelp() {
+function smcWorkspaceHelp() {
   growthDialog("Ajuda · SMC Elite", `
     <p>Prepare a sessão no Trading Plan, registre as operações no Diário e consulte os resultados no Dashboard.</p>
     <div class="row"><button class="b s" onclick="smcOpenMetricsCoverage()">Como ler as métricas</button>

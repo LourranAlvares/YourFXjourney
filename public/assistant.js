@@ -90,8 +90,10 @@ function taPersist(patch) {
   }
 }
 function taGo(next) {
+  const changed = tab !== next;
   tab = next;
   R();
+  if (changed) window.scrollTo(0, 0);
 }
 async function taApi(path, options = {}) {
   if (location.protocol === "file:") {
@@ -264,35 +266,23 @@ function taConnectionHelp() {
 }
 let eliteMoreNavOpen = false;
 function taNav() {
-  const home = tab === "home";
-  const primary = home
-    ? ["home", "plan", "trades", "dash", "risk", "ana", "economic", "achievements"]
-    : [
-    "home",
-    "dash",
-    "trades",
-    "economic",
-    "plan",
-    "ana",
-    "risk",
-    "settings",
-  ];
+  const primary = ["home", "plan", "trades", "dash", "risk", "ana", "economic", "achievements"];
   if (typeof eliteCloud !== "undefined" && eliteCloud.user?.role === "admin")
     primary.push("admin");
   const extra = tabs.filter(([id]) => !primary.includes(id));
   const button = (id) => {
-    const homeLabels = { home: "Home", trades: "Diário de Trading", dash: "Dashboard",
+    const workspaceLabels = { home: "Home", trades: "Diário de Trading", dash: "Dashboard",
       risk: "Risco & Gestão", ana: "Análises", economic: "Calendário Econômico", achievements: "Certificações" };
-    const label = (home && homeLabels[id]) || tabs.find((t) => t[0] === id)?.[1] || id;
+    const label = workspaceLabels[id] || tabs.find((t) => t[0] === id)?.[1] || id;
     return `<button class="${id === tab ? "on" : ""}" ${id === tab ? 'aria-current="page"' : ""} aria-label="${esc(label)}" title="${esc(label)}" onclick="taGo('${id}')"><span aria-hidden="true">${terminalIcon(id)}</span><span class="elite-nav-label">${esc(label)}</span></button>`;
   };
   const primaryButtons = primary.map((id) =>
-    home && id === "achievements"
-      ? `<button class="home-sidebar-tools" onclick="eliteOpenTools()"><span aria-hidden="true">${terminalIcon("tools")}</span><span class="elite-nav-label">Ferramentas</span></button>${button(id)}
+    id === "achievements"
+      ? `<button class="workspace-sidebar-tools" onclick="eliteOpenTools()"><span aria-hidden="true">${terminalIcon("tools")}</span><span class="elite-nav-label">Ferramentas</span></button>${button(id)}
       <button onclick="smcPreviewArea('community')"><span aria-hidden="true">${terminalIcon("people")}</span><span class="elite-nav-label">Comunidade</span></button>`
       : button(id),
   ).join("");
-  return `<div class="ta-nav-group${home ? " home-sidebar" : ""}">${primaryButtons}<details class="scene-more-nav" ${eliteMoreNavOpen || extra.some(([id]) => id === tab) ? "open" : ""} ontoggle="eliteMoreNavOpen=this.open"><summary>Mais ferramentas</summary><div class="elite-nav-extra">${extra.map(([id]) => button(id)).join("")}</div></details>${home ? `<button class="home-sidebar-pro" onclick="smcPreviewArea('pro')"><span aria-hidden="true">${terminalIcon("crown")}</span><span class="elite-nav-label"><strong>SMC ELITE</strong><small>PRO</small></span></button>` : ""}</div>`;
+  return `<div class="ta-nav-group workspace-sidebar">${primaryButtons}<details class="scene-more-nav" ${eliteMoreNavOpen ? "open" : ""} ontoggle="eliteMoreNavOpen=this.open"><summary>Mais ferramentas</summary><div class="elite-nav-extra">${extra.map(([id]) => button(id)).join("")}</div></details><button class="workspace-sidebar-pro" onclick="smcPreviewArea('pro')"><span aria-hidden="true">${terminalIcon("crown")}</span><span class="elite-nav-label"><strong>SMC ELITE</strong><small>PRO</small></span></button></div>`;
 }
 function taInput(label, id, value = "", type = "text", extra = "") {
   return `<label>${esc(label)}<input ${id ? `id="${id}"` : ""} type="${type}" value="${esc(value ?? "")}" ${extra}></label>`;

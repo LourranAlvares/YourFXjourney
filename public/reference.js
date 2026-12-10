@@ -121,34 +121,15 @@ function terminalTopbar() {
       ? document.body.classList.contains("elite-mobile-nav-open")
       : !terminalCollapsed;
   const unread = eliteAttentionModel().filter((a) => a.unread).length;
-  const date = new Intl.DateTimeFormat("pt-PT", {
-    timeZone: taProfile().timezone,
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date());
   const menu = `<button class="terminal-icon-button" onclick="terminalToggleNav()" aria-label="${navExpanded ? "Recolher" : "Expandir"} navegação" aria-expanded="${navExpanded}">${terminalIcon("menu")}</button>`;
   const alerts = `<button class="reference-icon reference-alert ${unread ? "has-alerts" : ""}" onclick="eliteOpenAlerts()" aria-label="Ver pontos de atenção" title="${unread ? unread + " novo(s) alerta(s)" : "Nenhum novo alerta"}">${terminalIcon("alert")}${unread ? `<span class="elite-alert-count" aria-hidden="true">${unread}</span><span class="sr-only" role="status">${unread} novos pontos de atenção nos registros.</span>` : ""}</button>`;
-  if (tab === "home") return smcHomeTopbar(menu, alerts);
-  return `<div class="terminal-topbar reference-topbar">${menu}<button class="reference-search" onclick="eliteOpenTradeSearch()" aria-label="Buscar trades realizados">${terminalIcon("search")}<span>Busque trades por data ou ativo…</span><kbd>Ctrl + K</kbd></button><div class="reference-top-actions">${alerts}<div class="reference-clock"><span id="elite-live-date">${esc(date)}</span><b id="elite-live-clock" title="${esc(taProfile().timezone)}">${eliteClockText()}</b></div>${accountCurrencyControl()}<button class="reference-icon" onclick="eliteToggleContrast()" aria-label="Alternar contraste" aria-pressed="${eliteContrast}">${terminalIcon(eliteContrast ? "sun" : "moon")}</button><button class="reference-connection" onclick="taGo('settings')" aria-label="Ver conexão"><i class="${taConnection.authenticated ? "connected" : ""}"></i><span class="terminal-connection-label">${esc(eliteConnectionLabel())}</span></button></div></div>`;
+  return smcWorkspaceTopbar(menu, alerts);
 }
 setInterval(() => {
   const node = document.getElementById("elite-live-clock");
   if (node && document.visibilityState !== "hidden") {
     const text = eliteClockText();
     if (node.textContent !== text) node.textContent = text;
-    const date = document.getElementById("elite-live-date");
-    if (date) {
-      const text = new Intl.DateTimeFormat("pt-PT", {
-        timeZone: taProfile().timezone,
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }).format(new Date());
-      if (date.textContent !== text) date.textContent = text;
-    }
   }
 }, 1000);
 function eliteToolRows(query = "") {

@@ -104,7 +104,7 @@ const { chromium } = require("playwright"),
     await p.waitForSelector(".reference-event");
     await p.evaluate(() => document.fonts.ready);
     const snapshot = await p.evaluate(() => JSON.stringify(S));
-    assert.match(await p.locator(".home-greeting strong").innerText(), /Lourran!/);
+    assert.match(await p.locator(".workspace-greeting strong").innerText(), /Lourran!/);
     assert.equal(await p.locator(".home-overview-card").count(), 6);
     assert.equal(await p.locator(".home-action-grid button").count(), 4);
     assert.match(await p.locator(".home-week-result").innerText(), /6[.,]00R/);
@@ -113,7 +113,7 @@ const { chromium } = require("playwright"),
     await p.setViewportSize({ width: 1280, height: 720 });
     await p.screenshot({ path: "/tmp/smc-home-1280x720.png" });
     await p.getByRole("button", { name: "Perfil e preferências", exact: true }).click();
-    assert(await p.getByLabel("Moeda da conta").isVisible());
+    assert(await p.getByLabel("Moeda da conta", { exact: true }).isVisible());
     await p.keyboard.press("Escape");
     await p.getByRole("button", { name: "Ferramentas", exact: true }).click();
     assert(await p.getByLabel("Buscar ferramentas").isVisible());
@@ -142,8 +142,29 @@ const { chromium } = require("playwright"),
       path: "/tmp/smc-dashboard-desktop.png",
       fullPage: true,
     });
+    const workspaceFrame = () => p.evaluate(() => {
+      const bounds = (element) => {
+        const rect = element.getBoundingClientRect();
+        return [rect.x, rect.y, rect.width, rect.height].map((n) => Math.round(n));
+      };
+      return {
+        geometry: ["header", ".smc-logo", ".workspace-topbar", ".workspace-greeting",
+          ".reference-search", ".workspace-profile-trigger"].map((selector) =>
+          bounds(document.querySelector(selector))),
+        navigation: Array.from(document.querySelectorAll(".workspace-sidebar > button"), (button) => {
+          const label = button.querySelector(".elite-nav-label");
+          return [label.textContent.trim(), getComputedStyle(label).fontSize, ...bounds(button)];
+        }),
+      };
+    });
+    await p.getByRole("button", { name: "Perfil e preferências", exact: true }).click();
+    assert(await p.getByLabel("Moeda da conta", { exact: true }).isVisible());
+    assert(await p.getByRole("button", { name: "Alternar contraste" }).isVisible());
+    await p.keyboard.press("Escape");
     for (const width of [1024, 1280, 1536, 1920, 2560, 3840]) {
       await p.setViewportSize({ width, height: 1100 });
+      await p.evaluate(() => taGo("home"));
+      const chrome = await workspaceFrame();
       for (const route of [
         "home",
         "dash",
@@ -156,6 +177,7 @@ const { chromium } = require("playwright"),
         "economic",
       ]) {
         await p.evaluate((route) => taGo(route), route);
+        assert.deepEqual(await workspaceFrame(), chrome, `workspace shell shifted on ${route} at ${width}px`);
         assert(
           await p.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -172,6 +194,16 @@ const { chromium } = require("playwright"),
       }
     }
     await p.setViewportSize({ width: 1280, height: 1000 });
+    await p.evaluate(() => {
+      taGo("home");
+      terminalToggleNav();
+    });
+    const collapsedChrome = await workspaceFrame();
+    assert(await p.locator("body").evaluate((node) => node.classList.contains("terminal-collapsed")));
+    await p.locator("#nav").getByRole("button", { name: "Trading Plan", exact: true }).click();
+    assert.deepEqual(await workspaceFrame(), collapsedChrome);
+    assert.equal(await p.locator('#nav [aria-current="page"]').getAttribute("aria-label"), "Trading Plan");
+    await p.evaluate(() => terminalToggleNav());
     await p.evaluate(() => {
       S.trades[0].pnl = 123456789.12;
       taGo("dash");
@@ -201,6 +233,8 @@ const { chromium } = require("playwright"),
     }, snapshot);
     for (const width of [320, 360, 390, 430, 600, 760]) {
       await p.setViewportSize({ width, height: 844 });
+      await p.evaluate(() => taGo("home"));
+      const chrome = await workspaceFrame();
       for (const route of [
         "home",
         "dash",
@@ -219,6 +253,7 @@ const { chromium } = require("playwright"),
         "share",
       ]) {
         await p.evaluate((route) => taGo(route), route);
+        assert.deepEqual(await workspaceFrame(), chrome, `workspace shell shifted on ${route} at ${width}px`);
         assert(
           await p.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -351,7 +386,7 @@ const { chromium } = require("playwright"),
       await p.setViewportSize({ width, height });
       const layout = await p.evaluate(() => {
         const blocks = Array.from(document.querySelectorAll(
-          ".home-topbar, .home-brand-hero, .home-action-grid, .home-overview-grid, .home-coverage, .home-more, .growth-monitor-status",
+          ".workspace-topbar, .home-brand-hero, .home-action-grid, .home-overview-grid, .home-coverage, .home-more, .growth-monitor-status",
         ), (e) => e.getBoundingClientRect());
         return {
           gaps: blocks.slice(1).map((rect, i) => rect.top - blocks[i].bottom),

@@ -29,37 +29,37 @@ function smcAssetStrip() {
     '<button class="b s" onclick="taAssetOpen()">Escolher ativos</button>'
   }</div>${p.instruments.length>3?`<button class="scene-link home-more-assets" onclick="taAssetOpen()">Ver e organizar os ${p.instruments.length} ativos selecionados</button>`:""}<small class="muted-note">Variação: último fechamento horário versus fechamento anterior ao dia UTC. Volatilidade: amplitude relativa medida pelo ATR de 14 velas horárias; não indica direção. ${instruments.length ? "Confira a data e o horário da consulta." : "Conecte os dados de mercado nas Configurações."}</small></section>`;
 }
-function smcHomeGreeting() {
+function smcWorkspaceGreeting() {
   const hour = Number(taDailyParts().hour);
   const name = String(taProfile().name || "trader").trim().split(/\s+/)[0] || "trader";
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
   const date = SessionEngine.formatInZone(new Date(), taProfile().timezone, { dateStyle: "full" });
-  return `<div class="home-greeting"><span aria-hidden="true">${terminalIcon("user")}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}</small></div></div>`;
+  return `<div class="workspace-greeting"><span aria-hidden="true">${terminalIcon("user")}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}</small></div></div>`;
 }
 
-function smcHomeTopbar(menu, alerts) {
+function smcWorkspaceTopbar(menu, alerts) {
   const name = taProfile().name.trim() || "Trader";
-  return `<div class="terminal-topbar reference-topbar home-topbar">${menu}${smcHomeGreeting()}
+  return `<div class="terminal-topbar reference-topbar workspace-topbar">${menu}${smcWorkspaceGreeting()}
     <button class="reference-search" onclick="eliteOpenTradeSearch()" aria-label="Buscar trades realizados">${terminalIcon("search")}<span>Buscar no SMC Elite...</span></button>
     <div class="reference-top-actions">${alerts}
-      <button class="reference-icon" onclick="smcHomeHelp()" aria-label="Ajuda">${terminalIcon("help")}</button>
-      <button class="reference-icon" onclick="taGo('settings')" aria-label="Configurações">${terminalIcon("settings")}</button>
-      <button class="reference-icon home-profile-trigger" onclick="smcHomeProfile()" aria-label="Perfil e preferências">${esc(name[0].toUpperCase())}</button>
+      <button class="reference-icon" onclick="smcWorkspaceHelp()" aria-label="Ajuda">${terminalIcon("help")}</button>
+      <button class="reference-icon" onclick="taGo('settings')" aria-label="Configurações" ${tab === "settings" ? 'aria-current="page"' : ""}>${terminalIcon("settings")}</button>
+      <button class="reference-icon workspace-profile-trigger" onclick="smcWorkspaceProfile()" aria-label="Perfil e preferências">${esc(name[0].toUpperCase())}<span class="sr-only terminal-connection-label">${esc(eliteConnectionLabel())}</span></button>
     </div>
   </div>`;
 }
 
-function smcHomeProfile() {
+function smcWorkspaceProfile() {
   growthDialog("Perfil e preferências", `
     <p>${esc(taProfile().name || "Trader")} · ${esc(eliteConnectionLabel())}</p>
     <p><time id="elite-live-clock">${eliteClockText()}</time> · ${esc(taProfile().timezone)}</p>
     <div class="row">${accountCurrencyControl()}
-      <button class="b s" type="button" aria-pressed="${eliteContrast}" onclick="eliteToggleContrast();smcHomeProfile()">Alternar contraste</button>
+      <button class="b s" type="button" aria-pressed="${eliteContrast}" onclick="eliteToggleContrast();smcWorkspaceProfile()">Alternar contraste</button>
       <button class="b s" onclick="this.closest('dialog').close();taGo('settings')">Configurações</button>
     </div>`);
 }
 
-function smcHomeHelp() {
+function smcWorkspaceHelp() {
   growthDialog("Ajuda · SMC Elite", `
     <p>Prepare a sessão no Trading Plan, registre as operações no Diário e consulte os resultados no Dashboard.</p>
     <div class="row"><button class="b s" onclick="smcOpenMetricsCoverage()">Como ler as métricas</button>
