@@ -244,6 +244,51 @@ const { chromium } = require("playwright"),
       snapshot,
       "navigation changes stored records",
     );
+    await p.evaluate(() => taGo("home"));
+    const beforeTrade = await p.evaluate(() => ({ net: panelModel().s.net, n: panelModel().s.n }));
+    await p.getByRole("button", { name: "Registrar Trade" }).click();
+    await p.locator("#f_symbol").fill("USDJPY");
+    await p.locator("#f_close").fill("2026-10-30T08:00");
+    await p.locator("#f_pnl").fill("125,00");
+    await p.locator('.journal-plan-check input[value="yes"]').check();
+    await p.locator("#journal-prices summary").click();
+    await p.locator("#f_risk").fill("50");
+    await p.locator("#f_strategy").fill("Rompimento");
+    await p.locator("#f_setup").fill("Pullback");
+    await p.locator("#dlg").getByRole("button", { name: "Salvar", exact: true }).click();
+    await p.reload();
+    await p.waitForSelector(".home-overview");
+    await p.evaluate(() => taGo("home"));
+    assert.match(await p.locator(".home-week-result").innerText(), /8\.50R/);
+    assert.match(await p.locator(".home-coverage").innerText(), /4\/4 com R líquido · 1\/4/);
+    assert.match(await p.locator('[data-home-card="risk"]').innerText(), /1 de 12/);
+    await p.getByRole("button", { name: "Completar registros" }).click();
+    assert(await p.getByRole("dialog", { name: "Dados das métricas" }).isVisible());
+    await p.keyboard.press("Escape");
+    await p.getByRole("button", { name: "Estado Emocional" }).click();
+    await p.locator('#growth-dialog button[data-emotion="calm"]').click();
+    await p.keyboard.press("Escape");
+    assert.match(await p.locator(".home-decision-state").innerText(), /Calm/);
+    await p.setViewportSize({ width: 1280, height: 800 });
+    const desktopGeometry = await p.locator(".home-overview-grid").evaluate((grid) => {
+      const cards = Array.from(grid.children).map((card) => card.getBoundingClientRect());
+      const spark = grid.querySelector(".elite-dash-spark").getBoundingClientRect();
+      return cards.every((card, i) => cards.slice(i + 1).every((other) =>
+        card.right <= other.left || other.right <= card.left ||
+        card.bottom <= other.top || other.bottom <= card.top
+      )) && spark.left >= cards[1].left && spark.right <= cards[1].right &&
+        spark.top >= cards[1].top && spark.bottom <= cards[1].bottom;
+    });
+    assert(desktopGeometry, "overview cards or chart overlap");
+    await p.getByRole("button", { name: "Ver Dashboard" }).click();
+    const afterTrade = await p.evaluate(() => {
+      const model = panelModel();
+      const saved = model.rows.find((trade) => trade.symbol === "USDJPY");
+      return { n: model.s.n, net: model.s.net, strategy: saved.strategy, setup: saved.setup };
+    });
+    assert.deepEqual(afterTrade, {
+      n: beforeTrade.n + 1, net: beforeTrade.net + 125, strategy: "Rompimento", setup: "Pullback",
+    });
     await p.goto(base + "/account");
     await p.getByRole("button", { name: "Criar conta", exact: true }).click();
     await p.evaluate(() => document.fonts.ready);
@@ -269,7 +314,7 @@ const { chromium } = require("playwright"),
     );
     assert.deepEqual(errors, []);
     console.log(
-      "PASS SMC brand, preparation-only home, upcoming news/flags, local typography, desktop 1024–3840, all key views, long-number chart separation and registration identity",
+      "PASS Home and Dashboard metrics from saved trades, immediate check-in refresh, responsive layout, registration and standalone build",
     );
   } finally {
     await b.close();

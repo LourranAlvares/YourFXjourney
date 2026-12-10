@@ -49,25 +49,10 @@ const assert = require("node:assert/strict"),
       persistState(S);
       R();
     });
-    assert.equal(
-      await p.locator(".reference-left .reference-assets").count(),
-      0,
-    );
-    assert.equal(
-      await p
-        .locator(".reference-right>.scene-card")
-        .evaluateAll((ns) =>
-          ns.map((n) =>
-            n.classList.contains("reference-briefing")
-              ? "briefing"
-              : n.classList.contains("reference-assets")
-                ? "assets"
-                : "events",
-          ),
-        )
-        .then(JSON.stringify),
-      JSON.stringify(["briefing", "assets", "events"]),
-    );
+    assert.equal(await p.locator(".home-overview-card").count(), 6);
+    assert.equal(await p.locator(".home-action-grid button").count(), 4);
+    assert.equal(await p.locator(".home-overview-grid .reference-assets").count(), 0);
+    await p.locator(".home-more summary").click();
     assert.match(
       await p.locator(".smc-assets-card").innerText(),
       /Indisponível/,
@@ -76,13 +61,9 @@ const assert = require("node:assert/strict"),
     assert.equal(await p.locator('.smc-assets-card article').count(),3);
     assert.equal(await p.evaluate(()=>taProfile().instruments.length),4);
     await p.evaluate(()=>{taDailyState.requests.set(taDailyKey('events',taDailyDate()),{data:{events:[{id:'outside',name:'JPY fixture',currency:'JPY',time:'2026-10-31T12:30Z',impact:'high'},...['13','14','15'].map(h=>({id:h,name:'USD fixture '+h,currency:'USD',time:'2026-10-31T'+h+':00Z',impact:'high'}))]}});R()});
-    assert.equal(await p.locator('.reference-events .reference-event').count(),3);
-    assert(!((await p.locator('.reference-events').innerText()).includes('JPY fixture')));
-
-    assert.equal(await p.locator(".home-summary-grid button").count(), 3);
-    assert.equal(await p.locator(".home-tool-grid button").count(), 0);
-    assert.equal(await p.locator(".smc-home .reference-command").count(),0);
-    for(const route of ["analyst","plan","trades","risk","ins","economic"]) assert.equal(await p.locator(`.smc-home button[onclick="taGo('${route}')"]`).count(),1,"one Home shortcut for "+route);
+    assert.equal(await p.locator(".home-economic-event").count(), 3);
+    assert(!(await p.locator('[data-home-card="cal"]').innerText()).includes("JPY fixture"));
+    await p.locator(".home-more summary").click();
     assert.deepEqual(await p.locator(".home-asset-columns>span").allTextContents(),["Ativo","Variação do dia (%)","Volatilidade"]);
     assert.match(await p.locator(".smc-assets-card>.muted-note").innerText(),/não indica direção/);
     await p.evaluate(() => {
@@ -102,6 +83,7 @@ const assert = require("node:assert/strict"),
       taDailyState.requests.set(taDailyKey("market", taDailyDate()), request);
       R();
     });
+    await p.locator(".home-more summary").click();
     assert.match(await p.locator(".smc-assets-card").innerText(), /\+1,25%/);
     assert.match(
       await p.locator(".smc-assets-card").innerText(),
@@ -111,9 +93,12 @@ const assert = require("node:assert/strict"),
 
     const aligned=await p.locator('.smc-assets-card article').evaluateAll(ns=>ns.map(n=>({symbol:n.querySelector('.smc-asset-symbol').getBoundingClientRect().left,quote:n.querySelector('.smc-asset-daily').getBoundingClientRect().right,badge:n.lastElementChild.getBoundingClientRect().left})));
     for(const key of ['symbol','quote','badge'])assert(Math.max(...aligned.map(r=>r[key]))-Math.min(...aligned.map(r=>r[key]))<1,'asset column '+key);
-    const columns=await p.evaluate(()=>{const a=document.querySelector('.smc-home-left').getBoundingClientRect(),b=document.querySelector('.smc-home .reference-right').getBoundingClientRect();return {a:a.bottom,b:b.bottom,height:innerHeight}});
-    assert(Math.abs(columns.a-columns.b)<2,'equal home column bottoms');
-    assert(columns.a>=columns.height-40,'use desktop viewport height');
+    await p.locator(".home-more summary").click();
+    const rows = await p.locator(".home-overview-card").evaluateAll((cards) =>
+      cards.map((card) => card.getBoundingClientRect().bottom));
+    assert(Math.max(...rows.slice(0, 3)) - Math.min(...rows.slice(0, 3)) < 2);
+    assert(Math.max(...rows.slice(3)) - Math.min(...rows.slice(3)) < 2);
+    assert((await p.locator(".home-coverage").boundingBox()).y > rows[5]);
     await p.screenshot({ path: "/tmp/smc-new-home.png", fullPage: true });
     const before = await p.evaluate(() => JSON.stringify(S));
     await p.evaluate(() => taGo("dash"));
@@ -238,7 +223,8 @@ const assert = require("node:assert/strict"),
         return (
           n &&
           n.matches(":hover") &&
-          getComputedStyle(n).borderColor.includes("210") && getComputedStyle(n).borderColor
+          getComputedStyle(n).borderColor === getComputedStyle(n).getPropertyValue("--surface-hover-edge").trim() &&
+          getComputedStyle(n).borderColor
         );
       }, selector);
       borders.push(await border.jsonValue());
@@ -249,6 +235,7 @@ const assert = require("node:assert/strict"),
       "consistent hover: " + borders.join(","),
     );
     await p.evaluate(() => taGo("home"));
+    await p.locator(".home-more summary").click();
     await p.getByRole("button", { name: /Origem da observação/ }).click();
     assert.match(
       await p.locator("#growth-dialog").innerText(),
@@ -273,7 +260,7 @@ const assert = require("node:assert/strict"),
     await p.goto(base + "/account");
     assert.match(
       await p.locator("h1").innerText(),
-      /O mercado revela oportunidades/,
+      /Disciplina\. Execução\. Evolução\./,
     );
     assert(await p.locator("#account-form").isVisible());
     assert.deepEqual(errors, []);

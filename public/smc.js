@@ -68,6 +68,7 @@ function smcHomeView() {
       ${smcFocusCard()}
       ${smcDecisionCard()}
     </div>
+    ${smcMetricsCoverage(week)}
     <details class="home-more scene-card"><summary>Mercado e ferramentas adicionais</summary>
       ${smcAssetStrip()}
       <div class="home-hero-actions">
@@ -80,7 +81,7 @@ function smcHomeView() {
 }
 
 function smcHomeCard(icon, title, content, action = "") {
-  return `<section class="scene-card home-overview-card"><div class="home-card-heading">${terminalIcon(icon)}<h2>${title}</h2>${action}</div>${content}</section>`;
+  return `<section class="scene-card home-overview-card" data-home-card="${icon}"><div class="home-card-heading">${terminalIcon(icon)}<h2>${title}</h2>${action}</div>${content}</section>`;
 }
 
 function smcPrepareSession() {
@@ -132,7 +133,7 @@ function smcWeekCard(week) {
 function smcAdherenceCard() {
   const rows = insUniverse().filter((t) => day(t) <= taDailyDate())
     .sort((a, b) => b.close.localeCompare(a.close)).slice(0, 12);
-  const process = insProcess(rows);
+  const process = panelProcess(rows);
   const followed = process.checked.filter(({ c }) => c.plan === true).length;
   const missed = process.plan.n - followed;
   const parts = [
@@ -179,10 +180,46 @@ function smcDecisionCard() {
   ).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   const emotion = log && GrowthEngine.emotions[log.emotion];
   return smcHomeCard("ins", "Estado de Decisão",
-    emotion ? `<strong class="home-decision-state">${esc(emotion[0])}</strong><p>${esc(emotion[1])}</p>` :
+    emotion ? `<strong class="home-decision-state ${["calm", "confident"].includes(log.emotion) ? "home-decision-ready" : ""}">${esc(emotion[0])}</strong><p>${esc(emotion[1])}</p>` :
       '<p>Registre como você está se sentindo antes de operar.</p>',
     '<button onclick="growthCheckin()">Check-in</button>');
 }
+function smcMetricsCoverage(week) {
+  const count = week.stats.n;
+  const complete = count > 0 && week.r.n === count && week.process.plan.n === count;
+  const message = count === 0
+    ? "Registre ativo, fechamento e resultado líquido para começar."
+    : complete
+      ? "Todas as operações fechadas da semana têm R líquido e avaliação do plano."
+      : `${week.r.n}/${count} com R líquido · ${week.process.plan.n}/${count} com avaliação do plano`;
+  return `<section class="scene-card home-coverage">
+    <div><h2>Dados da sua semana</h2><p>${esc(message)}</p></div>
+    <button class="b s" onclick="smcOpenMetricsCoverage()">${count && !complete ? "Completar registros" : "Como as métricas são calculadas"}</button>
+  </section>`;
+}
+
+function smcOpenMetricsCoverage() {
+  const week = taDailyWeekStats();
+  const pending = week.process.checked.flatMap(({ t, c }) => {
+    const r = realizedTradeR(t);
+    const missing = [
+      r.value === null || r.source === "price" ? "R líquido" : "",
+      c.plan == null ? "Avaliação do plano" : "",
+    ].filter(Boolean);
+    return missing.length ? [{ t, missing }] : [];
+  }).reverse();
+  growthDialog("Dados das métricas", `
+    <p><strong>Resultado e taxa de acerto:</strong> registre o fechamento e o P&amp;L líquido, incluindo empates. O ativo, a estratégia e o setup permitem detalhar o Painel.</p>
+    <p><strong>R líquido:</strong> preencha o risco inicial na moeda da operação ou informe o R líquido realizado. O Painel também identifica separadamente o R por preços, que não inclui custos.</p>
+    <p><strong>Aderência:</strong> avalie se seguiu o plano na ficha da operação. Registros sem avaliação aparecem separados e podem deixar a cobertura insuficiente para calcular a taxa.</p>
+    <p><strong>Retorno e saldo:</strong> confirme o capital inicial da conta e registre depósitos e saques em Risco &amp; Capital.</p>
+    ${pending.length ? `<ul class="home-coverage-list">${pending.slice(0, 12).map(({ t, missing }) =>
+      `<li><span><strong>${esc(t.symbol || "Operação")}</strong> · ${esc(day(t))}<br><small>${missing.join(" · ")}</small></span><button class="b s" data-id="${esc(t.id)}" onclick="this.closest('dialog').close();taGo('trades');edit(this.dataset.id)">Editar operação</button></li>`
+    ).join("")}</ul>` : ""}
+    <div class="row"><button class="b s" onclick="this.closest('dialog').close();taGo('trades')">Abrir Diário</button>
+    <button class="b s" onclick="this.closest('dialog').close();taGo('dash');panelSwitch('capital')">Risco &amp; Capital</button></div>`);
+}
+
 // Rendering stays local; no extra model calls or changes to stored trading data.
 matchMedia("(max-width:760px)").addEventListener("change", () => {
   if (["home", "dash"].includes(tab) && (!CLOUD_BOOT || eliteCloud.ready)) R();

@@ -94,6 +94,11 @@ function journalResetReview() {
 function journalQuickRefresh(showPrices = false) {
   const form = document.getElementById("dlg");
   if (!form?.open) return;
+  const planCheck = form.querySelector('.behavior-panel input[name="ib-plan"]')?.closest("fieldset");
+  if (planCheck) {
+    planCheck.classList.add("journal-plan-check");
+    document.getElementById("journal-result-hint").after(planCheck);
+  }
   const readerNote = document.getElementById("journal-reader-note");
   if (readerNote)
     readerNote.textContent =
@@ -156,7 +161,7 @@ function journalQuickRefresh(showPrices = false) {
   if (
     showPrices === true &&
     prices &&
-    ["entry", "stop", "target", "size", "risk", "leverage"].some(
+    ["entry", "stop", "target", "size", "risk", "realizedR", "leverage"].some(
       (k) => document.getElementById("f_" + k)?.value,
     )
   )
@@ -319,9 +324,9 @@ function journalQuickMount() {
   prices.id = "journal-prices";
   prices.className = "journal-prices";
   prices.innerHTML =
-    '<summary>Entrada, stop, alvo e quantidade · revisar dados do print</summary><div class="fg"></div>';
+    '<summary>Risco, R realizado e preços · opcional</summary><p class="muted-note">Para calcular R líquido, informe o risco inicial na moeda do resultado ou o R líquido realizado.</p><div class="fg"></div>';
   hint.after(prices);
-  for (const key of ["entry", "stop", "target", "plannedRR", "size", "risk"])
+  for (const key of ["risk", "realizedR", "entry", "stop", "target", "plannedRR", "size"])
     prices
       .querySelector(".fg")
       .append(document.getElementById("f_" + key).closest("label"));

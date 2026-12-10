@@ -62,6 +62,9 @@ const profile = {
     day: (t) => t.close.slice(0, 10),
     money: (n) => String(n),
     metric: (l, v, c, n) => `<div>${l}: ${v} ${n || ""}</div>`,
+    insUniverse: () => ctx.S.trades.filter((t) =>
+      t.status !== "open" && /^\d{4}-\d{2}-\d{2}/.test(t.close || "") && Number.isFinite(t.pnl),
+    ),
     insProcess: () => ({ plan: { value: null, n: 0 } }),
     insErrorCounts: () => ({}),
     INS_ERRORS: [],

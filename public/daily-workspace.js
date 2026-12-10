@@ -430,19 +430,13 @@ function taDailyWeekStats() {
     from = taDailyAdd(today, 1 - weekday),
     previousFrom = taDailyAdd(from, -7),
     previousTo = taDailyAdd(today, -7),
-    pool = S.trades.filter(
-      (t) =>
-        typeof t.close === "string" &&
-        /^\d{4}-\d{2}-\d{2}/.test(t.close) &&
-        typeof t.pnl === "number" &&
-        Number.isFinite(t.pnl),
-    ),
+    pool = insUniverse(),
     current = pool.filter((t) => day(t) >= from && day(t) <= today),
     previous = pool.filter(
       (t) => day(t) >= previousFrom && day(t) <= previousTo,
     ),
     stats = st(current),
-    process = insProcess(current);
+    process = typeof panelProcess === "function" ? panelProcess(current) : insProcess(current);
   function risk(rows) {
     const details = rows.map(realizedTradeR),
       known = details.filter((r) => r.value !== null && r.source !== "price"),

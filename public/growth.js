@@ -183,6 +183,8 @@ function growthRecordEmotion(emotion) {
       growthData().monitor.messages?.[emotion] ||
       GrowthEngine.emotions[emotion][1];
     growthCheckinDetails();
+    const homeState = document.querySelector('.home-overview [data-home-card="ins"]');
+    if (homeState) homeState.outerHTML = smcDecisionCard();
     growthRefreshPanels();
   } catch (e) {
     growthError(e);

@@ -326,7 +326,7 @@ body.smc-shell #main .home-overview-card {
 }
 
 .home-session-open,
-.home-decision-state {
+.home-decision-state.home-decision-ready {
   color: var(--positive);
 }
 
@@ -338,11 +338,13 @@ body.smc-shell #main .home-overview-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .home-week-result strong {
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: clamp(20px, 2.2vw, 32px);
 }
 
@@ -375,6 +377,7 @@ body.smc-shell #main .home-overview-card {
   margin: 0;
   font-weight: 750;
   font-size: 14px;
+  text-align: center;
 }
 
 .home-overview-card .elite-dash-distribution {
@@ -442,6 +445,7 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
 
 .home-decision-state {
   align-self: flex-start;
+  color: var(--gold-bright);
   padding: 3px 8px;
   border: 1px solid currentColor;
   border-radius: 20px;
@@ -518,5 +522,54 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
 
   .home-action-grid button {
     font-size: 12px;
+  }
+}
+
+body.smc-shell #main .home-coverage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 12px;
+}
+
+.home-coverage h2,
+.home-coverage p {
+  margin: 0;
+}
+
+.home-coverage h2 {
+  font-size: 13px;
+}
+
+.home-coverage p {
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+.home-coverage-list {
+  list-style: none;
+  padding: 0;
+}
+
+.home-coverage-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.home-coverage-list li > span {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1210px) {
+  body.smc-shell #main .home-overview-card {
+    min-height: clamp(140px, 17dvh, 180px);
   }
 }

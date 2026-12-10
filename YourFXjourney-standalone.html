@@ -14001,6 +14001,16 @@ button.diary-calendar-date[aria-pressed="true"] {
     white-space: normal;
   }
 }
+
+#dlg .journal-plan-check {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  margin: 10px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+}
 </style><style>.smc-evidence-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -14400,7 +14410,7 @@ body.smc-shell #main .home-overview-card {
 }
 
 .home-session-open,
-.home-decision-state {
+.home-decision-state.home-decision-ready {
   color: var(--positive);
 }
 
@@ -14412,11 +14422,13 @@ body.smc-shell #main .home-overview-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .home-week-result strong {
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: clamp(20px, 2.2vw, 32px);
 }
 
@@ -14449,6 +14461,7 @@ body.smc-shell #main .home-overview-card {
   margin: 0;
   font-weight: 750;
   font-size: 14px;
+  text-align: center;
 }
 
 .home-overview-card .elite-dash-distribution {
@@ -14516,6 +14529,7 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
 
 .home-decision-state {
   align-self: flex-start;
+  color: var(--gold-bright);
   padding: 3px 8px;
   border: 1px solid currentColor;
   border-radius: 20px;
@@ -14592,6 +14606,55 @@ body.smc-shell .home-overview-card .elite-dash-donut-label {
 
   .home-action-grid button {
     font-size: 12px;
+  }
+}
+
+body.smc-shell #main .home-coverage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 12px;
+}
+
+.home-coverage h2,
+.home-coverage p {
+  margin: 0;
+}
+
+.home-coverage h2 {
+  font-size: 13px;
+}
+
+.home-coverage p {
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+.home-coverage-list {
+  list-style: none;
+  padding: 0;
+}
+
+.home-coverage-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.home-coverage-list li > span {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1210px) {
+  body.smc-shell #main .home-overview-card {
+    min-height: clamp(140px, 17dvh, 180px);
   }
 }
 </style>
@@ -14727,7 +14790,7 @@ const insAddDays=(date,n)=>{const d=new Date(date+'T12:00');d.setDate(d.getDate(
 const insShiftMonth=(date,n)=>{const d=new Date(date+'T12:00'),target=new Date(d.getFullYear(),d.getMonth()+n,1);return ymd(new Date(target.getFullYear(),target.getMonth(),Math.min(d.getDate(),new Date(target.getFullYear(),target.getMonth()+1,0).getDate())))};
 function insBounds(mode,anchor){const d=new Date(anchor+'T12:00');if(mode==='week'){const from=insAddDays(anchor,-(d.getDay()+6)%7);return {from,to:insAddDays(from,6)}}if(mode==='month')return {from:ymd(new Date(d.getFullYear(),d.getMonth(),1)),to:ymd(new Date(d.getFullYear(),d.getMonth()+1,0))};return {from:anchor,to:anchor}}
 function insWindows(mode=IV.mode,anchor=IV.anchor){const full=insBounds(mode,anchor),today=ymd(new Date());let from=F.from&&F.from>full.from?F.from:full.from,to=F.to&&F.to<full.to?F.to:full.to;if(full.from<=today&&full.to>=today&&to>today)to=today;const shift=d=>mode==='month'?insShiftMonth(d,-1):insAddDays(d,mode==='week'?-7:-1);return {from,to,previous:{from:shift(from),to:shift(to)},empty:from>to,full}}
-function insUniverse(){return S.trades.filter(t=>typeof t.close==='string'&&insDate(day(t))&&typeof t.pnl==='number'&&Number.isFinite(t.pnl))}
+function insUniverse(){return S.trades.filter(t=>t.status!=='open'&&typeof t.close==='string'&&insDate(day(t))&&typeof t.pnl==='number'&&Number.isFinite(t.pnl))}
 function insFiltered(){return insUniverse().filter(t=>(!F.sym||t.symbol===F.sym)&&(!F.strat||t.strategy===F.strat))}
 function insTradeChecks(t,context,rules,positions){const b=t.behavior||{},checks=Object.fromEntries(INS_CRITERIA.map(([k])=>[k,typeof b[k]==='boolean'?b[k]:null]));const index=positions.get(t)??-1;if(rules.dailyMax>0&&index>=rules.dailyMax)checks.limits=false;if(rules.riskMax>0&&Number.isFinite(t.risk)&&t.risk>rules.riskMax)checks.risk=false;return checks}
 function insProcess(ts,context=insUniverse(),rules=insRules()){const positions=new Map(),dayCounts=new Map();[...context].sort((a,b)=>a.close.localeCompare(b.close)||String(a.id).localeCompare(String(b.id))).forEach(t=>{const date=day(t),index=dayCounts.get(date)||0;positions.set(t,index);dayCounts.set(date,index+1)});const checked=ts.map(t=>({t,c:insTradeChecks(t,context,rules,positions)})),keys=rules.enabled,complete=keys.length?checked.filter(x=>keys.every(k=>x.c[k]!==null)):[],coverage=ts.length?complete.length/ts.length:0;const score=complete.length&&coverage>=.6?complete.reduce((sum,x)=>sum+keys.filter(k=>x.c[k]).length,0)/(complete.length*keys.length)*100:null;const rate=fields=>{const rows=checked.filter(x=>fields.every(k=>x.c[k]!==null)),coverage=ts.length?rows.length/ts.length:0;return {n:rows.length,coverage,value:rows.length&&coverage>=.6?rows.reduce((sum,x)=>sum+fields.filter(k=>x.c[k]).length,0)/(rows.length*fields.length)*100:null}};return {score,complete:complete.length,coverage,checked,plan:rate(['plan']),execution:rate(['entry','risk','exit'])}}
@@ -16029,19 +16092,13 @@ function taDailyWeekStats() {
     from = taDailyAdd(today, 1 - weekday),
     previousFrom = taDailyAdd(from, -7),
     previousTo = taDailyAdd(today, -7),
-    pool = S.trades.filter(
-      (t) =>
-        typeof t.close === "string" &&
-        /^\d{4}-\d{2}-\d{2}/.test(t.close) &&
-        typeof t.pnl === "number" &&
-        Number.isFinite(t.pnl),
-    ),
+    pool = insUniverse(),
     current = pool.filter((t) => day(t) >= from && day(t) <= today),
     previous = pool.filter(
       (t) => day(t) >= previousFrom && day(t) <= previousTo,
     ),
     stats = st(current),
-    process = insProcess(current);
+    process = typeof panelProcess === "function" ? panelProcess(current) : insProcess(current);
   function risk(rows) {
     const details = rows.map(realizedTradeR),
       known = details.filter((r) => r.value !== null && r.source !== "price"),
@@ -18889,8 +18946,8 @@ function diaryWorkspace() {
   const pending = drafts.filter(
     (record) => !diaryIsLegacyNote(record) && inRange(record.close?.slice(0, 10)),
   );
-  const rows = S.trades
-    .filter((t) => t.close && inRange(day(t)))
+  const rows = insUniverse()
+    .filter((t) => inRange(day(t)))
     .sort((a, b) => b.close.localeCompare(a.close));
   const totals = st(rows),
     known = rows.map(realizedTradeR).filter((x) => x.value !== null);
@@ -19038,8 +19095,8 @@ function diaryRenderCalendar(dialog, selected, today, focusSelector) {
     entries: [],
   }));
   const byDate = new Map(cells.map((cell) => [cell.date, cell]));
-  for (const trade of S.trades) {
-    if (trade.close && Number.isFinite(trade.pnl)) byDate.get(day(trade))?.trades.push(trade);
+  for (const trade of insUniverse()) {
+    byDate.get(day(trade))?.trades.push(trade);
   }
   for (const entry of diaryWrittenEntries()) byDate.get(entry.date)?.entries.push(entry);
   const monthNet = cells.reduce((total, cell) => total + diaryCalendarNet(cell), 0);
@@ -19364,7 +19421,10 @@ function diaryEditPartial(id) {
   for (const key of ["feelings", "notes", "lesson"])
     document.getElementById("f_" + key).value = cur[key] || "";
   const behavior = document.querySelector("#dlg .behavior-panel");
-  if (behavior) behavior.outerHTML = insBehaviorForm();
+  if (behavior) {
+    document.querySelector("#dlg .journal-plan-check")?.remove();
+    behavior.outerHTML = insBehaviorForm();
+  }
   if (cur.screenshotIntake) {
     document.getElementById("shot-results").innerHTML =
       '<label class="shot-review"><input id="shot-reviewed" type="checkbox"> Conferi os campos reconhecidos para usar nos resultados</label>';
@@ -22538,6 +22598,7 @@ function smcHomeView() {
       ${smcFocusCard()}
       ${smcDecisionCard()}
     </div>
+    ${smcMetricsCoverage(week)}
     <details class="home-more scene-card"><summary>Mercado e ferramentas adicionais</summary>
       ${smcAssetStrip()}
       <div class="home-hero-actions">
@@ -22550,7 +22611,7 @@ function smcHomeView() {
 }
 
 function smcHomeCard(icon, title, content, action = "") {
-  return `<section class="scene-card home-overview-card"><div class="home-card-heading">${terminalIcon(icon)}<h2>${title}</h2>${action}</div>${content}</section>`;
+  return `<section class="scene-card home-overview-card" data-home-card="${icon}"><div class="home-card-heading">${terminalIcon(icon)}<h2>${title}</h2>${action}</div>${content}</section>`;
 }
 
 function smcPrepareSession() {
@@ -22602,7 +22663,7 @@ function smcWeekCard(week) {
 function smcAdherenceCard() {
   const rows = insUniverse().filter((t) => day(t) <= taDailyDate())
     .sort((a, b) => b.close.localeCompare(a.close)).slice(0, 12);
-  const process = insProcess(rows);
+  const process = panelProcess(rows);
   const followed = process.checked.filter(({ c }) => c.plan === true).length;
   const missed = process.plan.n - followed;
   const parts = [
@@ -22649,10 +22710,46 @@ function smcDecisionCard() {
   ).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   const emotion = log && GrowthEngine.emotions[log.emotion];
   return smcHomeCard("ins", "Estado de Decisão",
-    emotion ? `<strong class="home-decision-state">${esc(emotion[0])}</strong><p>${esc(emotion[1])}</p>` :
+    emotion ? `<strong class="home-decision-state ${["calm", "confident"].includes(log.emotion) ? "home-decision-ready" : ""}">${esc(emotion[0])}</strong><p>${esc(emotion[1])}</p>` :
       '<p>Registre como você está se sentindo antes de operar.</p>',
     '<button onclick="growthCheckin()">Check-in</button>');
 }
+function smcMetricsCoverage(week) {
+  const count = week.stats.n;
+  const complete = count > 0 && week.r.n === count && week.process.plan.n === count;
+  const message = count === 0
+    ? "Registre ativo, fechamento e resultado líquido para começar."
+    : complete
+      ? "Todas as operações fechadas da semana têm R líquido e avaliação do plano."
+      : `${week.r.n}/${count} com R líquido · ${week.process.plan.n}/${count} com avaliação do plano`;
+  return `<section class="scene-card home-coverage">
+    <div><h2>Dados da sua semana</h2><p>${esc(message)}</p></div>
+    <button class="b s" onclick="smcOpenMetricsCoverage()">${count && !complete ? "Completar registros" : "Como as métricas são calculadas"}</button>
+  </section>`;
+}
+
+function smcOpenMetricsCoverage() {
+  const week = taDailyWeekStats();
+  const pending = week.process.checked.flatMap(({ t, c }) => {
+    const r = realizedTradeR(t);
+    const missing = [
+      r.value === null || r.source === "price" ? "R líquido" : "",
+      c.plan == null ? "Avaliação do plano" : "",
+    ].filter(Boolean);
+    return missing.length ? [{ t, missing }] : [];
+  }).reverse();
+  growthDialog("Dados das métricas", `
+    <p><strong>Resultado e taxa de acerto:</strong> registre o fechamento e o P&amp;L líquido, incluindo empates. O ativo, a estratégia e o setup permitem detalhar o Painel.</p>
+    <p><strong>R líquido:</strong> preencha o risco inicial na moeda da operação ou informe o R líquido realizado. O Painel também identifica separadamente o R por preços, que não inclui custos.</p>
+    <p><strong>Aderência:</strong> avalie se seguiu o plano na ficha da operação. Registros sem avaliação aparecem separados e podem deixar a cobertura insuficiente para calcular a taxa.</p>
+    <p><strong>Retorno e saldo:</strong> confirme o capital inicial da conta e registre depósitos e saques em Risco &amp; Capital.</p>
+    ${pending.length ? `<ul class="home-coverage-list">${pending.slice(0, 12).map(({ t, missing }) =>
+      `<li><span><strong>${esc(t.symbol || "Operação")}</strong> · ${esc(day(t))}<br><small>${missing.join(" · ")}</small></span><button class="b s" data-id="${esc(t.id)}" onclick="this.closest('dialog').close();taGo('trades');edit(this.dataset.id)">Editar operação</button></li>`
+    ).join("")}</ul>` : ""}
+    <div class="row"><button class="b s" onclick="this.closest('dialog').close();taGo('trades')">Abrir Diário</button>
+    <button class="b s" onclick="this.closest('dialog').close();taGo('dash');panelSwitch('capital')">Risco &amp; Capital</button></div>`);
+}
+
 // Rendering stays local; no extra model calls or changes to stored trading data.
 matchMedia("(max-width:760px)").addEventListener("change", () => {
   if (["home", "dash"].includes(tab) && (!CLOUD_BOOT || eliteCloud.ready)) R();
@@ -24584,6 +24681,8 @@ function growthRecordEmotion(emotion) {
       growthData().monitor.messages?.[emotion] ||
       GrowthEngine.emotions[emotion][1];
     growthCheckinDetails();
+    const homeState = document.querySelector('.home-overview [data-home-card="ins"]');
+    if (homeState) homeState.outerHTML = smcDecisionCard();
     growthRefreshPanels();
   } catch (e) {
     growthError(e);
@@ -28290,6 +28389,11 @@ function journalResetReview() {
 function journalQuickRefresh(showPrices = false) {
   const form = document.getElementById("dlg");
   if (!form?.open) return;
+  const planCheck = form.querySelector('.behavior-panel input[name="ib-plan"]')?.closest("fieldset");
+  if (planCheck) {
+    planCheck.classList.add("journal-plan-check");
+    document.getElementById("journal-result-hint").after(planCheck);
+  }
   const readerNote = document.getElementById("journal-reader-note");
   if (readerNote)
     readerNote.textContent =
@@ -28352,7 +28456,7 @@ function journalQuickRefresh(showPrices = false) {
   if (
     showPrices === true &&
     prices &&
-    ["entry", "stop", "target", "size", "risk", "leverage"].some(
+    ["entry", "stop", "target", "size", "risk", "realizedR", "leverage"].some(
       (k) => document.getElementById("f_" + k)?.value,
     )
   )
@@ -28515,9 +28619,9 @@ function journalQuickMount() {
   prices.id = "journal-prices";
   prices.className = "journal-prices";
   prices.innerHTML =
-    '<summary>Entrada, stop, alvo e quantidade · revisar dados do print</summary><div class="fg"></div>';
+    '<summary>Risco, R realizado e preços · opcional</summary><p class="muted-note">Para calcular R líquido, informe o risco inicial na moeda do resultado ou o R líquido realizado.</p><div class="fg"></div>';
   hint.after(prices);
-  for (const key of ["entry", "stop", "target", "plannedRR", "size", "risk"])
+  for (const key of ["risk", "realizedR", "entry", "stop", "target", "plannedRR", "size"])
     prices
       .querySelector(".fg")
       .append(document.getElementById("f_" + key).closest("label"));

@@ -229,7 +229,10 @@ function diaryEditPartial(id) {
   for (const key of ["feelings", "notes", "lesson"])
     document.getElementById("f_" + key).value = cur[key] || "";
   const behavior = document.querySelector("#dlg .behavior-panel");
-  if (behavior) behavior.outerHTML = insBehaviorForm();
+  if (behavior) {
+    document.querySelector("#dlg .journal-plan-check")?.remove();
+    behavior.outerHTML = insBehaviorForm();
+  }
   if (cur.screenshotIntake) {
     document.getElementById("shot-results").innerHTML =
       '<label class="shot-review"><input id="shot-reviewed" type="checkbox"> Conferi os campos reconhecidos para usar nos resultados</label>';

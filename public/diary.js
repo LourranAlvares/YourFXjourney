@@ -52,8 +52,8 @@ function diaryWorkspace() {
   const pending = drafts.filter(
     (record) => !diaryIsLegacyNote(record) && inRange(record.close?.slice(0, 10)),
   );
-  const rows = S.trades
-    .filter((t) => t.close && inRange(day(t)))
+  const rows = insUniverse()
+    .filter((t) => inRange(day(t)))
     .sort((a, b) => b.close.localeCompare(a.close));
   const totals = st(rows),
     known = rows.map(realizedTradeR).filter((x) => x.value !== null);
@@ -201,8 +201,8 @@ function diaryRenderCalendar(dialog, selected, today, focusSelector) {
     entries: [],
   }));
   const byDate = new Map(cells.map((cell) => [cell.date, cell]));
-  for (const trade of S.trades) {
-    if (trade.close && Number.isFinite(trade.pnl)) byDate.get(day(trade))?.trades.push(trade);
+  for (const trade of insUniverse()) {
+    byDate.get(day(trade))?.trades.push(trade);
   }
   for (const entry of diaryWrittenEntries()) byDate.get(entry.date)?.entries.push(entry);
   const monthNet = cells.reduce((total, cell) => total + diaryCalendarNet(cell), 0);

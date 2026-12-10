@@ -313,3 +313,13 @@ button.diary-calendar-date[aria-pressed="true"] {
     white-space: normal;
   }
 }
+
+#dlg .journal-plan-check {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  margin: 10px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+}
