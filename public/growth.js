@@ -515,7 +515,7 @@ function growthAfterRender() {
       if (host.isConnected) growthUI.insightsOpen = host.open;
     };
     host.innerHTML = "<summary>Emotional Insights</summary>" + growthInsights();
-    document.querySelector(".diary-heading > .row")?.append(host);
+    document.querySelector(".diary-tools")?.append(host);
   }
   if (typeof growthReviewToolbar === "function") growthReviewToolbar();
   if (typeof growthReconcile === "function") growthReconcile();
@@ -541,7 +541,7 @@ function growthReviewToolbar() {
     toolbar.classList.add("panel-review-actions");
     toolbar.querySelector("small")?.remove();
     document.querySelector(".page-top .page-actions")?.append(toolbar);
-  } else document.querySelector(".page-top")?.after(toolbar);
+  } else document.querySelector(".diary-tools")?.append(toolbar);
   document.querySelectorAll(".diary-entry").forEach((card) => {
     const button = card.querySelector("button[data-id]"),
       id = button?.dataset.id,
@@ -549,9 +549,11 @@ function growthReviewToolbar() {
     if (!t) return;
     const star = document.createElement("button");
     star.className = "b s";
-    star.textContent = t.growthFeatured
-      ? "Retirar destaque"
-      : "Destacar na revisão";
+    const label = t.growthFeatured ? "Retirar destaque" : "Destacar na revisão";
+    star.classList.add("diary-highlight");
+    star.setAttribute("aria-pressed", String(!!t.growthFeatured));
+    star.title = label;
+    star.innerHTML = terminalIcon("award") + `<span class="sr-only">${label}</span>`;
     star.dataset.id = id;
     star.onclick = () => growthToggleHighlight(id);
     (card.querySelector(".diary-entry-actions") || card).append(star);

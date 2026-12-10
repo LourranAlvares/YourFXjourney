@@ -14,6 +14,8 @@ function terminalIcon(name) {
       "M8 3h8v7a4 4 0 0 1-8 0z M8 5H4v3a4 4 0 0 0 4 4 M16 5h4v3a4 4 0 0 1-4 4 M12 14v5 M8 21h8 M9 19h6",
     achievements:
       "M8 3h8v7a4 4 0 0 1-8 0z M8 5H4v3a4 4 0 0 0 4 4 M16 5h4v3a4 4 0 0 1-4 4 M12 14v5 M8 21h8",
+    plus: "M12 5v14 M5 12h14",
+    exchange: "M3 7h18 M7 3 3 7l4 4 M21 17H3 M17 13l4 4-4 4",
     trend: "M3 17l6-7 5 3 7-8 M16 5h5v5",
     decline: "M3 6l6 7 5-3 7 8 M16 18h5v-5",
     stack: "m12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5",

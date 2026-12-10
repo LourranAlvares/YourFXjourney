@@ -44,20 +44,121 @@ function diaryRange() {
   }
   return GrowthEngine.bounds(diaryPeriod, anchor);
 }
+const diaryFilters = { symbol: "", side: "", outcome: "", search: "" };
+const diaryPeriods = [
+  ["all", "Todo o histórico"],
+  ["week", "Semanal"],
+  ["month", "Mensal"],
+  ["year", "Anual"],
+];
+function diarySearchText(value) {
+  return String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+function diaryFilterBy(key, value) {
+  diaryFilters[key] = value;
+  diaryPage = 0;
+  R();
+}
+function diarySearch(input) {
+  if (input.value === diaryFilters.search) return;
+  const { selectionStart, selectionEnd } = input;
+  diaryFilterBy("search", input.value);
+  const search = document.querySelector("#diary-search");
+  search.focus({ preventScroll: true });
+  search.setSelectionRange(selectionStart, selectionEnd);
+}
+function diaryRows(universe = insUniverse(), range = diaryRange()) {
+  const { symbol, side, outcome, search } = diaryFilters;
+  const query = diarySearchText(search.trim());
+  return universe.filter((trade) => {
+    const date = day(trade);
+    if (range && (date < range.from || date > range.to)) return false;
+    if (symbol && trade.symbol !== symbol) return false;
+    if (side && (side === "unknown" ? ["long", "short"].includes(trade.side) : trade.side !== side)) return false;
+    if (outcome && Math.sign(trade.pnl) !== Number(outcome)) return false;
+    if (!query) return true;
+    return diarySearchText([trade.symbol, date, trade.strategy, trade.setup,
+      trade.notes, trade.feelings, trade.lesson, trade.emotion].join(" ")).includes(query);
+  }).sort((a, b) => b.close.localeCompare(a.close));
+}
+function diaryStats(rows) {
+  const totals = st(rows);
+  const known = rows.map(performanceTradeR).filter((r) => r.value !== null);
+  const netR = known.reduce((sum, r) => sum + r.value, 0);
+  const direction = Math.sign(rows[0]?.pnl ?? 0);
+  const firstDifferent = direction ? rows.findIndex((t) => Math.sign(t.pnl) !== direction) : 0;
+  const streak = firstDifferent < 0 ? rows.length : firstDifferent;
+  return { totals, known: known.length, netR, direction, streak };
+}
+function diarySummary() {
+  const rows = diaryRows();
+  const { totals, known, netR } = diaryStats(rows);
+  growthDialog("Resumo do Diário", `<div class="grid">
+    ${kp("Ganhos", totals.w)}${kp("Perdas", totals.l)}${kp("Empates", totals.n - totals.w - totals.l)}
+    ${kp(known === rows.length ? "R acumulado" : "R acumulado · parcial", known ? shareR(netR) : "—")}
+    ${kp("Com diário", rows.filter((t) => t.notes || t.feelings || t.lesson || t.img?.length).length)}
+    </div><p>${known} de ${rows.length} operações com R disponível.</p>
+    <button class="b s" onclick="smcOpenRiskReturn()">Configurar R</button>`);
+}
+function diaryShowInsights() {
+  const patterns = document.querySelector(".diary-patterns");
+  patterns.open = true;
+  patterns.scrollIntoView({ block: "nearest" });
+  patterns.querySelector("summary").focus({ preventScroll: true });
+}
+function diaryHero() {
+  return `<section class="diary-heading" aria-label="Navegação do Diário">
+    <div class="diary-title">${terminalIcon("trades")}<div><h1>Diário de Trading</h1><p>Registre, analise e evolua a sua performance.</p></div></div>
+    <div class="diary-hero-actions">
+      <button class="b diary-register" aria-label="+ Registrar operação" onclick="diaryNew()">${terminalIcon("plus")}<span>Registrar operação</span></button>
+      <button class="b s" onclick="diarySummary()">${terminalIcon("ana")}Resumo</button>
+      <button class="b s" onclick="diaryShowInsights()">${terminalIcon("idea")}Insights</button>
+      <button class="b s" onclick="growthCheckin()">${terminalIcon("ins")}Emocional</button>
+    </div>
+    <div class="diary-log-actions">
+      <button class="b s diary-calendar-open" type="button" aria-label="Calendário do Diário" aria-haspopup="dialog" onclick="diaryOpenCalendar()">${terminalIcon("cal")}Calendário</button>
+      <button class="b s" onclick="diaryOpenEntry('note')">+ Nova nota</button>
+      <button class="b s" onclick="diaryOpenEntry('no-trade')">+ Dia sem operar</button>
+    </div>
+  </section>`;
+}
+function diaryMetrics(rows) {
+  const { totals, known, netR, direction, streak } = diaryStats(rows);
+  const tone = direction > 0 ? "g" : direction < 0 ? "r" : "";
+  const streakLabel = direction > 0 ? ["ganho", "ganhos"] : ["perda", "perdas"];
+  const run = streak ? streak + " " + streakLabel[streak === 1 ? 0 : 1] : "—";
+  const items = [
+    ["ana", "Resultado do período", (totals.net > 0 ? "+" : "") + money(totals.net), cl(totals.net)],
+    ["exchange", "Operações", totals.n],
+    ["target", "Win Rate", totals.n ? growthNum(totals.wr, 1) + "%" : "—"],
+    ["stack", "Risco x Retorno", known ? shareR(netR / known) : "—", "", `R médio realizado · ${known}/${totals.n} com R disponível`],
+    ["ins", "Sequência atual", run, tone],
+  ];
+  return `<div class="diary-metrics" aria-label="Indicadores do período">${items.map(([icon, label, value, color = "", help = ""]) =>
+    `<div class="diary-metric"><span class="diary-metric-icon ${color}">${terminalIcon(icon)}</span><div><small>${label}</small><strong class="${color}" ${help ? `title="${help}"` : ""}>${esc(value)}</strong></div></div>`).join("")}</div>`;
+}
+function diaryFilterBar(universe, range) {
+  const select = (options, value) => options.map(([id, label]) =>
+    `<option value="${esc(id)}" ${id === value ? "selected" : ""}>${esc(label)}</option>`).join("");
+  const symbols = [...new Set(universe.map((t) => t.symbol).filter(Boolean))].sort();
+  return `<section class="diary-filters" aria-label="Filtros das operações">
+    <label>Período <select aria-label="Período do diário" onchange="diarySetPeriod(this.value)">${select(diaryPeriods, diaryPeriod)}</select></label>
+    <label>Ativo <select aria-label="Ativo" onchange="diaryFilterBy('symbol', this.value)">${select([["", "Todos"], ...symbols.map((name) => [name, name])], diaryFilters.symbol)}</select></label>
+    <label>Direção <select aria-label="Direção" onchange="diaryFilterBy('side', this.value)">${select([["", "Todas"], ["long", "Compra"], ["short", "Venda"], ["unknown", "Sem direção"]], diaryFilters.side)}</select></label>
+    <label>Resultado <select aria-label="Resultado" onchange="diaryFilterBy('outcome', this.value)">${select([["", "Todos"], ["1", "Ganho"], ["-1", "Perda"], ["0", "Empate"]], diaryFilters.outcome)}</select></label>
+    <label class="diary-search">${terminalIcon("search")}<input id="diary-search" type="search" aria-label="Buscar operação" placeholder="Buscar operação..." value="${esc(diaryFilters.search)}" oninput="if(!event.isComposing)diarySearch(this)" oncompositionend="diarySearch(this)"></label>
+    ${range ? `<div class="diary-reference-date"><label>Data de referência <input type="date" value="${esc(diaryDate || taDailyDate())}" onchange="diarySetPeriod(diaryPeriod,this.value)"></label><small>${range.from} a ${range.to}</small></div>` : ""}
+  </section>`;
+}
 function diaryWorkspace() {
   const range = diaryRange();
   const inRange = (date) => !range || (date >= range.from && date <= range.to);
-  const drafts = S.tradeDrafts || [];
   const entries = diaryWrittenEntries().filter((entry) => inRange(entry.date));
-  const pending = drafts.filter(
+  const pending = (S.tradeDrafts || []).filter(
     (record) => !diaryIsLegacyNote(record) && inRange(record.close?.slice(0, 10)),
   );
-  const rows = insUniverse()
-    .filter((t) => inRange(day(t)))
-    .sort((a, b) => b.close.localeCompare(a.close));
-  const totals = st(rows),
-    known = rows.map(realizedTradeR).filter((x) => x.value !== null);
-
+  const universe = insUniverse();
+  const rows = diaryRows(universe, range);
   const pageKey = range ? range.from + "|" + range.to : "all";
   if (pageKey !== diaryPageKey) {
     diaryPage = 0;
@@ -66,21 +167,27 @@ function diaryWorkspace() {
   const pageCount = Math.max(1, Math.ceil(rows.length / 12));
   diaryPage = Math.max(0, Math.min(diaryPage, pageCount - 1));
   const pageRows = rows.slice(diaryPage * 12, diaryPage * 12 + 12);
-  const emotions = rows.filter((t) => t.emotion),
-    groups = new Map();
-  emotions.forEach((t) => {
-    const g = groups.get(t.emotion) || { n: 0, pnl: 0 };
-    g.n++;
-    g.pnl += t.pnl;
-    groups.set(t.emotion, g);
-  });
-  const periods = [
-    ["all", "Todo o histórico"],
-    ["week", "Semanal"],
-    ["month", "Mensal"],
-    ["year", "Anual"],
-  ];
-  return `<section class="card diary-heading" aria-label="Resumo e navegação do diário"><div class="row"><label>Período do diário <select onchange="diarySetPeriod(this.value)">${periods.map(([value, label]) => `<option value="${value}" ${value === diaryPeriod ? "selected" : ""}>${label}</option>`).join("")}</select></label>${range ? `<label>Data de referência <input type="date" value="${esc(diaryDate || taDailyDate())}" onchange="diarySetPeriod(diaryPeriod,this.value)"></label><small>${range.from} a ${range.to}</small>` : ""}<button class="b" onclick="diaryNew()">+ Registrar operação</button><button class="b s" onclick="diaryOpenEntry('note')">+ Nova nota</button><button class="b s" onclick="diaryOpenEntry('no-trade')">+ Dia sem operar</button><button class="b s diary-calendar-open" type="button" aria-haspopup="dialog" onclick="diaryOpenCalendar()">Calendário do Diário</button></div><div class="grid">${kp("Resultado no período", money(totals.net), cl(totals.net))}${kp("Operações", rows.length)}${kp(known.length === rows.length ? "R realizado" : "R conhecido · parcial", known.length ? shareR(known.reduce((a, b) => a + b.value, 0)) : "—", "", known.length + "/" + rows.length + " com R conhecido")}${kp("Com diário", rows.filter((t) => t.notes || t.feelings || t.img?.length).length)}</div></section><div class="diary-workspace-layout"><section class="diary-records-panel"><div class="section-head"><h2>Histórico de operações</h2><span>${rows.length} operações</span></div><div class="diary-pagination"><span>${rows.length ? `${diaryPage * 12 + 1}–${Math.min(rows.length, diaryPage * 12 + 12)} de ${rows.length} registros` : "Nenhum registro"}</span><div><button class="b s" onclick="diaryPageMove(-1)" ${diaryPage === 0 ? "disabled" : ""}>Anteriores</button><span>Página ${diaryPage + 1} de ${pageCount}</span><button class="b s" onclick="diaryPageMove(1)" ${diaryPage >= pageCount - 1 ? "disabled" : ""}>Próximos</button></div></div><div class="diary-gallery">${pageRows.map((t) => diaryCard(t)).join("") || '<section class="card"><h3>Nenhum registro neste período</h3><p>Ajuste o período ou registre uma operação.</p></section>'}</div></section></div>${diaryEntryList(entries)}${diaryPartialList(pending)}<details class="card diary-patterns"><summary>Padrões nos seus registros</summary>${diaryPatterns(rows)}${groups.size ? Array.from(groups, ([name, g]) => `<p><b>${esc(name)}</b> · ${g.n} operações · ${money(g.pnl)} ${g.n < 10 ? "· amostra pequena" : ""}</p>`).join("") : "<p>Registre como se sentiu para comparar sua execução ao longo do tempo.</p>"}<p class="muted-note">Somente sentimentos informados pelo usuário; associação descritiva, sem concluir causa ou eficiência. Os filtros do diário também se aplicam aqui.</p></details>`;
+  const emotions = new Map();
+  for (const trade of rows) {
+    if (!trade.emotion) continue;
+    const group = emotions.get(trade.emotion) || { n: 0, pnl: 0 };
+    group.n++;
+    group.pnl += trade.pnl;
+    emotions.set(trade.emotion, group);
+  }
+  return `<div class="diary-workspace">
+    ${diaryHero()}${diaryMetrics(rows)}${diaryFilterBar(universe, range)}
+    <section class="diary-records-panel" aria-label="Histórico de operações">
+      <div class="diary-gallery">${pageRows.map(diaryCard).join("") || '<section class="card diary-empty"><h2>Nenhuma operação nos filtros</h2><p>Ajuste os filtros ou registre uma operação.</p></section>'}</div>
+      ${pageCount > 1 ? `<div class="diary-pagination"><span>${diaryPage * 12 + 1}–${Math.min(rows.length, diaryPage * 12 + 12)} de ${rows.length} registros</span><div><button class="b s" onclick="diaryPageMove(-1)" ${diaryPage === 0 ? "disabled" : ""}>Anteriores</button><span>Página ${diaryPage + 1} de ${pageCount}</span><button class="b s" onclick="diaryPageMove(1)" ${diaryPage >= pageCount - 1 ? "disabled" : ""}>Próximos</button></div></div>` : ""}
+    </section>
+    ${diaryEntryList(entries)}${diaryPartialList(pending)}
+    <details class="card diary-patterns"><summary>Padrões nos seus registros</summary>${diaryPatterns(rows)}
+      ${emotions.size ? Array.from(emotions, ([name, group]) => `<p><b>${esc(name)}</b> · ${group.n} operações · ${money(group.pnl)} ${group.n < 10 ? "· amostra pequena" : ""}</p>`).join("") : "<p>Registre como se sentiu para comparar sua execução ao longo do tempo.</p>"}
+      <p class="muted-note">Somente sentimentos informados pelo usuário. Os filtros do diário também se aplicam aqui.</p>
+    </details>
+    <div class="diary-tools"></div>
+  </div>`;
 }
 function diaryPageMove(delta) {
   diaryPage += delta;
@@ -90,11 +197,11 @@ function diaryPageMove(delta) {
     ?.scrollIntoView({ block: "start" });
 }
 function diaryCard(t) {
-  const r = realizedTradeR(t),
+  const r = performanceTradeR(t),
     image = (t.img || []).find((src) =>
       /^data:image\/(png|jpeg|webp|gif);base64,/.test(src),
     );
-  return `<article class="card diary-entry">${image ? `<img class="diary-cover" src="${esc(image)}" alt="Print da operação ${esc(t.symbol)}" loading="lazy">` : '<div class="diary-no-print">Sem print · adicione ao revisar</div>'}<div class="section-head"><h3>${esc(t.symbol)}</h3><b class="${cl(t.pnl)}">${money(t.pnl)}${t.est ? " *" : ""}</b></div><small>${esc(t.close.replace("T", " "))} · ${t.side === "long" ? "Compra" : t.side === "short" ? "Venda" : "Lado não informado"}</small><p><span class="badge" title="${esc(r.reason)}">${shareR(r.value)}</span> ${rNumber(t.plannedRR) > 0 ? `<span class="badge">Alvo planejado ${esc(t.plannedRR)}R</span>` : ""} ${t.emotion ? `<span class="badge">${esc(t.emotion)}</span>` : ""}</p>${[
+  return `<article class="card diary-entry">${image ? `<img class="diary-cover" src="${esc(image)}" alt="Print da operação ${esc(t.symbol)}" loading="lazy">` : '<div class="diary-no-print">Sem print · adicione ao revisar</div>'}<div class="section-head"><h3>${esc(t.symbol)}</h3><b class="${cl(t.pnl)}">${money(t.pnl)}${t.est ? " *" : ""}</b></div><small>${esc(t.close.replace("T", " "))} · ${t.side === "long" ? "Compra" : t.side === "short" ? "Venda" : "Lado não informado"}</small><div class="diary-tags"><span class="badge" title="${esc(r.reason)}">${shareR(r.value)}</span> ${rNumber(t.plannedRR) > 0 ? `<span class="badge">Alvo planejado ${esc(t.plannedRR)}R</span>` : ""} ${t.emotion ? `<span class="badge">${esc(t.emotion)}</span>` : ""}</div><div class="diary-preview">${[
     ["Motivo", t.notes],
     ["Como me senti", t.feelings],
     ["Aprendizado", t.lesson],
@@ -103,7 +210,7 @@ function diaryCard(t) {
     .map(([label, text]) => `<p><small>${label}</small><br>${esc(text)}</p>`)
     .join(
       "",
-    )}<div class="diary-entry-actions"><button class="b s" data-id="${esc(t.id)}" onclick="edit(this.dataset.id)">Abrir / completar diário</button></div></article>`;
+    )}</div><div class="diary-entry-actions"><button class="b s" data-id="${esc(t.id)}" onclick="edit(this.dataset.id)">Abrir / completar diário</button></div></article>`;
 }
 function diaryNew() {
   edit(null);
