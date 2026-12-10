@@ -53,7 +53,7 @@ function smcHomeView() {
           ? "Aguarde um setup claro. Não há obrigação de operar; respeite os limites e os horários do seu plano."
           : insight.action,
     focus = valid ? taBriefing.result.action : experienceModel().focus;
-  return `<section class="smc-home reference-home"><div class="smc-hero-grid"><div class="smc-home-left"><section class="smc-desk reference-left"><div class="smc-office-scene" aria-hidden="true"><div class="scene-character-motion"></div></div><div class="scene-greeting"><div class="home-assistant-label">SMC ELITE ASSISTANT</div><h1><small>${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"},</small><span>${esc(name)}!</span></h1>${experienceSpeech()}</div><div class="reference-workspace-actions"><div class="scene-bottom-actions elite-function-actions">${[
+  return `<section class="smc-home reference-home"><div class="smc-hero-grid"><div class="smc-home-left"><section class="smc-desk reference-left"><div class="smc-office-scene" aria-hidden="true"><div class="scene-character-motion"></div></div><div class="scene-greeting"><h1><small>${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"},</small><span>${esc(name)}!</span></h1><div class="smc-brand-title">SMC <strong>ELITE</strong></div><p class="smc-brand-values">Disciplina <b>·</b> Execução <b>·</b> Evolução</p>${experienceSpeech()}</div><div class="reference-workspace-actions"><div class="scene-bottom-actions elite-function-actions">${[
     ["reviews", "Revisar minha semana"],
     ["analyst", "Analisar um Setup com SMC IA"],
   ]

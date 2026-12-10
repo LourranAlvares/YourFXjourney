@@ -118,7 +118,7 @@
       const c = canvas.getContext("2d");
       c.fillStyle = "#0b1119";
       c.fillRect(0, 0, w, h);
-      c.strokeStyle = "#c9a767";
+      c.strokeStyle = "#3eb8e5";
       c.lineWidth = 3;
       c.strokeRect(3, 3, w - 6, h - 6);
       c.textAlign = "center";
@@ -127,7 +127,7 @@
         "bold " +
         Math.min(28, Math.floor(w / (text.length * 0.56))) +
         "px Arial";
-      c.fillStyle = "#edcf91";
+      c.fillStyle = "#73cbec";
       c.fillText(text, w / 2, h / 2);
       const tex = new T.CanvasTexture(canvas);
       tex.colorSpace = T.SRGBColorSpace;
@@ -172,8 +172,8 @@
       this.camera.lookAt(0, 30, -10);
       this.ray = new T.Raycaster();
       this.floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
-      this.scene.add(new T.HemisphereLight("#b8cbe1", "#3a2612", 3.8));
-      const sun = new T.DirectionalLight("#ffe1a1", 6);
+      this.scene.add(new T.HemisphereLight("#b8cbe1", "#12293a", 3.8));
+      const sun = new T.DirectionalLight("#82ddff", 6);
       sun.position.set(-200, 600, 150);
       sun.castShadow = true;
       sun.shadow.mapSize.set(1024, 1024);
@@ -186,7 +186,7 @@
       });
       sun.shadow.bias = -0.0005;
       this.scene.add(sun);
-      const fill = new T.PointLight("#e5b85f", 20000, 850, 2);
+      const fill = new T.PointLight("#40b9e5", 20000, 850, 2);
       fill.position.set(0, 150, 20);
       this.scene.add(fill);
       const env = new T.Scene();
@@ -200,7 +200,7 @@
       ]) {
         const p = new T.Mesh(
           new T.BoxGeometry(40, 10, 40),
-          new T.MeshBasicMaterial({ color: "#f1ca88" }),
+          new T.MeshBasicMaterial({ color: "#6dcbee" }),
         );
         p.position.set(x, y, z);
         env.add(p);
@@ -213,16 +213,16 @@
         o.geometry?.dispose();
         o.material?.dispose();
       });
-      this.gold = this.material("#caa05a", 0.7, 0.25, {
-        emissive: "#6b4318",
+      this.gold = this.material("#3eb8e5", 0.7, 0.25, {
+        emissive: "#18486b",
         emissiveIntensity: 0.28,
       });
       this.dark = this.material("#131923", 0.6, 0.32);
       this.stone = this.material("#44464a", 0.25, 0.26);
-      this.wood = this.material("#32271e", 0.3, 0.5);
+      this.wood = this.material("#132b3d", 0.3, 0.5);
       this.glow = new T.MeshStandardMaterial({
-        color: "#eaca8a",
-        emissive: "#f6ad3f",
+        color: "#6bc8eb",
+        emissive: "#2ebff5",
         emissiveIntensity: 2.3,
         metalness: 0.4,
         roughness: 0.25,
@@ -268,8 +268,8 @@
           w - 16,
           68,
           1,
-          this.material("#4a3420", 0.2, 0.65, {
-            emissive: "#442200",
+          this.material("#193951", 0.2, 0.65, {
+            emissive: "#002744",
             emissiveIntensity: 0.25,
           }),
         );
@@ -288,7 +288,7 @@
           }
         // The near roof is an open frame: it never hides the working interior.
 
-        const desk = this.material("#473527", 0.3, 0.35);
+        const desk = this.material("#1a3c54", 0.3, 0.35);
         for (const dx of [-w * 0.23, w * 0.23]) {
           this.box(x + dx, 31, z - 10, w * 0.39, 4, 34, desk);
           for (const leg of [-w * 0.14, w * 0.14])
@@ -311,7 +311,7 @@
             23,
             23,
             4,
-            this.material("#372b22", 0.1, 0.7),
+            this.material("#153044", 0.1, 0.7),
           );
           this.cylinder(x + dx, 8, z + 26, 2, 3, 11, this.gold);
         }
@@ -324,7 +324,7 @@
           25,
         );
         if (r.id === "trades") {
-          const paper = this.material("#d9cba5", 0.05, 0.8);
+          const paper = this.material("#73cbec", 0.05, 0.8);
           const page1 = this.box(x - 12, 42, z, 24, 3, 30, paper),
             page2 = this.box(x + 12, 42, z, 24, 3, 30, paper);
           page1.rotation.z = 0.12;
@@ -358,7 +358,7 @@
           }
         }
         if (r.future) {
-          this.box(x, 18, z, 68, 16, 28, this.material("#55432e", 0.1, 0.7));
+          this.box(x, 18, z, 68, 16, 28, this.material("#1f4764", 0.1, 0.7));
           this.box(x, 32, z - 12, 68, 20, 6, this.wood);
           for (const xx of [-32, 32])
             this.box(x + xx, 28, z, 7, 20, 28, this.wood);
@@ -394,7 +394,7 @@
       globe.position.set(0, 108, 0);
       this.scene.add(globe);
       const goldLine = new T.LineBasicMaterial({
-        color: "#ffc563",
+        color: "#44cdff",
         transparent: true,
         opacity: 1,
         toneMapped: false,
@@ -431,7 +431,7 @@
       const ball = new T.Mesh(
         new T.SphereGeometry(42, 32, 24),
         new T.MeshPhysicalMaterial({
-          color: "#513b18",
+          color: "#183951",
           metalness: 0.6,
           roughness: 0.18,
           transparent: true,
@@ -444,9 +444,9 @@
       gc.width = gc.height = 128;
       const ctx = gc.getContext("2d"),
         grad = ctx.createRadialGradient(64, 64, 1, 64, 64, 64);
-      grad.addColorStop(0, "rgba(255,186,60,.23)");
-      grad.addColorStop(0.5, "rgba(255,157,30,.09)");
-      grad.addColorStop(1, "rgba(255,157,30,0)");
+      grad.addColorStop(0, "rgba(36, 196, 255,.23)");
+      grad.addColorStop(0.5, "rgba(36, 196, 255,.09)");
+      grad.addColorStop(1, "rgba(36, 196, 255,0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 128, 128);
       const gt = new T.CanvasTexture(gc);
@@ -464,7 +464,7 @@
       this.scene.add(gs);
       if (innerWidth > 900 && window.SMCWorldReflector) {
         this.reflector = new SMCWorldReflector(new T.PlaneGeometry(830, 630), {
-          color: 0x49433b,
+          color: 0x293944,
           textureWidth: 512,
           textureHeight: 512,
           clipBias: 0.003,

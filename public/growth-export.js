@@ -258,11 +258,11 @@ async function growthPaintReview(
   gradient.addColorStop(1, "#07090d");
   c.fillStyle = gradient;
   c.fillRect(0, 0, 1080, 1920);
-  c.strokeStyle = "#74603b";
+  c.strokeStyle = "#295f86";
   c.lineWidth = 2;
   c.strokeRect(40, 40, 1000, 1840);
   if (logo) c.drawImage(logo, 62, 58, 180, 120);
-  else growthText(c, "SMC ELITE", 72, 130, 700, 40, 1, "#d7b982", 700);
+  else growthText(c, "SMC ELITE", 72, 130, 700, 40, 1, "#53bfe8", 700);
   growthText(
     c,
     String(index + 1).padStart(2, "0") + " / 07",
@@ -271,7 +271,7 @@ async function growthPaintReview(
     150,
     25,
     1,
-    "#b4a384",
+    "#3eb8e5",
   );
   const content = growthSceneContent(m, index, prefs);
   const motion = !matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -279,7 +279,7 @@ async function growthPaintReview(
   c.globalAlpha = 0.35 + 0.65 * enter;
   c.translate(0, motion ? (1 - enter) * 14 : 0);
   let y =
-    growthText(c, content.title, 76, 300, 928, 64, 3, "#f0ece4", 650) + 55;
+    growthText(c, content.title, 76, 300, 928, 64, 3, "#daf1fa", 650) + 55;
   if (index === 2 && m.highlights.length) {
     const selected = Math.min(
         m.highlights.length - 1,
@@ -317,7 +317,7 @@ async function growthPaintReview(
           "#969eab",
         ) + 25;
     }
-    y = growthText(c, highlight.label, 76, y, 928, 38, 2, "#d7b982", 600) + 18;
+    y = growthText(c, highlight.label, 76, y, 928, 38, 2, "#53bfe8", 600) + 18;
     y =
       growthText(
         c,
@@ -331,7 +331,7 @@ async function growthPaintReview(
         928,
         58,
         2,
-        "#ece7dd",
+        "#d0eef9",
         600,
       ) + 25;
     if (!prefs.hideMoney)
@@ -374,7 +374,7 @@ async function growthPaintReview(
           928,
           large ? 66 : index === 5 ? 36 : 40,
           index === 5 ? 5 : 3,
-          i === 0 ? "#dfc28d" : "#d4d9e2",
+          i === 0 ? "#64c6ea" : "#d4d9e2",
           large ? 650 : 400,
         ) + 34;
     }
@@ -389,7 +389,7 @@ async function growthPaintReview(
       base = 1560,
       width = 928,
       height = 180;
-    c.strokeStyle = m.stats.net < 0 ? "#d45b71" : "#d7b982";
+    c.strokeStyle = m.stats.net < 0 ? "#d45b71" : "#53bfe8";
     c.lineWidth = 5;
     c.beginPath();
     values.forEach((value, i) => {
@@ -400,7 +400,7 @@ async function growthPaintReview(
     c.stroke();
   }
   growthText(c, content.footer, 76, 1730, 928, 28, 3, "#a7aebb");
-  c.fillStyle = "#d7b982";
+  c.fillStyle = "#53bfe8";
   c.fillRect(76, 1820, 928 * ((index + progress) / 7), 4);
   c.restore();
   return content;
@@ -497,10 +497,10 @@ async function growthPaintCertificate(canvas, certificate, hideName = true) {
   ctx.scale(canvas.width / 2400, canvas.height / 1697);
   ctx.fillStyle = "#090c11";
   ctx.fillRect(0, 0, 2400, 1697);
-  ctx.strokeStyle = "#b39660";
+  ctx.strokeStyle = "#30b3e3";
   ctx.lineWidth = 3;
   ctx.strokeRect(70, 70, 2260, 1557);
-  ctx.strokeStyle = "#514735";
+  ctx.strokeStyle = "#1f4967";
   ctx.lineWidth = 1;
   ctx.strokeRect(95, 95, 2210, 1507);
   if (logo) ctx.drawImage(logo, 1020, 110, 360, 240);
@@ -513,14 +513,14 @@ async function growthPaintCertificate(canvas, certificate, hideName = true) {
     2050,
     65,
     1,
-    "#d7bd8a",
+    "#5ac2e8",
     400,
   );
   const name =
     GrowthEngine.definitions.find(
       (d) => d[0] === certificate.achievementId,
     )?.[1] || "Personal Trading Achievement";
-  growthText(ctx, name, 1200, 610, 2050, 92, 2, "#f1ece2", 600);
+  growthText(ctx, name, 1200, 610, 2050, 92, 2, "#d9f1fa", 600);
   growthText(
     ctx,
     !hideName && certificate.holderName
@@ -565,7 +565,7 @@ async function growthPaintCertificate(canvas, certificate, hideName = true) {
     1900,
     32,
     1,
-    "#d2bc94",
+    "#5ec4e9",
   );
   growthText(
     ctx,
@@ -590,11 +590,11 @@ async function growthPaintCertificate(canvas, certificate, hideName = true) {
     2,
     "#a9afb8",
   );
-  ctx.strokeStyle = "#a88c57";
+  ctx.strokeStyle = "#1face0";
   ctx.beginPath();
   ctx.arc(1200, 1480, 36, 0, Math.PI * 2);
   ctx.stroke();
-  growthText(ctx, "SMC", 1200, 1490, 100, 20, 1, "#d7bd8a", 600);
+  growthText(ctx, "SMC", 1200, 1490, 100, 20, 1, "#5ac2e8", 600);
   growthText(
     ctx,
     "Issued by SMC Elite — Personal Trading Achievement",
@@ -603,7 +603,7 @@ async function growthPaintCertificate(canvas, certificate, hideName = true) {
     2000,
     27,
     1,
-    "#b7a37e",
+    "#3eb8e5",
   );
   if (certificate.status === "invalidated") {
     ctx.save();

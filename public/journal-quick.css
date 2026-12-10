@@ -7,7 +7,7 @@
 }
 .journal-side-choices button[aria-pressed="true"] {
   border-color: var(--ac);
-  background: #b6954d33;
+  background: #22ade133;
 }
 .journal-suggestions {
   margin-top: 6px;
@@ -107,25 +107,25 @@
 }
 
 button.diary-calendar-open {
-  border-color: var(--gold, #c8a86a);
-  color: var(--gold, #c8a86a);
+  border-color: var(--gold, #3eb8e5);
+  color: var(--gold, #3eb8e5);
   font-weight: 700;
-  background: linear-gradient(135deg, #30281d, #1b2028);
-  box-shadow: inset 0 1px #d7b98226;
+  background: linear-gradient(135deg, #122a3b, #1b2028);
+  box-shadow: inset 0 1px #53bfe826;
 }
 
 #diary-calendar-dialog {
   box-sizing: border-box;
-  --calendar-accent: var(--gold, #d7b982);
+  --calendar-accent: var(--gold, #53bfe8);
   width: min(calc(100vw - 24px), 744px);
   max-width: none;
   max-height: 92dvh;
   overflow-y: auto;
   padding: clamp(12px, 2.5vw, 24px);
-  border: 1px solid #d7b98260;
+  border: 1px solid #53bfe860;
   border-radius: 18px;
-  background: radial-gradient(ellipse at top right, #28251f 0%, transparent 42%), #141920;
-  box-shadow: 0 20px 64px #080a0fb3, inset 0 1px #d7b98229;
+  background: radial-gradient(ellipse at top right, #112736 0%, transparent 42%), #141920;
+  box-shadow: 0 20px 64px #080a0fb3, inset 0 1px #53bfe829;
 }
 
 .diary-calendar-header,
@@ -144,13 +144,13 @@ button.diary-calendar-open {
 
 .diary-calendar-header {
   padding-bottom: 12px;
-  border-bottom: 1px solid #d7b98238;
+  border-bottom: 1px solid #53bfe838;
 }
 
 .diary-calendar-toolbar {
   margin: 14px 0;
   padding: 8px;
-  border: 1px solid #d7b98230;
+  border: 1px solid #53bfe830;
   border-radius: 12px;
   background: linear-gradient(115deg, #252933, #181d25);
 }
@@ -178,7 +178,7 @@ button.diary-calendar-open {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
-  border: 1px solid #d7b98238;
+  border: 1px solid #53bfe838;
   border-radius: 12px;
   background: #10141b;
 }
@@ -214,12 +214,12 @@ button.diary-calendar-date {
 }
 
 button.diary-calendar-date:hover {
-  border-color: #d7b9828a;
+  border-color: #53bfe88a;
   background: linear-gradient(145deg, #333744, #222936);
 }
 
 button.diary-calendar-date[aria-pressed="true"] {
-  background: linear-gradient(145deg, #3c3327, #24252b);
+  background: linear-gradient(145deg, #17364c, #24252b);
 }
 
 .diary-calendar-date > span {
@@ -229,12 +229,12 @@ button.diary-calendar-date[aria-pressed="true"] {
 
 .diary-calendar-date[aria-pressed="true"],
 .diary-calendar-date:focus-visible {
-  outline: 2px solid var(--gold, #c8a86a);
+  outline: 2px solid var(--gold, #3eb8e5);
   outline-offset: -2px;
 }
 
 .diary-calendar-date[aria-current="date"] > span {
-  color: var(--gold, #c8a86a);
+  color: var(--gold, #3eb8e5);
   font-weight: 700;
 }
 
@@ -251,13 +251,13 @@ button.diary-calendar-date[aria-pressed="true"] {
 
 .diary-calendar-no-trade,
 .diary-calendar-note {
-  color: var(--gold, #c8a86a);
+  color: var(--gold, #3eb8e5);
 }
 
 .diary-calendar-details {
   margin-top: 14px;
   padding: 12px;
-  border: 1px solid #d7b98238;
+  border: 1px solid #53bfe838;
   border-radius: 12px;
   background: #1b212b;
 }

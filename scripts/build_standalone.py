@@ -21,6 +21,7 @@ source=source.replace('<link rel="stylesheet" href="public/experience.css">', '<
 source=source.replace('<link rel="stylesheet" href="public/panel.css">', '<style>'+(root/'public/panel.css').read_text()+'</style>')
 source=source.replace('<link rel="stylesheet" href="public/growth.css">', '<style>'+(root/'public/growth.css').read_text()+'</style>')
 source=source.replace('<link rel="stylesheet" href="public/smc.css">', '<style>'+(root/'public/smc.css').read_text()+'</style>')
+source=source.replace('<link rel="stylesheet" href="public/brand.css">', '<style>'+(root/'public/brand.css').read_text()+'</style>')
 source=source.replace('<link rel="stylesheet" href="public/premium.css">', '<style>'+(root/'public/premium.css').read_text()+'</style>')
 source=source.replace('src="public/elitex-mark.png"','src="data:image/png;base64,'+base64.b64encode((root/'public/elitex-mark.png').read_bytes()).decode()+'"')
 source=source.replace('<script>','<script id="ocr-embedded-assets" type="application/json">'+json.dumps(assets,separators=(',',':'))+'</script>\n<script>',1)

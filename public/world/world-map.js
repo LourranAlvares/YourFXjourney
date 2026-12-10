@@ -62,9 +62,9 @@
         const v = project(x, y);
         return `${v.x},${v.y - z}`;
       },
-      poly = (points, fill, stroke = "#715d36") =>
+      poly = (points, fill, stroke = "#275b80") =>
         `<polygon points="${points.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="1.1"/>`;
-    let s = `<svg class="smc-world-scene" viewBox="0 0 1100 650" aria-label="Edifício isométrico SMC Elite" role="img"><defs><linearGradient id="wwfloor" x2="1" y2="1"><stop stop-color="#24282c"/><stop offset="1" stop-color="#0d1219"/></linearGradient><radialGradient id="wwglow"><stop stop-color="#d9b76e" stop-opacity=".22"/><stop offset="1" stop-color="#d9b76e" stop-opacity="0"/></radialGradient></defs><ellipse cx="500" cy="390" rx="470" ry="240" fill="url(#wwglow)"/>`;
+    let s = `<svg class="smc-world-scene" viewBox="0 0 1100 650" aria-label="Edifício isométrico SMC Elite" role="img"><defs><linearGradient id="wwfloor" x2="1" y2="1"><stop stop-color="#24282c"/><stop offset="1" stop-color="#0d1219"/></linearGradient><radialGradient id="wwglow"><stop stop-color="#43bae5" stop-opacity=".22"/><stop offset="1" stop-color="#43bae5" stop-opacity="0"/></radialGradient></defs><ellipse cx="500" cy="390" rx="470" ry="240" fill="url(#wwglow)"/>`;
     s += poly([p(0, 0), p(768, 0), p(768, 576), p(0, 576)], "url(#wwfloor)");
     s += poly(
       [p(0, 576), p(768, 576), p(768, 576, -22), p(0, 576, -22)],
@@ -75,9 +75,9 @@
       "#121821",
     );
     for (let x = 0; x <= 768; x += 32)
-      s += `<path d="M${p(x, 0)} L${p(x, 576)}" stroke="#d7b879" opacity=".075"/>`;
+      s += `<path d="M${p(x, 0)} L${p(x, 576)}" stroke="#4bbce6" opacity=".075"/>`;
     for (let y = 0; y <= 576; y += 32)
-      s += `<path d="M${p(0, y)} L${p(768, y)}" stroke="#d7b879" opacity=".075"/>`;
+      s += `<path d="M${p(0, y)} L${p(768, y)}" stroke="#4bbce6" opacity=".075"/>`;
     for (const r of rooms) {
       const { x, y, w, h } = r;
       s += `<g class="smc-world-building" data-building="${r.id}">`;
@@ -105,14 +105,14 @@
           ],
           "#33414a",
         );
-        s += `<path d="M${p(xx + 3, yy + 3, 37)} L${p(xx + 22, yy + 3, 37)} L${p(xx + 22, yy + 3, 23)} L${p(xx + 3, yy + 3, 23)} Z" fill="#142b35" stroke="#b39760"/>`;
-        s += `<circle cx="${project(xx + 8, yy + 38).x}" cy="${project(xx + 8, yy + 38).y - 8}" r="6" fill="#4e4734"/>`;
+        s += `<path d="M${p(xx + 3, yy + 3, 37)} L${p(xx + 22, yy + 3, 37)} L${p(xx + 22, yy + 3, 23)} L${p(xx + 3, yy + 3, 23)} Z" fill="#142b35" stroke="#30b3e3"/>`;
+        s += `<circle cx="${project(xx + 8, yy + 38).x}" cy="${project(xx + 8, yy + 38).y - 8}" r="6" fill="#1f4763"/>`;
       }
       const d = project(...r.door);
-      s += `<ellipse class="smc-world-door" data-door="${r.id}" cx="${d.x}" cy="${d.y}" rx="22" ry="10" fill="${r.future ? "#38404a" : "#b89b5c"}" opacity=".6"/><path d="M${p(x, y + h)} L${p(x + w, y + h)} L${p(x + w, y + h, 8)}" fill="none" stroke="#d8b777" stroke-width="2"/></g>`;
+      s += `<ellipse class="smc-world-door" data-door="${r.id}" cx="${d.x}" cy="${d.y}" rx="22" ry="10" fill="${r.future ? "#38404a" : "#31b3e3"}" opacity=".6"/><path d="M${p(x, y + h)} L${p(x + w, y + h)} L${p(x + w, y + h, 8)}" fill="none" stroke="#4abce6" stroke-width="2"/></g>`;
     }
     const center = project(384, 288);
-    s += `<ellipse cx="${center.x}" cy="${center.y}" rx="65" ry="30" fill="#12191f" stroke="#a48a56"/><text x="${center.x}" y="${center.y + 4}" text-anchor="middle" fill="#d9bb7d" font-size="16" font-family="sans-serif" letter-spacing="3">SMC ELITE</text><g class="smc-world-avatar" id="smc-world-avatar" aria-hidden="true"><ellipse cy="3" rx="13" ry="6" fill="#0009"/><g class="smc-world-avatar-body"><path d="M-6,-15 L-7,0 M6,-15 L7,0" stroke="#d5b578" stroke-width="6" stroke-linecap="round"/><rect x="-10" y="-35" width="20" height="23" rx="6" fill="#222e39" stroke="#ddbd77"/><path d="M-11,-29 L-15,-17 M11,-29 L15,-17" stroke="#bfa36b" stroke-width="5" stroke-linecap="round"/><rect x="-15" y="-63" width="30" height="28" rx="13" fill="#1a2027" stroke="#ddbd77" stroke-width="2"/><rect x="-11" y="-58" width="22" height="15" rx="7" fill="#080d13"/><path d="M-7,-50 Q-4,-54 -1,-50 M2,-50 Q5,-54 8,-50" fill="none" stroke="#e9c883" stroke-width="2"/></g></g></svg>`;
+    s += `<ellipse cx="${center.x}" cy="${center.y}" rx="65" ry="30" fill="#12191f" stroke="#1ea9dc"/><text x="${center.x}" y="${center.y + 4}" text-anchor="middle" fill="#50bee7" font-size="16" font-family="sans-serif" letter-spacing="3">SMC ELITE</text><g class="smc-world-avatar" id="smc-world-avatar" aria-hidden="true"><ellipse cy="3" rx="13" ry="6" fill="#0009"/><g class="smc-world-avatar-body"><path d="M-6,-15 L-7,0 M6,-15 L7,0" stroke="#48bbe6" stroke-width="6" stroke-linecap="round"/><rect x="-10" y="-35" width="20" height="23" rx="6" fill="#222e39" stroke="#4ebee7"/><path d="M-11,-29 L-15,-17 M11,-29 L15,-17" stroke="#3eb8e5" stroke-width="5" stroke-linecap="round"/><rect x="-15" y="-63" width="30" height="28" rx="13" fill="#1a2027" stroke="#4ebee7" stroke-width="2"/><rect x="-11" y="-58" width="22" height="15" rx="7" fill="#080d13"/><path d="M-7,-50 Q-4,-54 -1,-50 M2,-50 Q5,-54 8,-50" fill="none" stroke="#64c6ea" stroke-width="2"/></g></g></svg>`;
     return s;
   }
   class MapController {

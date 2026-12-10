@@ -242,7 +242,7 @@ body.elitex-unified #main:has(> .reference-home) {
   gap: 28px !important;
   padding: 34px 28px 28px !important;
   min-height: calc(100dvh - 82px) !important;
-  background: #020a0e url("elitex-workstation.png") left center/cover no-repeat !important;
+  background: #020a0e url("smc-workstation.png") left center/cover no-repeat !important;
   isolation: isolate;
   position: relative;
   overflow: hidden;
@@ -347,7 +347,7 @@ body.elitex-unified #main:has(> .reference-home) {
   padding-top: 4px;
 }
 .reference-brief-icon.focus {
-  color: #e9c35a;
+  color: #3fb8e5;
 }
 .reference-brief-row > div {
   min-width: 0;
@@ -443,9 +443,9 @@ body.elitex-unified #main:has(> .reference-home) {
   border-color: #b32c5077;
 }
 .reference-event b.impact-medium {
-  color: #efcf91;
-  background: #63401155;
-  border-color: #99762488;
+  color: #75ccec;
+  background: #11416355;
+  border-color: #24689988;
 }
 .reference-event b.impact-low {
   color: #7ed9ba;
@@ -615,7 +615,7 @@ body.elitex-unified #main:has(> .reference-home) {
 body.elitex-unified::before {
   background:
     linear-gradient(105deg, #020a0ef2, #03151cf3),
-    url("elitex-workstation.png") center/cover no-repeat;
+    url("smc-workstation.png") center/cover no-repeat;
 }
 body.elitex-unified.terminal-collapsed {
   --sidebar-width: 76px;
@@ -1028,13 +1028,13 @@ body.elitex-unified textarea {
   vertical-align: middle;
 }
 .asset-gold {
-  color: #f2c55c;
+  color: #40c0f0;
 }
 .asset-silver {
   color: #c7d6df;
 }
 .asset-crypto {
-  color: #f3ba58;
+  color: #3bc0f1;
 }
 .asset-fx {
   color: #52dcc5;
@@ -1323,7 +1323,7 @@ body.elitex-unified textarea {
   color: #ff647c;
 }
 .elite-analysis-coach-grid section:nth-child(3) .elite-icon {
-  color: #f2c55c;
+  color: #40c0f0;
 }
 .elite-analysis-coach > small {
   display: block;
@@ -1896,7 +1896,7 @@ body.elitex-unified .elite-dash-metrics .k {
 body:has(.elite-dashboard)::before {
   background:
     linear-gradient(100deg, #020b10f5, #031218ed),
-    url("elitex-workstation.png") center/cover no-repeat;
+    url("smc-workstation.png") center/cover no-repeat;
 }
 .elite-dashboard .chart-readout {
   position: absolute;

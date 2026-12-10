@@ -12,7 +12,7 @@
   --muted: #88919e;
   --positive: #00d6a0;
   --negative: #f23645;
-  --warning: #f0b85a;
+  --warning: #3ebeed;
   --bg: var(--workspace);
   --card: var(--surface);
   --tx: var(--text);
@@ -837,8 +837,8 @@ th[aria-sort="descending"] button {
   gap: 10px;
 }
 .share-r-needed {
-  border-color: #f0b85a45;
-  background: #f0b85a07;
+  border-color: #3ebeed45;
+  background: #3ebeed07;
   border-radius: 10px;
   padding: 12px;
 }
@@ -980,8 +980,8 @@ details > summary {
   font: 12px var(--mono);
 }
 .ta-event-warning {
-  background: #f0b85a09;
-  border-color: #f0b85a40;
+  background: #3ebeed09;
+  border-color: #3ebeed40;
   color: var(--warning);
   font-size: 11px;
   border-radius: 10px;
@@ -1532,7 +1532,7 @@ body::after {
 body::before {
   background:
     radial-gradient(ellipse at 75% 8%, #c3d8e818, transparent 46%),
-    radial-gradient(ellipse at 32% 83%, #c9ac770d, transparent 43%),
+    radial-gradient(ellipse at 32% 83%, #3eb8e50d, transparent 43%),
     radial-gradient(ellipse at 96% 70%, #adb9c610, transparent 40%);
   animation: oled-drift 32s ease-in-out infinite alternate;
   will-change: transform;
@@ -2127,9 +2127,9 @@ dialog {
   background: #f236450d;
 }
 .ta-volatility-moderate {
-  color: #f0c46f;
-  border-color: #f0b85a40;
-  background: #f0b85a0e;
+  color: #53c4ed;
+  border-color: #3ebeed40;
+  background: #3ebeed0e;
 }
 .ta-volatility-high {
   color: #62dfb9;
@@ -3398,7 +3398,7 @@ td {
   width: max-content;
   max-width: calc(100vw - 28px);
   padding: 14px 20px;
-  border: 1px solid #b99a58;
+  border: 1px solid #2eb2e3;
   border-radius: 10px;
   background: #12221eee;
   color: #e7f3e9;
@@ -3418,7 +3418,7 @@ td {
   position: sticky;
   top: 0;
   z-index: 8;
-  border: 1px solid #9b7b43;
+  border: 1px solid #3478aa;
   border-radius: 8px;
   padding: 12px;
   background: #12211e;

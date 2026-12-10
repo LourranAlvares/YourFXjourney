@@ -43,7 +43,7 @@ body.smc-shell .growth-emotions button {
 body.smc-shell .growth-guidance {
   padding: 14px;
   border-left: 2px solid var(--gold);
-  background: #d7b98209;
+  background: #53bfe809;
 }
 .growth-form-grid {
   display: grid;
@@ -139,7 +139,7 @@ body.smc-shell .growth-insights-host #growth-insights {
 .growth-settings-host > summary,
 .growth-insights-host > summary {
   cursor: pointer;
-  color: #d6bd8b;
+  color: #5ac2e8;
   font-size: 13px;
 }
 .growth-prompt {
@@ -149,7 +149,7 @@ body.smc-shell .growth-insights-host #growth-insights {
   flex-wrap: wrap;
   padding: 10px 14px;
   background: #17191f;
-  border: 1px solid #665332;
+  border: 1px solid #245274;
   border-radius: 10px;
   margin: 10px 0;
   font-size: 12px;
@@ -261,7 +261,7 @@ body.smc-shell #growth-review-dialog {
 }
 body.smc-shell .growth-category [aria-pressed="true"] {
   border-color: var(--gold);
-  color: #e3c68d;
+  color: #67c7ea;
 }
 .growth-achievement-grid {
   display: grid;
@@ -298,13 +298,13 @@ body.smc-shell .growth-achievement {
 .growth-medal svg {
   width: 30px;
   height: 30px;
-  color: #8b806b;
+  color: #1ea6d8;
 }
 .earned .growth-medal svg {
   color: var(--gold);
 }
 body.smc-shell .growth-achievement.earned {
-  border-color: #6d5936;
+  border-color: #26587d;
 }
 .growth-award-toast {
   display: flex;
@@ -313,7 +313,7 @@ body.smc-shell .growth-achievement.earned {
   flex-wrap: wrap;
   font-size: 12px;
   padding: 12px;
-  border: 1px solid #7d6740;
+  border: 1px solid #2c6791;
   border-radius: 10px;
   background: #1c1b19;
   margin: 12px 0;
@@ -341,7 +341,7 @@ body.smc-shell #growth-dialog.growth-certificate-dialog {
 .growth-rules > summary,
 .growth-cert-history > summary {
   cursor: pointer;
-  color: #d5bd8f;
+  color: #5dc3e9;
 }
 @media (max-width: 1050px) {
   .growth-achievement-grid {

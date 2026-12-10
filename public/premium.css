@@ -865,7 +865,7 @@ body:has(.elite-scene) .terminal-market-backdrop {
     );
   grid-template-rows: 1fr auto;
   gap: 24px;
-  background: #03080b url("elitex-office-scene.png") center center/cover
+  background: #03080b url("smc-assistant-hero.png") center center/cover
     no-repeat;
   overflow: hidden;
 }
@@ -1350,7 +1350,7 @@ body.elitex-unified::before {
   pointer-events: none;
   background:
     linear-gradient(100deg, #020a0ee8, #061317ed),
-    url("elitex-office-scene.png") center/cover no-repeat;
+    url("smc-assistant-hero.png") center/cover no-repeat;
 }
 body.elitex-unified main {
   min-height: 100dvh;
@@ -1843,7 +1843,7 @@ body.elitex-unified .terminal-gridline {
   color: #d1dfdb;
 }
 .elite-momentum-tip[data-tone="caution"] {
-  border-left: 2px solid #d9b26f;
+  border-left: 2px solid #44bae5;
   padding-left: 10px;
 }
 .scene-focus .elite-momentum-method {

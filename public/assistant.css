@@ -368,7 +368,7 @@ dialog {
   margin-top: 10px;
 }
 .ta-event-high {
-  border-left: 2px solid #f0b85a;
+  border-left: 2px solid #3ebeed;
   padding-left: 14px;
 }
 .ta-event-warning,
@@ -377,7 +377,7 @@ dialog {
   border: 1px solid #a0a7b230;
   border-radius: 8px;
   padding: 12px 14px;
-  color: #f0b85a;
+  color: #3ebeed;
   font-size: 12px;
   line-height: 1.8;
   margin: 14px 0;

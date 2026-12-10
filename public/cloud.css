@@ -289,7 +289,7 @@
 }
 .reference-connection[data-cloud-state="saving"] i,
 .reference-connection[data-cloud-state="pending"] i {
-  background: #e1b95d;
+  background: #3eb8e5;
 }
 .reference-connection[data-cloud-state="error"] i,
 .reference-connection[data-cloud-state="conflict"] i {

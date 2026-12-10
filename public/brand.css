@@ -1,0 +1,230 @@
+/* SMC Elite shared surfaces and interaction colors. */
+:root {
+  --gold: #24cdf5;
+  --gold-bright: #8beaff;
+  --gold-muted: #2379ac;
+  --smc-bg: #050912;
+  --smc-panel: #0a1422;
+  --smc-line: #19344c;
+  --chart-positive: #23c9f1;
+  --ring-track: #153049;
+  --brand-edge: #1c4668;
+  --brand-primary: linear-gradient(155deg, #19b8e4, #1268d3);
+}
+
+body.smc-shell,
+body.account-page {
+  --surface: #0a1523;
+  --workspace: #050912;
+  --elevated: #112236;
+  --border: #1a354e;
+  --hover: #10263a;
+  --secondary: #a9bed2;
+  --elite-panel: linear-gradient(145deg, #0c1b2a, #08111d);
+  color: #edf6ff;
+  background-color: var(--workspace);
+  color-scheme: dark;
+}
+
+body.smc-shell::before,
+body:has(.elite-dashboard).smc-shell::before {
+  background: radial-gradient(ellipse at top right, #0b2138, transparent 52%), #050912;
+}
+
+body.smc-shell header {
+  background: linear-gradient(160deg, #071525, #050a13 70%) !important;
+  border-color: #162f47;
+}
+
+body.smc-shell header h1 {
+  height: 66px;
+  margin-bottom: 12px !important;
+}
+
+body.smc-shell header h1 .smc-logo {
+  width: 166px;
+  height: 64px;
+}
+
+body.smc-shell #nav button.on {
+  color: #effaff;
+  border-color: #1b486e;
+  background: linear-gradient(105deg, #0c3352, #092039);
+  box-shadow: inset 3px 0 #24cdf5, inset 12px 0 18px -16px #24cdf5;
+}
+
+body.smc-shell #nav button.on svg {
+  color: #52daff;
+}
+
+body.smc-shell .reference-topbar {
+  border-color: #15334d;
+  background: #07111e;
+}
+
+body.smc-shell #main :is(.scene-card, .card),
+body.smc-shell dialog,
+.account-page .account-card {
+  border-color: var(--brand-edge);
+}
+
+body.smc-shell .scene-card,
+.account-page .account-card {
+  background: var(--elite-panel);
+  box-shadow: inset 0 1px #ffffff09, 0 8px 24px #01050b44;
+}
+
+.account-page .cloud-primary {
+  background: var(--brand-primary);
+  border-color: #64e0ff;
+  color: #fff;
+}
+
+body.account-page {
+  background: linear-gradient(90deg, #05091245, #050912 72%),
+    url("smc-assistant-hero.png") left center / auto 100% fixed no-repeat, #050912;
+}
+
+.account-page .account-intro h1 {
+  color: #eff8ff;
+  max-width: 13ch;
+}
+
+.account-page .account-brand img {
+  width: min(230px, 64vw);
+}
+
+body.smc-shell :focus-visible,
+body.account-page :focus-visible {
+  outline-color: #71e6ff;
+}
+
+@media (hover: hover) {
+  body.smc-shell #main :is(.card, .scene-card):hover,
+  body.smc-shell :is(button, summary):not(:disabled):hover,
+  body.account-page button:not(:disabled):hover {
+    border-color: #238bc3;
+    box-shadow: inset 0 1px #81e8ff29, 0 0 15px #159ee328;
+  }
+}
+
+.smc-home .smc-hero-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.smc-home .smc-desk.reference-left {
+  min-height: 0 !important;
+  flex-basis: auto;
+  padding: clamp(18px, 3vw, 36px) !important;
+  border: 1px solid #1a3855;
+  background: #030710;
+}
+
+.smc-home .smc-office-scene {
+  background: linear-gradient(90deg, #030710 8%, #030710ed 33%, #03071000 63%),
+    url("smc-assistant-hero.png") right center / 70% auto no-repeat, #030710;
+}
+
+.smc-home .smc-office-scene::after {
+  background: linear-gradient(0deg, #06204763, transparent 16%);
+}
+
+.smc-home .scene-greeting {
+  width: min(53%, 580px) !important;
+}
+
+.smc-home .scene-greeting h1,
+.smc-home .scene-greeting h1 small,
+.smc-home .scene-greeting h1 span {
+  display: inline;
+  font-size: 15px !important;
+  color: #f2f7ff;
+}
+
+.smc-home .scene-greeting h1 span {
+  margin-inline-start: .35em;
+}
+
+.smc-brand-title {
+  margin-top: 12px;
+  color: #f4faff;
+  font-size: clamp(34px, 5.1vw, 74px);
+  font-weight: 850;
+  line-height: 1.05;
+  letter-spacing: -.055em;
+  white-space: nowrap;
+}
+
+.smc-brand-title strong {
+  color: #21d9ff;
+  text-shadow: 0 0 24px #06aaf067;
+}
+
+.smc-home .scene-greeting .smc-brand-values {
+  margin: 7px 0 12px;
+  color: #79e7ff;
+  font-size: clamp(12px, 1.4vw, 18px) !important;
+}
+
+.smc-brand-values b {
+  margin-inline: .28em;
+}
+
+.smc-home .reference-workspace-actions {
+  margin-top: 16px !important;
+}
+
+.smc-home .elite-function-actions button:first-child {
+  color: #f4fbff;
+  border-color: #369fd3;
+  background: var(--brand-primary);
+}
+
+.smc-home .elite-function-actions button:first-child svg {
+  color: inherit;
+}
+
+.smc-home .reference-right {
+  display: grid;
+  grid-template: auto / repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+@media (max-width: 1200px) {
+  .smc-home .reference-right {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  body.smc-shell header h1 {
+    height: 48px;
+  }
+
+  body.smc-shell header h1 .smc-logo {
+    width: 132px;
+    height: 48px;
+  }
+
+  body.account-page {
+    background: radial-gradient(ellipse at top, #102a49, #050912 66%);
+  }
+
+  .smc-home .smc-desk.reference-left {
+    padding-top: clamp(134px, 42vw, 260px) !important;
+  }
+
+  .smc-home .smc-office-scene {
+    background: linear-gradient(0deg, #030710 8%, #03071000 82%),
+      url("smc-assistant-hero.png") center top / 100% auto no-repeat, #030710;
+  }
+
+  .smc-home .scene-greeting {
+    width: 100% !important;
+  }
+
+  .smc-home .reference-right {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
