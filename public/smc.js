@@ -153,24 +153,78 @@ function smcMarketSessions() {
   return smcHomeCard("clock", "Sessões do Mercado", `<ul class="home-session-list">${content.join("")}</ul><small class="home-card-foot">Horários de referência · ${esc(zone)}</small>`);
 }
 
+function riskReturnCurrency(trade = null) {
+  const accountId = trade && PanelEngine.account(trade);
+  const account = accountId && (S.tradingAccounts || []).find((row) => String(row.id) === accountId);
+  const currency = trade?.currency || account?.currency || S.currency;
+  return /^[A-Z]{3}$/.test(currency || "") ? currency : "";
+}
+
+function riskReturnSuggestion(trade = null) {
+  const value = S.riskReturn?.suggestions?.[riskReturnCurrency(trade)];
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function smcOpenRiskReturn() {
+  const owner = K;
+  const currency = riskReturnCurrency();
+  const suggestion = riskReturnSuggestion();
+  const dialog = growthDialog("Configurar risco e retorno", `
+    <p>O Resumo da Semana e o Dashboard usam o R do Diário. Primeiro, dividem o P&amp;L líquido pelo risco monetário inicial ou usam o R líquido informado. Quando esses dados faltam, o cálculo por preços usa os níveis da operação disponíveis e não desconta custos. Por exemplo, um P&amp;L de −20 com risco inicial de 40 resulta em −0,5R.</p>
+    <form class="home-goal-form">
+      <label class="risk-return-option"><input type="checkbox" name="includePrices" ${S.riskReturn?.includePrices !== false ? "checked" : ""}> Incluir R por preços quando faltar R líquido</label>
+      ${currency ? `<label>Risco inicial sugerido · ${esc(currency)}
+        <input type="text" inputmode="decimal" name="risk" value="${suggestion === null ? "" : esc(suggestion)}" placeholder="Opcional">
+      </label><p>Essa sugestão aparece no Diário. Aplique apenas quando o valor corresponder ao risco inicial da operação.</p>` :
+        "<p>Defina a moeda da conta no perfil para salvar uma sugestão de risco monetário.</p>"}
+      <button class="b" type="submit">Salvar configuração</button>
+    </form>`);
+  const form = dialog.querySelector("form");
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (owner !== K) return;
+    const raw = form.elements.risk?.value.trim() || "";
+    const risk = diaryNumericValue(raw);
+    const status = dialog.querySelector("[role=status]");
+    if (raw && !(risk > 0)) {
+      status.textContent = "Informe um risco inicial maior que zero ou deixe o campo vazio.";
+      return;
+    }
+    const suggestions = { ...S.riskReturn?.suggestions };
+    if (currency) {
+      if (risk === null) delete suggestions[currency];
+      else suggestions[currency] = risk;
+    }
+    const next = {
+      ...S,
+      riskReturn: { includePrices: form.elements.includePrices.checked, suggestions },
+    };
+    try {
+      persistState(next);
+    } catch {
+      status.textContent = "Não foi possível salvar a configuração. Tente novamente.";
+      return;
+    }
+    S = next;
+    dialog.close();
+    R();
+  };
+}
+
 function smcWeekCard(week, routine) {
-  let total = 0;
-  const values = week.current.slice().sort((a, b) => a.close.localeCompare(b.close))
-    .map(realizedTradeR).filter((r) => r.value !== null && r.source !== "price")
-    .map((r) => total += r.value);
   const risk = week.r;
   const displayR = (value) => value === null ? "—" : shareR(value).replace(".", ",");
   return smcHomeCard("ana", "Resumo da Semana", `
     <div class="home-week-result"><strong class="${risk.total === null ? "" : cl(risk.total)}">${displayR(risk.total)}</strong>
-      ${eliteDashSpark([0, ...values], "#23cdf5")}</div>
+      ${eliteDashSpark([0, ...risk.curve], "#23cdf5")}</div>
     <dl class="home-week-metrics">
       <div><dt>Trades</dt><dd>${week.stats.n}</dd></div>
       <div><dt>Win rate</dt><dd>${week.stats.n ? week.stats.wr.toFixed(1).replace(".", ",") + "%" : "—"}</dd></div>
       <div><dt>R médio</dt><dd>${displayR(risk.avg)}</dd></div>
       <div><dt>Performance</dt><dd class="${risk.total === null ? "" : cl(risk.total)}">${displayR(risk.total)}</dd></div>
-    </dl>${risk.n < week.stats.n ? `<small class="home-card-foot">${risk.n}/${week.stats.n} com R líquido conhecido</small>` : ""}
+    </dl>${risk.n < week.stats.n || risk.priceN || risk.estimatedN ? `<small class="home-card-foot">${smcRiskCoverage(week)}${risk.priceN ? " · sem custos no R por preços" : ""}${risk.estimatedN ? " · inclui P&amp;L estimado" : ""}</small>` : ""}
     ${smcWeeklyGoal(routine)}`,
-    '<button onclick="growthOpenReview(\'week\')">Semana atual</button>');
+    '<div class="home-week-controls"><button onclick="growthOpenReview(\'week\')">Semana atual</button><button onclick="smcOpenRiskReturn()">Configurar R</button></div>');
 }
 
 function smcRecentClosedTrades() {
@@ -236,14 +290,21 @@ function smcDecisionCard() {
       '<p>Registre como você está se sentindo antes de operar.</p>',
     '<button onclick="growthCheckin()">Check-in</button>');
 }
+function smcRiskCoverage(week) {
+  const { n, priceN } = week.r;
+  return priceN
+    ? `${n}/${week.stats.n} com R (${priceN} por preços)`
+    : `${n}/${week.stats.n} com R líquido`;
+}
+
 function smcMetricsCoverage(week) {
   const count = week.stats.n;
   const complete = count > 0 && week.r.n === count && week.process.plan.n === count;
   const message = count === 0
     ? "Registre ativo, fechamento e resultado líquido para começar."
     : complete
-      ? "Todas as operações fechadas da semana têm R líquido e avaliação do plano."
-      : `${week.r.n}/${count} com R líquido · ${week.process.plan.n}/${count} com avaliação do plano`;
+      ? `${smcRiskCoverage(week)} · todas com avaliação do plano.`
+      : `${smcRiskCoverage(week)} · ${week.process.plan.n}/${count} com avaliação do plano`;
   return `<section class="scene-card home-coverage">
     <div><h2>Dados da sua semana</h2><p>${esc(message)}</p></div>
     <button class="b s" onclick="smcOpenMetricsCoverage()">${count && !complete ? "Completar registros" : "Como as métricas são calculadas"}</button>
@@ -254,23 +315,24 @@ function smcOpenMetricsCoverage(scope = "week") {
   const recent = scope === "recent";
   const process = recent ? panelProcess(smcRecentClosedTrades()) : taDailyWeekStats().process;
   const pending = process.checked.flatMap(({ t, c }) => {
-    const r = realizedTradeR(t);
+    const r = performanceTradeR(t);
     const missing = [
-      !recent && (r.value === null || r.source === "price") ? "R líquido" : "",
+      !recent && r.value === null ? (r.source === "excluded" ? "R por preços desativado" : "Dados para calcular R") : "",
       c.plan == null ? "Avaliação do plano" : "",
     ].filter(Boolean);
     return missing.length ? [{ t, missing }] : [];
   }).sort((a, b) => b.t.close.localeCompare(a.t.close));
   growthDialog(recent ? "Avaliar aderência ao plano" : "Dados das métricas", `
     <p><strong>Resultado e taxa de acerto:</strong> registre o fechamento e o P&amp;L líquido, incluindo empates. O ativo, a estratégia e o setup permitem detalhar o Painel.</p>
-    <p><strong>R líquido:</strong> preencha o risco inicial na moeda da operação ou informe o R líquido realizado. O Painel também identifica separadamente o R por preços, que não inclui custos.</p>
+    <p><strong>R líquido:</strong> preencha o risco inicial na moeda da operação ou informe o R líquido realizado. Em Configurar R, você pode incluir operações calculadas por preços, sem descontar custos.</p>
     <p><strong>Aderência:</strong> avalie se seguiu o plano na ficha da operação. Registros sem avaliação aparecem separados e podem deixar a cobertura insuficiente para calcular a taxa.</p>
     <p><strong>Retorno e saldo:</strong> confirme o capital inicial da conta e registre depósitos e saques em Risco &amp; Capital.</p>
     ${recent && !pending.length ? `<p>${process.checked.length ? "As operações recentes já foram avaliadas." : "Nenhuma operação fechada para avaliar."}</p>` : ""}
     ${pending.length ? `<ul class="home-coverage-list">${pending.slice(0, 12).map(({ t, missing }) =>
       `<li><span><strong>${esc(t.symbol || "Operação")}</strong> · ${esc(day(t))}<br><small>${missing.join(" · ")}</small></span><button class="b s" data-id="${esc(t.id)}" onclick="this.closest('dialog').close();taGo('trades');edit(this.dataset.id)">Editar operação</button></li>`
     ).join("")}</ul>` : ""}
-    <div class="row"><button class="b s" onclick="this.closest('dialog').close();taGo('trades')">Abrir Diário</button>
+    <div class="row"><button class="b s" onclick="smcOpenRiskReturn()">Configurar R</button>
+    <button class="b s" onclick="this.closest('dialog').close();taGo('trades')">Abrir Diário</button>
     <button class="b s" onclick="this.closest('dialog').close();taGo('dash');panelSwitch('capital')">Risco &amp; Capital</button></div>`);
 }
 

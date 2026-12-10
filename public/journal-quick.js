@@ -157,6 +157,18 @@ function journalQuickRefresh(showPrices = false) {
         ),
       ),
     );
+  const suggestion = document.getElementById("journal-suggest-risk");
+  const risk = riskReturnCurrency(cur) === riskReturnCurrency() ? riskReturnSuggestion(cur) : null;
+  suggestion.hidden = risk === null ||
+    !!document.getElementById("f_risk").value.trim() ||
+    !!document.getElementById("f_realizedR").value.trim();
+  if (!suggestion.hidden) {
+    suggestion.textContent = `Usar risco sugerido: ${risk.toLocaleString("pt-BR")} ${riskReturnCurrency()}`;
+    suggestion.onclick = () => {
+      journalQuickChoice("risk", risk);
+      document.getElementById("f_risk").focus();
+    };
+  }
   const prices = document.getElementById("journal-prices");
   if (
     showPrices === true &&
@@ -326,6 +338,9 @@ function journalQuickMount() {
   prices.innerHTML =
     '<summary>Risco, R realizado e preços · opcional</summary><p class="muted-note">Para calcular R líquido, informe o risco inicial na moeda do resultado ou o R líquido realizado.</p><div class="fg"></div>';
   hint.after(prices);
+  prices.querySelector(".fg").insertAdjacentHTML("beforebegin",
+    '<button class="b s" type="button" id="journal-suggest-risk" hidden></button>');
+
   for (const key of ["risk", "realizedR", "entry", "stop", "target", "plannedRR", "size"])
     prices
       .querySelector(".fg")

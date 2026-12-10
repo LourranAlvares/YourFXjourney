@@ -373,7 +373,7 @@ async function eliteCloudLoadRemote() {
 }
 function eliteCloudHasHistory(data) {
   return !!(data?.trades?.length || data?.tradingPlans?.length ||
-    data?.tradeDrafts?.length || data?.diaryEntries?.length || data?.homeRoutine);
+    data?.tradeDrafts?.length || data?.diaryEntries?.length || data?.homeRoutine || data?.riskReturn);
 }
 function eliteCloudLegacy() {
   if (eliteCloud.user?.role !== "admin") return null;

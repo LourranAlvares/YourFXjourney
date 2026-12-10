@@ -424,6 +424,12 @@ function taDailyMarketCard() {
       )}</div><details class="ta-method"><summary>Como a volatilidade é classificada</summary><p class="muted-note">${esc(state.data.method?.name || "Método não informado pelo servidor")}. ${state.data.method ? `Baixa abaixo de ${Number(state.data.method.lowBelow)}%; alta a partir de ${Number(state.data.method.highFrom)}%. As demais leituras são moderadas.` : ""} As cores representam intensidade, não direção nem sinal de entrada. Classificação quantitativa, sem previsão de direção.</p></details>`
   }${taDailySource(state.data)}</section>`;
 }
+function performanceTradeR(trade) {
+  const result = realizedTradeR(trade);
+  if (result.source !== "price" || S.riskReturn?.includePrices !== false) return result;
+  return { value: null, source: "excluded", reason: "R por preços desativado nas preferências do Dashboard." };
+}
+
 function taDailyWeekStats() {
   const today = taDailyDate(),
     weekday = taDailyParts().weekday,
@@ -438,14 +444,19 @@ function taDailyWeekStats() {
     stats = st(current),
     process = typeof panelProcess === "function" ? panelProcess(current) : insProcess(current);
   function risk(rows) {
-    const details = rows.map(realizedTradeR),
-      known = details.filter((r) => r.value !== null && r.source !== "price"),
-      total = known.reduce((sum, r) => sum + r.value, 0);
+    const results = rows.slice().sort((a, b) => a.close.localeCompare(b.close))
+      .map((t) => ({ ...performanceTradeR(t), estimatedPnl: t.est === true }))
+      .filter((r) => r.value !== null);
+    let total = 0;
+    const curve = results.map((r) => total += r.value);
     return {
-      n: known.length,
-      total: known.length ? total : null,
-      avg: known.length ? total / known.length : null,
-      complete: rows.length > 0 && known.length === rows.length,
+      n: results.length,
+      priceN: results.filter((r) => r.source === "price").length,
+      estimatedN: results.filter((r) => r.source === "net" && r.estimatedPnl).length,
+      total: results.length ? total : null,
+      avg: results.length ? total / results.length : null,
+      complete: rows.length > 0 && results.length === rows.length,
+      curve,
     };
   }
   return {
@@ -617,8 +628,8 @@ function vHomeDetails() {
     trend =
       week.current.length >= 5 &&
       week.previous.length >= 5 &&
-      week.r.complete &&
-      week.previousR.complete
+      week.r.complete && !week.r.priceN &&
+      week.previousR.complete && !week.previousR.priceN
         ? `Média de R ${week.r.avg > week.previousR.avg ? "maior" : week.r.avg < week.previousR.avg ? "menor" : "igual"}: ${week.previousR.avg.toFixed(2)}R → ${week.r.avg.toFixed(2)}R (${week.previous.length} e ${week.current.length} trades). Comparação descritiva de dias equivalentes.`
         : "Histórico insuficiente para comparar a tendência em R entre semanas equivalentes.",
     event = taDailyEvents().find(
@@ -646,7 +657,7 @@ function vHomeDetails() {
     )
     .join(
       "",
-    )}<button class="ta-quick-action" onclick="edit(null)"><b>Adicionar trade</b><small>Print ou registro manual</small><span aria-hidden="true">＋</span></button></div><section class="card ta-week-snapshot"><div class="section-head"><div><div class="eyebrow">Sua semana, em perspectiva</div><h2>Performance essencial</h2><p>${week.from} → ${week.to} · datas de fechamento registradas</p></div><button class="b s" onclick="taGo('dash')">Abrir analytics</button></div><div class="grid">${metric("Trades nesta semana", week.stats.n)}${metric("Win rate", week.stats.n ? week.stats.wr.toFixed(1) + "%" : "—")}${metric(week.r.complete ? "R líquido" : "R líquido parcial", week.r.total === null ? "—" : week.r.total.toFixed(2) + "R", "", `${week.r.n}/${week.stats.n} trades com R líquido; R por preço sem custos fica fora deste total`)}${metric("R médio conhecido", week.r.avg === null ? "—" : week.r.avg.toFixed(2) + "R", "", `${week.r.n}/${week.stats.n} trades`)}${metric("Profit factor", week.stats.n && (week.stats.w || week.stats.l) ? (isFinite(week.stats.pf) ? week.stats.pf.toFixed(2) : "∞") : "—", "", "Sobre resultados monetários líquidos")}${metric("Cumprimento do plano", week.process.plan.value === null ? "—" : week.process.plan.value.toFixed(0) + "%", "", `${week.process.plan.n}/${week.stats.n} trades com plano avaliado`)}</div><p class="muted-note">${esc(trend)}</p></section></details></div>`;
+    )}<button class="ta-quick-action" onclick="edit(null)"><b>Adicionar trade</b><small>Print ou registro manual</small><span aria-hidden="true">＋</span></button></div><section class="card ta-week-snapshot"><div class="section-head"><div><div class="eyebrow">Sua semana, em perspectiva</div><h2>Performance essencial</h2><p>${week.from} → ${week.to} · datas de fechamento registradas</p></div><button class="b s" onclick="taGo('dash')">Abrir analytics</button></div><div class="grid">${metric("Trades nesta semana", week.stats.n)}${metric("Win rate", week.stats.n ? week.stats.wr.toFixed(1) + "%" : "—")}${metric(week.r.priceN ? "R realizado (inclui preços)" : week.r.complete ? "R líquido" : "R líquido parcial", week.r.total === null ? "—" : week.r.total.toFixed(2) + "R", "", `${week.r.n}/${week.stats.n} trades com R${week.r.priceN ? " · inclui preços sem custos" : " líquido"}`)}${metric("R médio conhecido", week.r.avg === null ? "—" : week.r.avg.toFixed(2) + "R", "", `${week.r.n}/${week.stats.n} trades`)}${metric("Profit factor", week.stats.n && (week.stats.w || week.stats.l) ? (isFinite(week.stats.pf) ? week.stats.pf.toFixed(2) : "∞") : "—", "", "Sobre resultados monetários líquidos")}${metric("Cumprimento do plano", week.process.plan.value === null ? "—" : week.process.plan.value.toFixed(0) + "%", "", `${week.process.plan.n}/${week.stats.n} trades com plano avaliado`)}</div><p class="muted-note">${esc(trend)}</p></section></details></div>`;
 }
 function vEconomicCalendar() {
   const date = taDailyState.calendarDate || taDailyDate(),

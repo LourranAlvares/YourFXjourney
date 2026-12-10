@@ -23,7 +23,7 @@ const PANEL_HELP = {
   pf: "Lucro bruto dos trades positivos ÷ valor absoluto da perda bruta dos negativos. Só breakevens: indisponível. Ganhos sem perdas: infinito.",
   dd: "Maior queda da curva de P&L filtrada, desde um pico anterior, incluindo o ponto inicial zero. Em Risco & Capital, o drawdown histórico usa a conta inteira e ajusta o pico por fluxos de capital.",
   n: "Operações fechadas com resultado válido nos filtros. Não inclui posições abertas ou resultados ausentes.",
-  r: "O motor existente prioriza P&L líquido ÷ risco monetário inicial, depois R explícito e depois níveis de preço válidos. R derivado de preço não desconta custos. A cobertura fica sempre visível.",
+  r: "Usa P&L líquido ÷ risco monetário inicial ou R líquido informado. Quando habilitado, usa níveis de preço válidos como alternativa, sem descontar custos. A cobertura fica sempre visível.",
   capital:
     "Saldo realizado = capital inicial confirmado + P&L fechado + depósitos − retiradas registrados. Não é equity de posições abertas. Os movimentos não são lucro e não contam como trades.",
 };
@@ -45,7 +45,7 @@ function panelAdapter() {
   return {
     universe: () => insUniverse(),
     stats: st,
-    realizedR: realizedTradeR,
+    realizedR: performanceTradeR,
     session: eliteDashSessionName,
     process: panelProcess,
   };
@@ -218,7 +218,7 @@ function panelChartData(m, mode) {
   const useR = mode === "r" || eliteDashUnit === "r",
     rows = useR
       ? m.rows
-          .map((t) => ({ ...t, pnl: realizedTradeR(t).value }))
+          .map((t) => ({ ...t, pnl: performanceTradeR(t).value }))
           .filter((t) => t.pnl !== null)
       : m.rows;
   if (m.mixed && !useR) return [];
@@ -678,7 +678,7 @@ function eliteDashboardView() {
     view = PANEL_TABS.some((t) => t[0] === panelUI.view)
       ? panelUI.view
       : "overview";
-  return `<section class="elite-dashboard panel-workspace"><div class="panel-tabs" role="tablist" aria-label="Seções do Painel">${PANEL_TABS.map(([id, label], i) => `<button id="panel-tab-${id}" role="tab" aria-selected="${view === id}" aria-controls="panel-content" tabindex="${view === id ? "0" : "-1"}" onclick="panelSwitch('${id}')" onkeydown="panelTabKey(event,${i})">${label}</button>`).join("")}</div><div class="panel-coverage"><span>${m.known} de ${m.s.n} operações com R válido${m.priceR ? " · inclui R por preço sem custos" : ""}</span><span>${m.open.length ? m.open.length + " posições abertas registradas · não entram no P&L" : "Resultados fechados"}${m.rows.some((t) => t.est) ? " · inclui P&L estimado" : ""}</span></div>${m.mixed ? '<p class="panel-data-warning">Há moedas incompatíveis com a seleção. Totais monetários e razões de lucro/perda não são apresentados como conversões.</p>' : ""}<div id="panel-content" role="tabpanel" aria-labelledby="panel-tab-${view}">${view === "overview" ? panelOverview(m) : view === "performance" ? panelEfficiency(m) : view === "capital" ? panelCapital(m) : panelInsights(m)}</div><details class="card panel-method"><summary>Dados, fórmulas e limites de interpretação</summary><p>P&L é o resultado líquido registrado. Taxas já incluídas nos imports não são descontadas de novo. A moeda selecionada não executa câmbio. ${m.costN ? `${m.costN}/${m.s.n} operações têm componentes de custos separados; fluxo assinado registrado: ${panelMoney(m.costs, m)}.` : "Comissões e taxas não estão separadas nos registros legados; não são presumidas como zero."}</p><p>Win rate inclui breakevens no total. Profit factor divide ganhos pela perda bruta; expectancy é P&L líquido por operação. ${m.known}/${m.s.n} têm R válido; operações sem R não entram nos cálculos em R.</p><p>Retorno: ${esc(m.returns.method)}. Base de abertura ${esc(panelMoney(m.returns.opening, m))}. ${F.sym || F.strat || eliteDashSession || panelUI.side || panelUI.setup ? "O retorno filtrado representa uma parcela da conta, não o retorno integral." : ""}</p><p>Datas operacionais seguem os registros originais. Duração usa diferença entre horários registrados; fuso de corretora não é inferido. Contas, equity ao vivo, risco efetivo e oportunidades perdidas precisam de dados explícitos para aparecer.</p></details></section>`;
+  return `<section class="elite-dashboard panel-workspace"><div class="panel-tabs" role="tablist" aria-label="Seções do Painel">${PANEL_TABS.map(([id, label], i) => `<button id="panel-tab-${id}" role="tab" aria-selected="${view === id}" aria-controls="panel-content" tabindex="${view === id ? "0" : "-1"}" onclick="panelSwitch('${id}')" onkeydown="panelTabKey(event,${i})">${label}</button>`).join("")}</div><div class="panel-coverage"><span>${m.known} de ${m.s.n} operações com R válido${m.priceR ? " · inclui R por preço sem custos" : ""}</span><span>${m.open.length ? m.open.length + " posições abertas registradas · não entram no P&L" : "Resultados fechados"}${m.rows.some((t) => t.est) ? " · inclui P&L estimado" : ""}</span><button class="b s" onclick="smcOpenRiskReturn()">Configurar R</button></div>${m.mixed ? '<p class="panel-data-warning">Há moedas incompatíveis com a seleção. Totais monetários e razões de lucro/perda não são apresentados como conversões.</p>' : ""}<div id="panel-content" role="tabpanel" aria-labelledby="panel-tab-${view}">${view === "overview" ? panelOverview(m) : view === "performance" ? panelEfficiency(m) : view === "capital" ? panelCapital(m) : panelInsights(m)}</div><details class="card panel-method"><summary>Dados, fórmulas e limites de interpretação</summary><p>P&L é o resultado líquido registrado. Taxas já incluídas nos imports não são descontadas de novo. A moeda selecionada não executa câmbio. ${m.costN ? `${m.costN}/${m.s.n} operações têm componentes de custos separados; fluxo assinado registrado: ${panelMoney(m.costs, m)}.` : "Comissões e taxas não estão separadas nos registros legados; não são presumidas como zero."}</p><p>Win rate inclui breakevens no total. Profit factor divide ganhos pela perda bruta; expectancy é P&L líquido por operação. ${m.known}/${m.s.n} têm R válido; operações sem R não entram nos cálculos em R.</p><p>Retorno: ${esc(m.returns.method)}. Base de abertura ${esc(panelMoney(m.returns.opening, m))}. ${F.sym || F.strat || eliteDashSession || panelUI.side || panelUI.setup ? "O retorno filtrado representa uma parcela da conta, não o retorno integral." : ""}</p><p>Datas operacionais seguem os registros originais. Duração usa diferença entre horários registrados; fuso de corretora não é inferido. Contas, equity ao vivo, risco efetivo e oportunidades perdidas precisam de dados explícitos para aparecer.</p></details></section>`;
 }
 
 let panelChartObserver = null;

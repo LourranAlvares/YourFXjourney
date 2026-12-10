@@ -1150,3 +1150,23 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
     min-height: 34px;
   }
 }
+
+.home-week-controls {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0 3px;
+}
+
+.home-goal-form label.risk-return-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+}
+
+.risk-return-option input {
+  flex: 0 0 auto;
+  min-height: 0;
+  accent-color: var(--gold);
+}

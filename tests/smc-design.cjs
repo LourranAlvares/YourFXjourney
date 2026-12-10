@@ -398,6 +398,42 @@ const { chromium } = require("playwright"),
       assert(!layout.overflow, `Home horizontal overflow at ${width}px`);
       if (width === 1978) assert(layout.trailing <= 30, `blank area under Home: ${layout.trailing}px`);
     }
+    await p.clock.setFixedTime(new Date("2026-10-30T09:12:34Z"));
+    await p.evaluate(() => {
+      S.trades.push(
+        mk({ id: "audit-price-r", symbol: "GBPUSD", close: "2026-10-29T10:00",
+          pnl: 80, side: "long", entry: 100, stop: 90, exit: 120 }),
+        mk({ id: "audit-mt5-unconfirmed", symbol: "EURUSD", close: "2026-10-29T11:00",
+          pnl: 35, side: "long", entry: 100, stop: 90, exit: 120, importSource: "mt5" }),
+      );
+      taGo("home");
+    });
+    assert.match(await p.locator(".home-week-result").innerText(), /10[.,]50R/);
+    assert.match(await p.locator('[data-home-card="ana"]').innerText(), /1 por preços/);
+    assert.equal(await p.evaluate(() => performanceTradeR(S.trades.find(t => t.id === "audit-mt5-unconfirmed")).value), null);
+    await p.getByRole("button", { name: "Ver Dashboard" }).click();
+    assert.equal(await p.evaluate(() => panelModel().priceR), 1);
+    await p.getByRole("button", { name: "Configurar R", exact: true }).click();
+    const riskConfig = p.getByRole("dialog", { name: "Configurar risco e retorno" });
+    await riskConfig.getByLabel("Incluir R por preços").uncheck();
+    await riskConfig.getByLabel("Risco inicial sugerido").fill("50,00");
+    await riskConfig.getByRole("button", { name: "Salvar configuração" }).click();
+    assert.equal(await p.evaluate(() => panelModel().priceR), 0);
+    await p.reload();
+    await p.waitForSelector(".home-overview");
+    assert.match(await p.locator(".home-week-result").innerText(), /8[.,]50R/);
+    assert.equal(await p.evaluate(() => S.trades.find(t => t.id === "audit-price-r").risk), null);
+    await p.getByRole("button", { name: "Registrar Trade" }).click();
+    await p.locator("#f_symbol").fill("GBPUSD");
+    await p.locator("#f_close").fill("2026-10-30T09:00");
+    await p.locator("#f_pnl").fill("25");
+    await p.locator("#journal-prices summary").click();
+    assert.equal(await p.locator("#f_risk").inputValue(), "");
+    await p.getByRole("button", { name: /Usar risco sugerido/ }).click();
+    assert.equal(await p.locator("#f_risk").inputValue(), "50");
+    await p.locator("#dlg").getByRole("button", { name: "Salvar", exact: true }).click();
+    await p.evaluate(() => taGo("home"));
+    assert.match(await p.locator(".home-week-result").innerText(), /9[.,]00R/);
     await p.goto(base + "/account");
     await p.getByRole("button", { name: "Criar conta", exact: true }).click();
     await p.evaluate(() => document.fonts.ready);

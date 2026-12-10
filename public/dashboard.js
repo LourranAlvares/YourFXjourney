@@ -14,7 +14,7 @@ function eliteDashModel(ts) {
         rNumber(t.pnl) !== null &&
         (!eliteDashSession || eliteDashSessionName(t) === eliteDashSession),
     ),
-    known = rows.map(realizedTradeR),
+    known = rows.map(performanceTradeR),
     complete = rows.length > 0 && known.every((r) => r.value !== null);
   if (eliteDashUnit === "r" && !complete) eliteDashUnit = "money";
   const values = rows.map((t, i) => ({
@@ -122,8 +122,8 @@ function eliteDashSeries(m, mode) {
   const values =
     mode === "r" && eliteDashUnit !== "r"
       ? m.rows
-          .filter((t) => realizedTradeR(t).value !== null)
-          .map((t) => ({ ...t, pnl: realizedTradeR(t).value }))
+          .filter((t) => performanceTradeR(t).value !== null)
+          .map((t) => ({ ...t, pnl: performanceTradeR(t).value }))
       : m.values;
   let total = 0,
     peak = 0;
