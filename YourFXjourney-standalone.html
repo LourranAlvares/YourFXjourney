@@ -20584,12 +20584,24 @@ function diaryRows(universe = insUniverse(), range = diaryRange()) {
 }
 function diaryStats(rows) {
   const totals = st(rows);
-  const known = rows.map(performanceTradeR).filter((r) => r.value !== null);
-  const netR = known.reduce((sum, r) => sum + r.value, 0);
+  let known = 0;
+  let netR = 0;
+  let knownWins = 0;
+  let winsR = 0;
+  for (const trade of rows) {
+    const { value } = performanceTradeR(trade);
+    if (value === null) continue;
+    known++;
+    netR += value;
+    if (trade.pnl > 0) {
+      knownWins++;
+      winsR += value;
+    }
+  }
   const direction = Math.sign(rows[0]?.pnl ?? 0);
   const firstDifferent = direction ? rows.findIndex((t) => Math.sign(t.pnl) !== direction) : 0;
   const streak = firstDifferent < 0 ? rows.length : firstDifferent;
-  return { totals, known: known.length, netR, direction, streak };
+  return { totals, known, netR, knownWins, avgWinR: knownWins ? winsR / knownWins : null, direction, streak };
 }
 function diarySummary() {
   const rows = diaryRows();
@@ -20624,7 +20636,7 @@ function diaryHero() {
   </section>`;
 }
 function diaryMetrics(rows) {
-  const { totals, known, netR, direction, streak } = diaryStats(rows);
+  const { totals, knownWins, avgWinR, direction, streak } = diaryStats(rows);
   const tone = direction > 0 ? "g" : direction < 0 ? "r" : "";
   const streakLabel = direction > 0 ? ["ganho", "ganhos"] : ["perda", "perdas"];
   const run = streak ? streak + " " + streakLabel[streak === 1 ? 0 : 1] : "—";
@@ -20632,7 +20644,7 @@ function diaryMetrics(rows) {
     ["ana", "Resultado do período", (totals.net > 0 ? "+" : "") + money(totals.net), cl(totals.net)],
     ["exchange", "Operações", totals.n],
     ["target", "Win Rate", totals.n ? growthNum(totals.wr, 1) + "%" : "—"],
-    ["stack", "Risco x Retorno", known ? shareR(netR / known) : "—", "", `R médio realizado · ${known}/${totals.n} com R disponível`],
+    ["stack", "Retorno médio dos ganhos", avgWinR === null ? "—" : shareR(avgWinR), "", `${knownWins}/${totals.w} operações vencedoras com R disponível`],
     ["ins", "Sequência atual", run, tone],
   ];
   return `<div class="diary-metrics" aria-label="Indicadores do período">${items.map(([icon, label, value, color = "", help = ""]) =>

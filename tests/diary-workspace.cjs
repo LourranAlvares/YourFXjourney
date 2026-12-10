@@ -65,15 +65,33 @@ const { chromium } = require("playwright"),
     const metrics = p.locator(".diary-metrics");
     const saved = await p.evaluate(() => JSON.stringify(S));
     assert.equal(await metrics.locator(".diary-metric").count(), 5);
+    const avgWinR = metrics.locator(".diary-metric").filter({ hasText: "Retorno médio dos ganhos" }).locator("strong");
+    assert.equal(await avgWinR.innerText(), "+2.50R");
+    assert.match(await avgWinR.getAttribute("title"), /2\/2 operações vencedoras/);
+    const previousRiskReturn = await p.evaluate(() => {
+      const previous = S.riskReturn ?? null;
+      S.riskReturn = { ...S.riskReturn, includePrices: false };
+      R();
+      return previous;
+    });
+    assert.equal(await avgWinR.innerText(), "+3.00R");
+    assert.match(await avgWinR.getAttribute("title"), /1\/2 operações vencedoras/);
+    await p.evaluate((previous) => {
+      if (previous === null) delete S.riskReturn;
+      else S.riskReturn = previous;
+      R();
+    }, previousRiskReturn);
     await filters.getByLabel("Ativo", { exact: true }).selectOption("EURUSD");
     await filters.getByLabel("Direção", { exact: true }).selectOption("long");
     assert.equal(await entries.count(), 1);
     assert.match(await metrics.innerText(), /100%/);
+    assert.equal(await avgWinR.innerText(), "+2.00R");
     await filters.getByLabel("Resultado", { exact: true }).selectOption("-1");
     assert.equal(await entries.count(), 0);
     await filters.getByLabel("Direção", { exact: true }).selectOption("");
     assert.equal(await entries.count(), 1);
     assert.match(await metrics.innerText(), /1 perda/);
+    assert.equal(await avgWinR.innerText(), "—");
     await filters.getByLabel("Resultado", { exact: true }).selectOption("");
     const search = filters.getByRole("searchbox", { name: "Buscar operação" });
     await search.pressSequentially("confirmada");
