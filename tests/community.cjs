@@ -105,13 +105,6 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
 
     const p = analyst.page;
     await p.getByRole("button", { name: "Comunidade", exact: true }).click();
-    await p.getByRole("button", { name: "Publicar Análise" }).click();
-    const publish = p.getByRole("dialog", { name: "Publicar Análise" });
-    for (const [label, value] of [
-      ["Título", sample.title], ["Ativo", sample.symbol], ["Entrada", "199,42"],
-      ["Stop Loss", "198,98"], ["Take Profit", "200,74"], ["Análise", sample.description],
-    ]) await publish.getByLabel(label, { exact: true }).fill(value);
-    await publish.getByLabel("Timeframe", { exact: true }).selectOption("H1");
     const chart = await p.evaluate(() => {
       const canvas = Object.assign(document.createElement("canvas"), { width: 640, height: 270 });
       const c = canvas.getContext("2d");
@@ -126,10 +119,8 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
       }
       return canvas.toDataURL("image/png").split(",")[1];
     });
-    await publish.getByLabel("Imagem do gráfico (opcional)").setInputFiles({
-      name: "grafico.png", mimeType: "image/png", buffer: Buffer.from(chart, "base64"),
-    });
-    await publish.getByRole("button", { name: "Publicar sinal" }).click();
+    assert.equal((await analyst.write({ ...sample, chart: "data:image/png;base64," + chart })).status(), 200);
+    await p.getByRole("button", { name: "Minhas Publicações" }).click();
     const post = p.locator(".community-post").filter({ hasText: sample.title });
     await post.getByText("Aguardando configuração", { exact: true }).waitFor();
     const id = await post.getAttribute("data-id");
@@ -337,11 +328,28 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await r.goto(origin + "/?signal=" + id);
     await r.getByRole("heading", { name: sample.title, exact: true }).waitFor();
     assert.match(await r.locator(".community-result").innerText(), /\+3,00R/);
+    await p.getByRole("button", { name: "Publicar Análise", exact: true }).click();
+    const publish = p.getByRole("dialog", { name: "Publicar Análise" });
+    const analysisTitle = "Cenários para a próxima sessão";
+    await publish.getByLabel("Título", { exact: true }).fill(analysisTitle);
+    await publish.getByLabel("Análise", { exact: true }).fill("Vou observar a reação do preço na abertura.");
+    assert.equal(await publish.locator('[name="entry"], [name="stop"], [name="target"]').count(), 0);
+    await publish.getByRole("button", { name: "Publicar análise", exact: true }).click();
+    const analysis = p.locator(".community-post").filter({ hasText: analysisTitle });
+    await analysis.getByText("Em andamento", { exact: true }).waitFor();
+    assert.equal(await analysis.locator(".community-prices").count(), 0);
+    await analysis.getByLabel("Opções da análise").click();
+    await analysis.getByRole("button", { name: "Finalizar análise", exact: true }).click();
+    await p.getByRole("dialog", { name: "Finalizar análise" }).getByRole("button", { name: "Salvar atualização" }).click();
+    await analysis.getByText("Finalizada", { exact: true }).waitFor();
+    const withAnalysis = await (await reader.get("?view=closed")).json();
+    assert.equal(withAnalysis.posts.find((item) => item.title === analysisTitle).result_r, null);
+    assert.equal(withAnalysis.summary.winRate, 100);
     await admin.page.getByRole("button", { name: "Administração", exact: true }).click();
     await account.getByRole("button", { name: "Revogar acesso de analista" }).click();
     await account.getByRole("button", { name: "Autorizar analista" }).waitFor();
     assert.equal((await analyst.write({ ...sample, id: randomUUID() })).status(), 403);
-    assert.equal((await (await reader.get("?view=closed")).json()).posts.length, 2);
+    assert.equal((await (await reader.get("?view=closed")).json()).posts.length, 3);
     assert.deepEqual(errors, []);
     console.log("PASS Comunidade: migração PostgreSQL, contas, permissões, CSRF, publicação, gráfico, filtros, layouts, seguidores, reações, comentários, link e resultados.");
   } finally {

@@ -135,7 +135,7 @@ function communityWorkspace(data) {
         </div>
         <p class="community-feedback" role="status">${esc(community.error)}</p>
         ${community.target ? '<button class="b s" onclick="communitySetView(\'feed\')">Voltar ao feed</button>' : ""}
-        ${posts.length ? shown : `<div class="card community-empty"><h2>${community.target ? "Análise indisponível" : "Nenhuma análise neste recorte"}</h2><p>${community.target ? "Confira o link recebido." : isFeed ? "Os sinais aguardando configuração ou em andamento aparecem aqui." : "As publicações desta seção aparecem aqui assim que estiverem disponíveis."}</p></div>`}
+        ${posts.length ? shown : `<div class="card community-empty"><h2>${community.target ? "Análise indisponível" : "Nenhuma análise neste recorte"}</h2><p>${community.target ? "Confira o link recebido." : isFeed ? "As análises em andamento e os sinais aguardando configuração aparecem aqui." : "As publicações desta seção aparecem aqui assim que estiverem disponíveis."}</p></div>`}
         ${data.hasMore ? '<button class="b s community-more" onclick="communityLoad(true)">Carregar mais</button>' : ""}
       </section>
     </div>`;
@@ -175,12 +175,14 @@ function communityWhen(value) {
 function communityCard(post, viewer, online) {
   const id = esc(post.id);
   const author = esc(post.author_name);
-  const chart = post.hasChart ? `<button class="community-chart" onclick="communityChart(this.closest('article').dataset.id)" aria-label="Ampliar gráfico de ${esc(post.symbol)}">
-      <img loading="lazy" src="${communityEndpoint}?action=chart&amp;id=${id}" alt="Gráfico de ${esc(post.symbol)}">
+  const instrument = post.symbol || post.title;
+  const hasPrices = post.entry != null;
+  const chart = post.hasChart ? `<button class="community-chart" onclick="communityChart(this.closest('article').dataset.id)" aria-label="Ampliar gráfico de ${esc(instrument)}">
+      <img loading="lazy" src="${communityEndpoint}?action=chart&amp;id=${id}" alt="Gráfico de ${esc(instrument)}">
       <span>${terminalIcon("open")}</span>
     </button>` : `<div class="community-chart community-chart-empty">${terminalIcon("dash")}<small>Análise sem gráfico</small></div>`;
-  const rr = Math.abs(post.target - post.entry) / Math.abs(post.entry - post.stop);
-  const isFinal = post.status === "finalized";
+  const rr = hasPrices ? Math.abs(post.target - post.entry) / Math.abs(post.entry - post.stop) : null;
+  const hasResult = post.result_r != null;
   const priceInfo = [
     ["Entrada", post.entry, ""], ["Stop Loss", post.stop, "r"], ["Take Profit", post.target, "g"],
     ["R/R", null, "community-cyan"],
@@ -194,21 +196,21 @@ function communityCard(post, viewer, online) {
     </div>
     <div class="community-post-main">
       <div class="community-post-labels">
-        <span class="community-pill community-cyan">${esc(post.symbol)}</span>
-        <span class="community-pill">${esc(post.timeframe)}</span>
-        <span class="community-pill ${post.side === "long" ? "g" : "r"}">${post.side === "long" ? "↑ Compra" : "↓ Venda"}</span>
+        ${post.symbol ? `<span class="community-pill community-cyan">${esc(post.symbol)}</span>` : ""}
+        ${post.timeframe ? `<span class="community-pill">${esc(post.timeframe)}</span>` : ""}
+        ${post.side ? `<span class="community-pill ${post.side === "long" ? "g" : "r"}">${post.side === "long" ? "↑ Compra" : "↓ Venda"}</span>` : ""}
         <span class="community-pill community-status status-${esc(post.status)}">${esc(communityStatuses[post.status])}</span>
         <details class="community-menu"><summary aria-label="Opções da análise">•••</summary><div>
           <button class="b s" onclick="communityDetails(this.closest('article').dataset.id)">Ver detalhes</button>
-          ${post.canManage && ["pending", "active"].includes(post.status) ? '<button class="b s" onclick="communityUpdate(this.closest(\'article\').dataset.id)">Atualizar sinal</button>' : ""}
+          ${post.canManage && ["pending", "active"].includes(post.status) ? `<button class="b s" onclick="communityUpdate(this.closest('article').dataset.id)">${hasPrices ? "Atualizar sinal" : "Finalizar análise"}</button>` : ""}
           <button class="b s" onclick="communityShare(this.closest('article').dataset.id)">Compartilhar</button>
         </div></details>
       </div>
       <h2>${esc(post.title)}</h2>
       <p class="community-description">${esc(post.description)}</p>
-      <dl class="community-prices">${priceInfo.map(([label, value, tone]) =>
-        `<div><dt>${label}</dt><dd class="${tone}">${value === null ? rr.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R" : communityPrice.format(value)}</dd></div>`).join("")}</dl>
-      ${isFinal ? `<p class="community-result"><strong>${esc(communityOutcomes[post.outcome])}</strong><span>Saída ${communityPrice.format(post.exit_price)}</span><b class="${cl(post.result_r)}">${communityR(post.result_r)}</b></p>` : ""}
+      ${hasPrices ? `<dl class="community-prices">${priceInfo.map(([label, value, tone]) =>
+        `<div><dt>${label}</dt><dd class="${tone}">${value === null ? rr.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R" : communityPrice.format(value)}</dd></div>`).join("")}</dl>` : ""}
+      ${hasResult ? `<p class="community-result"><strong>${esc(communityOutcomes[post.outcome])}</strong><span>Saída ${communityPrice.format(post.exit_price)}</span><b class="${cl(post.result_r)}">${communityR(post.result_r)}</b></p>` : ""}
       ${post.update_note ? `<p class="community-note">${esc(post.update_note)}</p>` : ""}
       <div class="community-actions">
         <button type="button" aria-label="${post.liked ? "Retirar curtida" : "Curtir"}" aria-pressed="${post.liked}" onclick="communityReact(this,'like')">${terminalIcon("like")} ${post.likes}</button>
@@ -365,15 +367,17 @@ async function communityShare(id) {
 }
 function communityChart(id) {
   const post = communityFind(id);
-  if (post?.hasChart)
-    communityDialog("Gráfico · " + post.symbol, `<img class="community-chart-expanded" src="${communityEndpoint}?action=chart&amp;id=${esc(id)}" alt="Gráfico ampliado de ${esc(post.symbol)}">`);
+  if (post?.hasChart) {
+    const instrument = post.symbol || post.title;
+    communityDialog("Gráfico · " + instrument, `<img class="community-chart-expanded" src="${communityEndpoint}?action=chart&amp;id=${esc(id)}" alt="Gráfico ampliado de ${esc(instrument)}">`);
+  }
 }
 function communityDetails(id) {
   const post = communityFind(id);
   if (!post) return;
-  communityDialog(post.title, `<p>${esc(post.author_name)} · ${esc(post.symbol)} · ${esc(post.timeframe)}</p><p class="community-note">${esc(post.description)}</p>
+  communityDialog(post.title, `<p>${[post.author_name, post.symbol, post.timeframe].filter(Boolean).map(esc).join(" · ")}</p><p class="community-note">${esc(post.description)}</p>
     <dl class="community-timeline"><div><dt>Publicada</dt><dd>${esc(new Date(post.created_at).toLocaleString("pt-BR"))}</dd></div>
-    ${post.activated_at ? `<div><dt>Configuração confirmada</dt><dd>${esc(new Date(post.activated_at).toLocaleString("pt-BR"))}</dd></div>` : ""}
+    ${post.activated_at && post.entry != null ? `<div><dt>Configuração confirmada</dt><dd>${esc(new Date(post.activated_at).toLocaleString("pt-BR"))}</dd></div>` : ""}
     ${post.closed_at ? `<div><dt>${esc(communityStatuses[post.status])}</dt><dd>${esc(new Date(post.closed_at).toLocaleString("pt-BR"))}</dd></div>` : ""}</dl>
     ${post.activation_note ? `<p class="community-note">${esc(post.activation_note)}</p>` : ""}
     ${post.outcome ? `<p>${esc(communityOutcomes[post.outcome])} · ${communityR(post.result_r)}</p>` : ""}
@@ -587,17 +591,18 @@ function communityPublish() {
   if (!community.data?.canPublish) return;
   const dialog = communityDialog("Publicar Análise", `<form class="community-form">
     <label>Título<input name="title" maxlength="120" required></label>
-    <div class="community-form-grid">
-      <label>Ativo<input name="symbol" maxlength="20" placeholder="XAUUSD" required></label>
-      <label>Mercado<select name="market" aria-label="Mercado">${communityOption(communityMarkets.map((v) => [v, v]))}</select></label>
-      <label>Timeframe<select name="timeframe" aria-label="Timeframe">${communityOption(communityFrames.map((v) => [v, v]), "M15")}</select></label>
-      <label>Direção<select name="side" aria-label="Direção"><option value="long">Compra</option><option value="short">Venda</option></select></label>
-      ${communityPriceInput("entry", "Entrada")}${communityPriceInput("stop", "Stop Loss")}${communityPriceInput("target", "Take Profit")}
-    </div>
     <label>Análise<textarea name="description" rows="5" maxlength="3000" required></textarea></label>
+    <details><summary>Detalhes opcionais</summary>
+      <div class="community-form-grid">
+        <label>Ativo<input name="symbol" maxlength="20" placeholder="XAUUSD"></label>
+        <label>Mercado<select name="market"><option value="">Selecione</option>${communityOption(communityMarkets.map((v) => [v, v]))}</select></label>
+        <label>Timeframe<select name="timeframe"><option value="">Selecione</option>${communityOption(communityFrames.map((v) => [v, v]))}</select></label>
+        <label>Direção<select name="side"><option value="">Selecione</option><option value="long">Compra</option><option value="short">Venda</option></select></label>
+      </div>
+    </details>
     <label>Imagem do gráfico (opcional)<input type="file" name="chart" accept="image/png,image/jpeg,image/webp"></label>
     <p class="community-form-status" role="status"></p>
-    <button class="b community-primary" type="submit">Publicar sinal</button>
+    <button class="b community-primary" type="submit">Publicar análise</button>
     </form>`);
   const form = dialog.querySelector("form");
   const id = crypto.randomUUID();
@@ -606,8 +611,7 @@ function communityPublish() {
     communityFormSubmit(form, async () => {
       const f = Object.fromEntries(new FormData(form));
       const chart = await communityImage(f.chart);
-      await communityPost({ ...f, action: "publish", id, chart,
-        entry: communityNumber(f.entry), stop: communityNumber(f.stop), target: communityNumber(f.target) });
+      await communityPost({ ...f, action: "publish", id, chart });
       dialog.close();
       community.filters = {};
       communitySetView("mine");
@@ -618,17 +622,18 @@ function communityUpdate(id) {
   const post = communityFind(id);
   if (!post?.canManage) return;
   const active = post.status === "active";
+  const hasPrices = post.entry != null;
   const statuses = [["active", "Confirmar configuração e entrada"], ["not_triggered", "Não configurou"], ["cancelled", "Cancelar sinal"]];
-  const dialog = communityDialog("Atualizar sinal", `<form class="community-form">
+  const dialog = communityDialog(hasPrices ? "Atualizar sinal" : "Finalizar análise", `<form class="community-form">
     <p>${esc(post.title)}</p>
-    ${active ? `<label>Resultado<select name="outcome" aria-label="Resultado">${communityOption(Object.entries(communityOutcomes))}</select></label>
+    ${!hasPrices ? "" : active ? `<label>Resultado<select name="outcome" aria-label="Resultado">${communityOption(Object.entries(communityOutcomes))}</select></label>
       <div data-manual-exit hidden>${communityPriceInput("exit", "Preço de saída")}</div>` :
       `<label>Novo status<select name="status" aria-label="Novo status">${communityOption(statuses)}</select></label>`}
     <label>Observação (opcional)<textarea name="note" maxlength="600" rows="3"></textarea></label>
     <p class="community-form-status" role="status"></p><button class="b community-primary" type="submit">Salvar atualização</button>
     </form>`);
   const form = dialog.querySelector("form");
-  if (active) {
+  if (active && hasPrices) {
     form.elements.exit.required = false;
     form.elements.outcome.onchange = () => {
       const manual = form.elements.outcome.value === "manual";

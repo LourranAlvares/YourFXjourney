@@ -35,6 +35,17 @@ create table if not exists public.elitex_community_signals (
   check ((status='finalized')=(outcome is not null and exit_price is not null and result_r is not null))
 );
 alter table public.elitex_community_signals add column if not exists activation_note text not null default '';
+alter table public.elitex_community_signals
+  alter column symbol drop not null, alter column market drop not null,
+  alter column timeframe drop not null, alter column side drop not null,
+  alter column entry drop not null, alter column stop drop not null, alter column target drop not null,
+  drop constraint if exists elitex_community_signals_check1,
+  drop constraint if exists community_signal_result;
+alter table public.elitex_community_signals add constraint community_signal_result check (
+  (entry is null and stop is null and target is null and outcome is null and exit_price is null and result_r is null)
+  or (entry is not null and stop is not null and target is not null and side is not null
+      and ((status='finalized')=(outcome is not null and exit_price is not null and result_r is not null)))
+);
 create index if not exists elitex_community_signal_feed on public.elitex_community_signals(created_at desc,id desc);
 create index if not exists elitex_community_signal_author on public.elitex_community_signals(author_id,created_at desc);
 create index if not exists elitex_community_signal_closed on public.elitex_community_signals(closed_at) where status='finalized';
@@ -208,7 +219,7 @@ begin
 
   if operation='feed' then
     select count(*), count(*) filter (where result_r>0) into total_closed,total_won
-      from public.elitex_community_signals where status='finalized' and closed_at>=now()-interval '7 days';
+      from public.elitex_community_signals where status='finalized' and result_r is not null and closed_at>=now()-interval '7 days';
     with directory as (
       select p.id,coalesce(p.community_name,nullif(btrim(p.name),''),'Analista SMC Elite') as name,p.community_bio as bio,p.role='admin' as admin,
         md5(p.community_portrait) as portrait,
@@ -273,10 +284,12 @@ begin
   if operation='publish' then
     if not can_publish then raise sqlstate 'PT403' using message='Somente analistas autorizados podem publicar.'; end if;
     insert into public.elitex_community_signals
-      (id,author_id,author_name,symbol,market,timeframe,side,title,description,entry,stop,target,chart)
+      (id,author_id,author_name,symbol,market,timeframe,side,title,description,entry,stop,target,chart,status,activated_at)
     values (signal_id,viewer,display_name,payload->>'symbol',payload->>'market',payload->>'timeframe',payload->>'side',
       payload->>'title',payload->>'description',(payload->>'entry')::numeric,(payload->>'stop')::numeric,
-      (payload->>'target')::numeric,payload->>'chart')
+      (payload->>'target')::numeric,payload->>'chart',
+      case when payload->>'entry' is null then 'active' else 'pending' end,
+      case when payload->>'entry' is null then now() end)
     on conflict(id) do nothing;
     if not found and not exists(select 1 from public.elitex_community_signals s where s.id=signal_id and s.author_id=viewer)
       then raise sqlstate 'PT409' using message='A publicação já existe.'; end if;
@@ -333,7 +346,7 @@ begin
         (signal.status='active' and next_status='finalized')) then
       raise sqlstate 'PT409' using message='O status mudou. Atualize o feed antes de continuar.';
     end if;
-    if next_status='finalized' then
+    if next_status='finalized' and signal.entry is not null then
       close_price := case result_kind when 'target' then signal.target when 'stop' then signal.stop
         when 'breakeven' then signal.entry when 'manual' then (payload->>'exit')::numeric end;
       if close_price is null or close_price<=0 then raise sqlstate 'PT400' using message='Informe um resultado válido.'; end if;

@@ -81,16 +81,22 @@ function writeCommand(data) {
   let payload;
   switch (action) {
     case "publish": {
-      const symbol = text(data.symbol, 1, 20).toUpperCase();
-      if (!/^[A-Z0-9][A-Z0-9./:_-]*$/.test(symbol)) invalid("Informe um ativo válido.");
-      const side = choice(data.side, ["long", "short"]);
-      const entry = price(data.entry), stop = price(data.stop), target = price(data.target);
-      if (!(side === "long" ? stop < entry && entry < target : target < entry && entry < stop))
-        invalid("Entrada, stop e alvo precisam estar na ordem correta para a direção do sinal.");
+      const symbol = text(data.symbol ?? "", 0, 20).toUpperCase() || null;
+      if (symbol && !/^[A-Z0-9][A-Z0-9./:_-]*$/.test(symbol)) invalid("Informe um ativo válido.");
+      const side = data.side ? choice(data.side, ["long", "short"]) : null;
+      let entry = null, stop = null, target = null;
+      if ([data.entry, data.stop, data.target].some((value) => value != null)) {
+        entry = price(data.entry);
+        stop = price(data.stop);
+        target = price(data.target);
+        if (!side || !(side === "long" ? stop < entry && entry < target : target < entry && entry < stop))
+          invalid("Entrada, stop e alvo precisam estar na ordem correta para a direção do sinal.");
+      }
       if (data.chart != null) imageBytes(data.chart, "um gráfico", 360000);
       payload = {
         id: id(data.id), symbol, side, entry, stop, target, chart: data.chart ?? null,
-        market: choice(data.market, markets), timeframe: choice(data.timeframe, timeframes),
+        market: data.market ? choice(data.market, markets) : null,
+        timeframe: data.timeframe ? choice(data.timeframe, timeframes) : null,
         title: text(data.title, 1, 120), description: text(data.description, 1, 3000),
       };
       break;
@@ -98,7 +104,7 @@ function writeCommand(data) {
     case "status": {
       const status = choice(data.status, ["active", "finalized", "not_triggered", "cancelled"]);
       payload = { id: id(data.id), status, note: text(data.note ?? "", 0, 600) };
-      if (status === "finalized") {
+      if (status === "finalized" && data.outcome) {
         payload.outcome = choice(data.outcome, ["target", "stop", "breakeven", "manual"]);
         if (payload.outcome === "manual") payload.exit = price(data.exit);
       }
