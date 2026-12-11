@@ -176,11 +176,8 @@ function communityDateTime(value) {
   return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
 function communityAnalysisPlan(post) {
-  const isBuy = post.side === "long";
-  if (!post.side && post.minimum_r == null && post.target_r == null) return "";
+  if (post.minimum_r == null && post.target_r == null) return "";
   return `<dl class="community-analysis-plan">
-    ${post.side ? `<div><dt>Direção</dt><dd class="community-direction ${isBuy ? "g" : "r"}">
-      ${terminalIcon("arrow")} ${isBuy ? "Compra" : "Venda"}</dd></div>` : ""}
     ${post.minimum_r != null ? `<div><dt>R/R mínimo</dt><dd>${communityPrice.format(post.minimum_r)}R</dd></div>` : ""}
     ${post.target_r != null ? `<div><dt>Alvo em R</dt><dd>${communityPrice.format(post.target_r)}R</dd></div>` : ""}
   </dl>`;
@@ -190,6 +187,7 @@ function communityCard(post, viewer, online) {
   const author = esc(post.author_name);
   const instrument = post.symbol || post.title;
   const hasPrices = post.entry != null;
+  const isBuy = post.side === "long";
   const chart = post.hasChart ? `<button class="community-chart" onclick="communityChart(this.closest('article').dataset.id)" aria-label="Ampliar gráfico de ${esc(instrument)}">
       <img loading="lazy" src="${communityEndpoint}?action=chart&amp;id=${id}" alt="Gráfico de ${esc(instrument)}">
       <span>${terminalIcon("open")}</span>
@@ -212,13 +210,16 @@ function communityCard(post, viewer, online) {
         ${post.symbol ? `<span class="community-pill community-cyan">${esc(post.symbol)}</span>` : ""}
         ${post.market ? `<span class="community-pill">${esc(post.market)}</span>` : ""}
         ${post.timeframe ? `<span class="community-pill">${esc(post.timeframe)}</span>` : ""}
-        <span class="community-pill community-status status-${esc(post.status)}">${esc(communityStatuses[post.status])}</span>
-        <details class="community-menu"><summary aria-label="Opções da análise">•••</summary><div>
-          <button class="b s" onclick="communityDetails(this.closest('article').dataset.id)">Ver detalhes</button>
-          ${post.canManage && ["pending", "active"].includes(post.status) ? `<button class="b s" onclick="communityUpdate(this.closest('article').dataset.id)">${hasPrices ? "Atualizar sinal" : "Finalizar análise"}</button>` : ""}
-          <button class="b s" onclick="communityShare(this.closest('article').dataset.id)">Compartilhar</button>
-          ${post.author_id === viewer ? `<button class="b s community-delete-action" onclick="communityDelete(this.closest('article').dataset.id)">Apagar análise</button>` : ""}
-        </div></details>
+        <div class="community-post-state">
+          ${post.side ? `<span class="community-pill community-direction ${isBuy ? "g" : "r"}">${terminalIcon("arrow")} ${isBuy ? "Compra" : "Venda"}</span>` : ""}
+          <span class="community-pill community-status status-${esc(post.status)}">${esc(communityStatuses[post.status])}</span>
+          <details class="community-menu"><summary aria-label="Opções da análise">•••</summary><div>
+            <button class="b s" onclick="communityDetails(this.closest('article').dataset.id)">Ver detalhes</button>
+            ${post.canManage && ["pending", "active"].includes(post.status) ? `<button class="b s" onclick="communityUpdate(this.closest('article').dataset.id)">${hasPrices ? "Atualizar sinal" : "Finalizar análise"}</button>` : ""}
+            <button class="b s" onclick="communityShare(this.closest('article').dataset.id)">Compartilhar</button>
+            ${post.author_id === viewer ? `<button class="b s community-delete-action" onclick="communityDelete(this.closest('article').dataset.id)">Apagar análise</button>` : ""}
+          </div></details>
+        </div>
       </div>
       <h2>${esc(post.title)}</h2>
       <p class="community-description">${esc(post.description)}</p>

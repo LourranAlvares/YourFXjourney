@@ -342,7 +342,10 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await analysis.getByText("Em andamento", { exact: true }).waitFor();
     assert.equal(await analysis.locator(".community-prices").count(), 0);
     const plan = analysis.locator(".community-analysis-plan");
-    await plan.getByText("Venda", { exact: true }).waitFor();
+    const state = analysis.locator(".community-post-state");
+    await state.getByText("Venda", { exact: true }).waitFor();
+    assert.equal(await state.getByText("Em andamento", { exact: true }).count(), 1);
+    assert.equal(await plan.getByText("Venda", { exact: true }).count(), 0);
     assert.equal(await plan.getByText("2R", { exact: true }).count(), 1);
     assert.equal(await plan.getByText("3,5R", { exact: true }).count(), 1);
     await analysis.getByLabel("Opções da análise").click();

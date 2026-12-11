@@ -385,14 +385,14 @@ body.smc-shell #main .community-workspace .community-tabs > button[title="Salvas
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 21px;
-  padding: 1px 8px;
+  min-height: clamp(27px, 2vw, 33px);
+  padding: 2px clamp(8px, .7vw, 13px);
   max-width: 100%;
   border: 1px solid #244763;
   border-radius: 15px;
   background: #041322;
   color: #cee5f7;
-  font-size: 10px;
+  font-size: clamp(12px, .84vw, 15px);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -400,7 +400,16 @@ body.smc-shell #main .community-workspace .community-tabs > button[title="Salvas
 .community-pill.community-cyan { border-color: #187fa4; }
 .community-pill.r { border-color: #753547; background: #240f1c; color: #ff7b91; }
 .community-pill.g { border-color: #156e55; background: #07221b; color: #52e7a5; }
-.community-status { margin-left: auto; }
+.community-post-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+.community-post-state:has(.community-menu[open]) { flex-basis: 100%; }
 .community-status.status-active { border-color: #158064; color: #58e6aa; background: #08241d; }
 .community-status.status-pending { border-color: #206790; color: #80dcff; }
 .community-status.status-finalized { color: #b2dbf9; }
@@ -545,8 +554,6 @@ body.smc-shell dialog.community-dialog { width: min(calc(100% - 24px), 680px); }
   body.smc-shell #main .community-workspace .community-analysts > button { flex-basis: 124px; }
   .community-posts-grid, .community-post { grid-template-columns: minmax(0, 1fr); }
   .community-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .community-status { margin-left: 0; }
-  .community-menu { margin-left: auto; }
 }
 
 .community-portrait-editor {
@@ -613,14 +620,8 @@ body.smc-shell dialog.community-dialog .b.community-delete-action {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
-.community-direction {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.community-direction svg { width: 16px; height: 16px; }
-.community-direction.g { color: #58e6aa; }
-.community-direction.r { color: #ff829d; }
+.community-direction { gap: 5px; }
+.community-direction svg { width: 1.2em; height: 1.2em; flex: none; }
 .community-direction.g svg { transform: rotate(-90deg); }
 .community-direction.r svg { transform: rotate(90deg); }
 .community-post h2 { font-size: 16px; }
