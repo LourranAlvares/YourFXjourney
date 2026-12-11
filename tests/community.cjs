@@ -241,7 +241,7 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     assert.equal(await admin.page.getByRole("button", { name: "Resumo e filtros" }).isVisible(), false);
     assert(await roster.evaluate((row) => row.scrollWidth <= row.clientWidth + 1));
     assert.equal(await roster.getByRole("button", { name: "Vinícius Teste" }).locator("strong").innerText(), "Vinícius");
-    for (const width of [320, 390, 768, 1024, 1280]) {
+    for (const width of [320, 390, 768, 1024, 1280, 1920]) {
       await admin.page.setViewportSize({ width, height: 900 });
       const layout = await admin.page.locator(".community-workspace").evaluate((root) => {
         const centered = [...root.querySelectorAll(
@@ -262,6 +262,14 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
         return { centered, clear, fits: document.documentElement.scrollWidth <= innerWidth + 1 };
       });
       assert.deepEqual(layout, { centered: true, clear: true, fits: true }, `Controles em ${width}px`);
+      const badgesFit = await admin.page.locator(".community-workspace").evaluate((root) => {
+        const tab = root.querySelector(".community-tabs > button");
+        return [...root.querySelectorAll(".community-post-labels .community-pill")].every((badge) =>
+          badge.offsetHeight <= tab.offsetHeight &&
+          parseFloat(getComputedStyle(badge).fontSize) <= parseFloat(getComputedStyle(tab).fontSize));
+      });
+      assert(badgesFit, `Selos maiores que as abas em ${width}px`);
+
       if (width === 390) {
         const name = roster.getByRole("button", { name: "Lourran", exact: true }).locator("strong");
         assert(await name.evaluate((node) => node.scrollWidth <= node.clientWidth));

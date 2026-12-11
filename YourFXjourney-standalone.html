@@ -16197,6 +16197,7 @@ body.smc-shell .home-overview-card[data-home-card="risk"] .home-card-foot {
 </style><style>body.smc-shell #main .community-workspace {
   --community-border: #17415e;
   --community-cyan: #27dcff;
+  --community-feed-label-size: clamp(11px, .68vw, 13px);
   --community-panel: radial-gradient(ellipse at 31% -45%, #0a75b54a, transparent 78%),
     linear-gradient(155deg, #081b2c 0%, #040e1a 62%, #030912 100%);
   display: grid;
@@ -16500,7 +16501,7 @@ body.smc-shell #main .community-filters select {
   gap: 5px;
   padding: 6px 8px;
   min-height: 32px;
-  font-size: 11px;
+  font-size: var(--community-feed-label-size);
 }
 .community-toolbar [aria-pressed="true"] svg { color: inherit; }
 body.smc-shell #main .community-workspace .community-display > button,
@@ -16581,14 +16582,15 @@ body.smc-shell #main .community-workspace .community-tabs > button[title="Salvas
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: clamp(27px, 2vw, 33px);
-  padding: 2px clamp(8px, .7vw, 13px);
+  box-sizing: border-box;
+  min-height: clamp(25px, 1.6vw, 30px);
+  padding: 2px clamp(8px, .55vw, 10px);
   max-width: 100%;
   border: 1px solid #244763;
   border-radius: 15px;
   background: #041322;
   color: #cee5f7;
-  font-size: clamp(12px, .84vw, 15px);
+  font-size: var(--community-feed-label-size);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -16867,7 +16869,7 @@ body.smc-shell dialog.community-dialog .b.community-delete-action {
   font-variant-numeric: tabular-nums;
 }
 .community-direction { gap: 5px; }
-.community-direction svg { width: 1.2em; height: 1.2em; flex: none; }
+.community-direction svg { width: 1em; height: 1em; flex: none; }
 .community-direction.g svg { transform: rotate(-90deg); }
 .community-direction.r svg { transform: rotate(90deg); }
 .community-post h2 { font-size: 16px; }
