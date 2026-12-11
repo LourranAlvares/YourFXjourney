@@ -13,7 +13,7 @@ body.smc-shell #main .community-workspace {
 
 .community-heading {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: 4px 3px 0;
@@ -33,6 +33,13 @@ body.smc-shell #main .community-workspace {
   margin: 4px 0 0;
   color: #bdcfe0;
   font-size: 12px;
+}
+.community-heading-bull {
+  display: block;
+  width: clamp(108px, 13vw, 176px);
+  height: auto;
+  align-self: end;
+  pointer-events: none;
 }
 .community-heading-actions {
   display: flex;
@@ -519,15 +526,14 @@ body.smc-shell dialog.community-dialog { width: min(calc(100% - 24px), 680px); }
 }
 @media (max-width: 760px) {
   body.smc-shell #main .community-workspace { margin-top: 0; }
-  .community-heading:has(.community-live-link) { grid-template-columns: auto minmax(0, 1fr); }
-  .community-heading:has(.community-live-link) .community-heading-actions {
+  .community-heading { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .community-heading-bull { width: clamp(54px, 14vw, 94px); align-self: center; }
+  .community-heading-actions {
     grid-column: 1/-1;
     justify-content: center;
   }
 }
 @media (max-width: 550px) {
-  .community-heading { grid-template-columns: auto minmax(0, 1fr); }
-  .community-heading-actions { grid-column: 1/-1; justify-content: center; }
   body.smc-shell #main .community-workspace .community-analysts > button { flex-basis: 124px; }
   .community-posts-grid, .community-post { grid-template-columns: minmax(0, 1fr); }
   .community-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

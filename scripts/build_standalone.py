@@ -36,6 +36,8 @@ source=source.replace('src="public/smc-logo.png"','src="data:image/png;base64,'+
 for filename in ['smc-workstation.png','smc-assistant-hero.png']:
  data_url="url('data:image/png;base64,"+base64.b64encode((root/'public'/filename).read_bytes()).decode()+"')"
  source=re.sub(r'url\([\'"]'+re.escape(filename)+r'[\'"]\)', lambda match: data_url, source)
-source=source.replace('src="public/smc-market-globe.webp"', 'src="data:image/webp;base64,'+base64.b64encode((root/'public/smc-market-globe.webp').read_bytes()).decode()+'"')
+for filename in ['smc-market-globe.webp','smc-community-bull.webp']:
+ data_url='data:image/webp;base64,'+base64.b64encode((root/'public'/filename).read_bytes()).decode()
+ source=source.replace(f'src="public/{filename}"',f'src="{data_url}"')
 out=root/'YourFXjourney-standalone.html';out.write_text(source)
 print('Standalone:',out,round(out.stat().st_size/1024/1024,1),'MB')
