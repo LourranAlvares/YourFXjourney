@@ -681,20 +681,8 @@ body.smc-shell .panel-adherence .elite-dash-distribution {
 }
 
 body.smc-shell .panel-adherence .elite-dash-donut:not(.mini) {
-  flex: 0 0 88px;
-  grid-template: 88px / 88px;
-  width: 88px;
-  height: 88px;
-}
-
-body.smc-shell .panel-adherence .elite-dash-donut:not(.mini) > svg {
-  width: 88px;
-  height: 88px;
-  filter: drop-shadow(0 0 4px #02d5ff54);
-}
-
-body.smc-shell .panel-adherence .elite-dash-donut:not(.mini) > span {
-  padding: 0;
+  --donut-size: 88px;
+  grid-template-rows: var(--donut-size);
 }
 
 .panel-adherence .elite-dash-distribution li small,

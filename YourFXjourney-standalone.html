@@ -11693,33 +11693,37 @@ body.smc-shell .elite-dash-distribution {
   align-items: center;
 }
 body.smc-shell .elite-dash-donut:not(.mini) {
+  --donut-size: 112px;
   display: grid;
-  grid-template-columns: 112px;
-  grid-template-rows: 112px auto;
-  width: 112px;
+  grid-template-columns: var(--donut-size);
+  grid-template-rows: var(--donut-size) auto;
+  width: var(--donut-size);
   height: auto;
   gap: 8px;
-  flex: 0 0 112px;
+  flex: 0 0 var(--donut-size);
 }
 body.smc-shell .elite-dash-donut:not(.mini) > svg {
   grid-area: 1 / 1;
   display: block;
-  width: 112px;
-  height: 112px;
+  width: var(--donut-size);
+  height: var(--donut-size);
+  filter: drop-shadow(0 2px 3px #0009) drop-shadow(0 0 3px #149cda42);
 }
 body.smc-shell .elite-dash-donut:not(.mini) > span {
   position: static;
   grid-area: 1 / 1;
-  padding: 0 22px;
-  min-width: 0;
+  place-self: center;
   z-index: 1;
   pointer-events: none;
 }
 body.smc-shell .elite-dash-donut:not(.mini) > span b {
-  line-height: 1.2;
+  color: #effaff;
+  font-size: calc(var(--donut-size) * var(--donut-label-scale, .2));
+  line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.035em;
+  text-shadow: 0 1px 2px #000a;
 }
 body.smc-shell .elite-dash-donut-label {
   display: block;
@@ -13074,20 +13078,8 @@ body.smc-shell .panel-adherence .elite-dash-distribution {
 }
 
 body.smc-shell .panel-adherence .elite-dash-donut:not(.mini) {
-  flex: 0 0 88px;
-  grid-template: 88px / 88px;
-  width: 88px;
-  height: 88px;
-}
-
-body.smc-shell .panel-adherence .elite-dash-donut:not(.mini) > svg {
-  width: 88px;
-  height: 88px;
-  filter: drop-shadow(0 0 4px #02d5ff54);
-}
-
-body.smc-shell .panel-adherence .elite-dash-donut:not(.mini) > span {
-  padding: 0;
+  --donut-size: 88px;
+  grid-template-rows: var(--donut-size);
 }
 
 .panel-adherence .elite-dash-distribution li small,
@@ -15306,19 +15298,8 @@ body.smc-shell #main .home-overview-card {
 }
 
 body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) {
-  grid-template: 76px / 76px;
-  width: 76px;
-  height: 76px;
-  flex-basis: 76px;
-}
-
-body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) > svg {
-  width: 76px;
-  height: 76px;
-}
-
-body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) > span {
-  padding: 0;
+  --donut-size: 76px;
+  grid-template-rows: var(--donut-size);
 }
 
 body.smc-shell .home-overview-card .elite-dash-donut-label {
@@ -15893,15 +15874,7 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   }
 
   body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) {
-    grid-template: 88px / 88px;
-    width: 88px;
-    height: 88px;
-    flex-basis: 88px;
-  }
-
-  body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) > svg {
-    width: 88px;
-    height: 88px;
+    --donut-size: 88px;
   }
 
   .home-overview-card .home-economic-event {
@@ -16056,6 +16029,14 @@ body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distributi
 body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distribution ul {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distribution li > span {
+  overflow-wrap: anywhere;
+}
+
+body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distribution li > b {
+  font-variant-numeric: tabular-nums;
 }
 
 body.smc-shell .home-overview-card[data-home-card="risk"] .home-card-foot {
@@ -23358,20 +23339,50 @@ function eliteDashSpark(data, color = "var(--g)", areaId = "") {
     : "";
   return `<svg class="elite-dash-spark" viewBox="0 0 100 40" aria-hidden="true" ${areaId ? 'preserveAspectRatio="none"' : ""}>${area}<polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
 }
+let eliteDashDonutSequence = 0;
 function eliteDashDonut(parts, center, label, small = false) {
-  const total = parts.reduce((n, p) => n + p.n, 0),
-    c = 251.327;
+  const total = parts.reduce((sum, part) => sum + part.n, 0);
+  const radius = small ? 40 : 42;
+  const width = small ? 10 : 11;
   let offset = 0;
-  return `<div class="elite-dash-donut ${small ? "mini" : ""}"><svg viewBox="0 0 100 100" role="img" aria-label="${esc(parts.map((p) => p.label + ": " + p.n).join(", "))}"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--ring-track, #333a43)" stroke-width="10"/>${parts
-    .map((p) => {
-      const length = total ? (p.n / total) * c : 0,
-        mark = `<circle cx="50" cy="50" r="40" fill="none" stroke="${p.color}" stroke-width="10" stroke-dasharray="${length} ${c - length}" stroke-dashoffset="${-offset}" transform="rotate(-90 50 50)"/>`;
-      offset += length;
-      return mark;
-    })
-    .join(
-      "",
-    )}</svg>${small ? "" : `<span><b style="font-size:${Math.min(24, Math.max(10, 104 / Math.max(1, String(center).length)))}px">${esc(center)}</b></span><small class="elite-dash-donut-label">${esc(label)}</small>`}</div>`;
+  const arcs = parts.filter((part) => part.n > 0).map((part) => {
+    const length = part.n / total * 100;
+    const arc = `<circle cx="50" cy="50" r="${radius}" pathLength="100" fill="none"
+      stroke="${part.color}" stroke-width="${width}" stroke-dasharray="${length} ${100 - length}"
+      stroke-dashoffset="${-offset}" transform="rotate(-90 50 50)"/>`;
+    offset += length;
+    return arc;
+  }).join("");
+  const track = `<circle cx="50" cy="50" r="${radius}" fill="none" stroke="var(--ring-track, #333a43)" stroke-width="${width}"/>`;
+  const description = esc(parts.map((part) => part.label + ": " + part.n).join(", "));
+  if (small) return `<div class="elite-dash-donut mini"><svg viewBox="0 0 100 100" role="img" aria-label="${description}">${track}${arcs}</svg></div>`;
+
+  const id = "elite-ring-" + ++eliteDashDonutSequence;
+  const labelScale = Math.min(.23, .83 / Math.max(1, String(center).length));
+  return `<div class="elite-dash-donut" style="--donut-label-scale:${labelScale}">
+    <svg viewBox="0 0 100 100" role="img" aria-label="${description}">
+      <defs>
+        <radialGradient id="${id}-well" cx="40%" cy="34%" r="67%">
+          <stop stop-color="#0d2a41"/><stop offset="1" stop-color="#030b17"/>
+        </radialGradient>
+        <linearGradient id="${id}-shade" x2="0%" y2="100%">
+          <stop stop-color="#d2fbff" stop-opacity=".43"/>
+          <stop offset=".4" stop-color="#92e8ff" stop-opacity=".08"/>
+          <stop offset="1" stop-color="#032958" stop-opacity=".58"/>
+        </linearGradient>
+        <pattern id="${id}-texture" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+          <path d="M0 0V4" stroke="#d5f6ff" stroke-opacity=".23" stroke-width=".85"/>
+        </pattern>
+      </defs>
+      <circle cx="50" cy="50" r="47.5" fill="url(#${id}-well)"/>
+      ${track}${arcs}
+      <circle cx="50" cy="50" r="42" fill="none" stroke="url(#${id}-shade)" stroke-width="11"/>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="url(#${id}-texture)" stroke-width="9"/>
+      <circle cx="50" cy="50" r="47.4" fill="none" stroke="#a6efff" stroke-opacity=".28" stroke-width=".65"/>
+      <circle cx="50" cy="50" r="36.5" fill="none" stroke="#031224" stroke-opacity=".74" stroke-width="1"/>
+    </svg>
+    <span><b>${esc(center)}</b></span><small class="elite-dash-donut-label">${esc(label)}</small>
+  </div>`;
 }
 function eliteDashDistribution(parts, center, label, ring = parts) {
   const total = parts.reduce((n, p) => n + p.n, 0);

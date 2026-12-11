@@ -62,20 +62,50 @@ function eliteDashSpark(data, color = "var(--g)", areaId = "") {
     : "";
   return `<svg class="elite-dash-spark" viewBox="0 0 100 40" aria-hidden="true" ${areaId ? 'preserveAspectRatio="none"' : ""}>${area}<polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
 }
+let eliteDashDonutSequence = 0;
 function eliteDashDonut(parts, center, label, small = false) {
-  const total = parts.reduce((n, p) => n + p.n, 0),
-    c = 251.327;
+  const total = parts.reduce((sum, part) => sum + part.n, 0);
+  const radius = small ? 40 : 42;
+  const width = small ? 10 : 11;
   let offset = 0;
-  return `<div class="elite-dash-donut ${small ? "mini" : ""}"><svg viewBox="0 0 100 100" role="img" aria-label="${esc(parts.map((p) => p.label + ": " + p.n).join(", "))}"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--ring-track, #333a43)" stroke-width="10"/>${parts
-    .map((p) => {
-      const length = total ? (p.n / total) * c : 0,
-        mark = `<circle cx="50" cy="50" r="40" fill="none" stroke="${p.color}" stroke-width="10" stroke-dasharray="${length} ${c - length}" stroke-dashoffset="${-offset}" transform="rotate(-90 50 50)"/>`;
-      offset += length;
-      return mark;
-    })
-    .join(
-      "",
-    )}</svg>${small ? "" : `<span><b style="font-size:${Math.min(24, Math.max(10, 104 / Math.max(1, String(center).length)))}px">${esc(center)}</b></span><small class="elite-dash-donut-label">${esc(label)}</small>`}</div>`;
+  const arcs = parts.filter((part) => part.n > 0).map((part) => {
+    const length = part.n / total * 100;
+    const arc = `<circle cx="50" cy="50" r="${radius}" pathLength="100" fill="none"
+      stroke="${part.color}" stroke-width="${width}" stroke-dasharray="${length} ${100 - length}"
+      stroke-dashoffset="${-offset}" transform="rotate(-90 50 50)"/>`;
+    offset += length;
+    return arc;
+  }).join("");
+  const track = `<circle cx="50" cy="50" r="${radius}" fill="none" stroke="var(--ring-track, #333a43)" stroke-width="${width}"/>`;
+  const description = esc(parts.map((part) => part.label + ": " + part.n).join(", "));
+  if (small) return `<div class="elite-dash-donut mini"><svg viewBox="0 0 100 100" role="img" aria-label="${description}">${track}${arcs}</svg></div>`;
+
+  const id = "elite-ring-" + ++eliteDashDonutSequence;
+  const labelScale = Math.min(.23, .83 / Math.max(1, String(center).length));
+  return `<div class="elite-dash-donut" style="--donut-label-scale:${labelScale}">
+    <svg viewBox="0 0 100 100" role="img" aria-label="${description}">
+      <defs>
+        <radialGradient id="${id}-well" cx="40%" cy="34%" r="67%">
+          <stop stop-color="#0d2a41"/><stop offset="1" stop-color="#030b17"/>
+        </radialGradient>
+        <linearGradient id="${id}-shade" x2="0%" y2="100%">
+          <stop stop-color="#d2fbff" stop-opacity=".43"/>
+          <stop offset=".4" stop-color="#92e8ff" stop-opacity=".08"/>
+          <stop offset="1" stop-color="#032958" stop-opacity=".58"/>
+        </linearGradient>
+        <pattern id="${id}-texture" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+          <path d="M0 0V4" stroke="#d5f6ff" stroke-opacity=".23" stroke-width=".85"/>
+        </pattern>
+      </defs>
+      <circle cx="50" cy="50" r="47.5" fill="url(#${id}-well)"/>
+      ${track}${arcs}
+      <circle cx="50" cy="50" r="42" fill="none" stroke="url(#${id}-shade)" stroke-width="11"/>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="url(#${id}-texture)" stroke-width="9"/>
+      <circle cx="50" cy="50" r="47.4" fill="none" stroke="#a6efff" stroke-opacity=".28" stroke-width=".65"/>
+      <circle cx="50" cy="50" r="36.5" fill="none" stroke="#031224" stroke-opacity=".74" stroke-width="1"/>
+    </svg>
+    <span><b>${esc(center)}</b></span><small class="elite-dash-donut-label">${esc(label)}</small>
+  </div>`;
 }
 function eliteDashDistribution(parts, center, label, ring = parts) {
   const total = parts.reduce((n, p) => n + p.n, 0);

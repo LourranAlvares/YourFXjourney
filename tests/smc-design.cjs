@@ -104,6 +104,38 @@ const { chromium } = require("playwright"),
     await p.waitForSelector(".reference-event");
     await p.evaluate(() => document.fonts.ready);
     const snapshot = await p.evaluate(() => JSON.stringify(S));
+    const originalTrades = await p.evaluate(() => {
+      const previous = S.trades;
+      S.trades = previous.map((trade) => ({ ...trade, behavior: { ...trade.behavior, plan: true } }));
+      R();
+      return previous;
+    });
+    for (const width of [320, 390, 768, 1280, 1920]) {
+      await p.setViewportSize({ width, height: 900 });
+      for (const [route, card] of [["home", '[data-home-card="risk"]'], ["dash", ".panel-adherence"]]) {
+        await p.evaluate((route) => taGo(route), route);
+        const ring = p.locator(card).locator(".elite-dash-donut");
+        assert.equal(await ring.locator("b").innerText(), "100%");
+        assert(await ring.evaluate((node) => {
+          const graphic = node.querySelector("svg").getBoundingClientRect();
+          const number = node.querySelector("b").getBoundingClientRect();
+          const legend = node.nextElementSibling.getBoundingClientRect();
+          const cx = graphic.x + graphic.width / 2;
+          const cy = graphic.y + graphic.height / 2;
+          const dx = Math.max(Math.abs(number.left - cx), Math.abs(number.right - cx));
+          const dy = Math.max(Math.abs(number.top - cy), Math.abs(number.bottom - cy));
+          return Math.hypot(dx, dy) < graphic.width * .35 &&
+            Math.abs(number.x + number.width / 2 - cx) < 1 &&
+            number.right < legend.left;
+        }), `adherence label overlaps on ${route} at ${width}px`);
+        if (width === 1280 && route === "home")
+          await p.locator(card).screenshot({ path: "/tmp/smc-adherence-ring.png" });
+      }
+    }
+    await p.evaluate((trades) => {
+      S.trades = trades;
+      taGo("home");
+    }, originalTrades);
     assert.match(await p.locator(".workspace-greeting strong").innerText(), /Lourran!/);
     assert.equal(await p.locator(".home-overview-card").count(), 6);
     const market = p.locator('[data-home-card="clock"]');

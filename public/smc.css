@@ -2662,33 +2662,37 @@ body.smc-shell .elite-dash-distribution {
   align-items: center;
 }
 body.smc-shell .elite-dash-donut:not(.mini) {
+  --donut-size: 112px;
   display: grid;
-  grid-template-columns: 112px;
-  grid-template-rows: 112px auto;
-  width: 112px;
+  grid-template-columns: var(--donut-size);
+  grid-template-rows: var(--donut-size) auto;
+  width: var(--donut-size);
   height: auto;
   gap: 8px;
-  flex: 0 0 112px;
+  flex: 0 0 var(--donut-size);
 }
 body.smc-shell .elite-dash-donut:not(.mini) > svg {
   grid-area: 1 / 1;
   display: block;
-  width: 112px;
-  height: 112px;
+  width: var(--donut-size);
+  height: var(--donut-size);
+  filter: drop-shadow(0 2px 3px #0009) drop-shadow(0 0 3px #149cda42);
 }
 body.smc-shell .elite-dash-donut:not(.mini) > span {
   position: static;
   grid-area: 1 / 1;
-  padding: 0 22px;
-  min-width: 0;
+  place-self: center;
   z-index: 1;
   pointer-events: none;
 }
 body.smc-shell .elite-dash-donut:not(.mini) > span b {
-  line-height: 1.2;
+  color: #effaff;
+  font-size: calc(var(--donut-size) * var(--donut-label-scale, .2));
+  line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.035em;
+  text-shadow: 0 1px 2px #000a;
 }
 body.smc-shell .elite-dash-donut-label {
   display: block;

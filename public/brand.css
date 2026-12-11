@@ -448,19 +448,8 @@ body.smc-shell #main .home-overview-card {
 }
 
 body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) {
-  grid-template: 76px / 76px;
-  width: 76px;
-  height: 76px;
-  flex-basis: 76px;
-}
-
-body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) > svg {
-  width: 76px;
-  height: 76px;
-}
-
-body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) > span {
-  padding: 0;
+  --donut-size: 76px;
+  grid-template-rows: var(--donut-size);
 }
 
 body.smc-shell .home-overview-card .elite-dash-donut-label {
@@ -1035,15 +1024,7 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   }
 
   body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) {
-    grid-template: 88px / 88px;
-    width: 88px;
-    height: 88px;
-    flex-basis: 88px;
-  }
-
-  body.smc-shell .home-overview-card .elite-dash-donut:not(.mini) > svg {
-    width: 88px;
-    height: 88px;
+    --donut-size: 88px;
   }
 
   .home-overview-card .home-economic-event {
@@ -1198,6 +1179,14 @@ body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distributi
 body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distribution ul {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distribution li > span {
+  overflow-wrap: anywhere;
+}
+
+body.smc-shell .home-overview-card[data-home-card="risk"] .elite-dash-distribution li > b {
+  font-variant-numeric: tabular-nums;
 }
 
 body.smc-shell .home-overview-card[data-home-card="risk"] .home-card-foot {
