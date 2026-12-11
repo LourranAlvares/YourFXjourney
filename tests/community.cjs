@@ -197,8 +197,30 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await comments.getByText("Análise acompanhada.").waitFor();
     await comments.getByRole("button", { name: "Fechar", exact: true }).click();
     await followedPost.getByRole("button", { name: "Ampliar gráfico de GBPJPY" }).click();
-    const image = r.getByRole("dialog", { name: "Gráfico · GBPJPY" }).locator("img");
+    const chartViewer = r.getByRole("dialog", { name: "Gráfico · GBPJPY" });
+    const image = chartViewer.locator("img");
     assert(await image.evaluate(async (img) => { await img.decode(); return img.naturalWidth > 0; }));
+    const wide = await chartViewer.boundingBox();
+    await chartViewer.locator("[data-chart-size]").selectOption("compact");
+    assert((await chartViewer.boundingBox()).width < wide.width);
+    await chartViewer.locator("[data-chart-size]").selectOption("full");
+    const viewport = chartViewer.getByRole("region", { name: "Gráfico com rolagem" });
+    const full = await chartViewer.evaluate((dialog) => ({
+      width: dialog.offsetWidth, height: dialog.offsetHeight,
+      viewportWidth: innerWidth, viewportHeight: innerHeight,
+    }));
+    assert(full.width >= full.viewportWidth - 1 && full.height >= full.viewportHeight - 1, JSON.stringify(full));
+    await chartViewer.locator("[data-chart-zoom]").selectOption("3");
+    assert(await viewport.evaluate((region) => region.scrollWidth > region.clientWidth));
+    await chartViewer.locator("[data-chart-zoom]").selectOption("1");
+    assert(await viewport.evaluate((region) => region.scrollWidth <= region.clientWidth + 1));
+    const desktop = r.viewportSize();
+    await r.setViewportSize({ width: 390, height: 844 });
+    assert((await chartViewer.boundingBox()).width >= 389);
+    const closeChart = await chartViewer.getByRole("button", { name: "Fechar", exact: true }).boundingBox();
+    assert(closeChart && closeChart.x + closeChart.width <= 390);
+    await r.setViewportSize(desktop);
+
     await r.getByRole("button", { name: "Fechar", exact: true }).click();
     await r.getByLabel("Mercado", { exact: true }).selectOption("Metais");
     await r.getByRole("heading", { name: second.title }).waitFor();

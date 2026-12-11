@@ -387,10 +387,51 @@ async function communityShare(id) {
 }
 function communityChart(id) {
   const post = communityFind(id);
-  if (post?.hasChart) {
-    const instrument = post.symbol || post.title;
-    communityDialog("Gráfico · " + instrument, `<img class="community-chart-expanded" src="${communityEndpoint}?action=chart&amp;id=${esc(id)}" alt="Gráfico ampliado de ${esc(instrument)}">`);
+  if (!post?.hasChart) return;
+  const instrument = post.symbol || post.title;
+  const dialog = communityDialog("Gráfico · " + instrument, `
+    <div class="community-chart-controls">
+      <label>Tamanho <select data-chart-size>
+        <option value="compact">Compacto</option><option value="wide" selected>Amplo</option><option value="full">Tela cheia</option>
+      </select></label>
+      <label>Zoom <select data-chart-zoom>
+        <option value="0.5">50%</option><option value="0.75">75%</option>
+        <option value="1" selected>Ajustar à janela</option><option value="1.25">125%</option>
+        <option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option>
+      </select></label>
+    </div>
+    <div class="community-chart-viewport" role="region" aria-label="Gráfico com rolagem" tabindex="0">
+      <div class="community-chart-stage"><img class="community-chart-expanded"
+        src="${communityEndpoint}?action=chart&amp;id=${esc(id)}" alt="Gráfico ampliado de ${esc(instrument)}"></div>
+    </div>`);
+  const size = dialog.querySelector("[data-chart-size]");
+  const zoom = dialog.querySelector("[data-chart-zoom]");
+  const viewport = dialog.querySelector(".community-chart-viewport");
+  const image = viewport.querySelector("img");
+  function resizeImage() {
+    if (!image.naturalWidth) return;
+    const fit = Math.min(viewport.clientWidth / image.naturalWidth, viewport.clientHeight / image.naturalHeight);
+    image.style.width = Math.max(1, Math.floor(image.naturalWidth * fit * Number(zoom.value))) + "px";
   }
+  dialog.classList.add("community-chart-viewer");
+  dialog.dataset.chartSize = size.value;
+  size.addEventListener("change", () => {
+    dialog.dataset.chartSize = size.value;
+    resizeImage();
+  });
+  zoom.addEventListener("change", resizeImage);
+  image.addEventListener("load", resizeImage, { once: true });
+  image.addEventListener("error", () => {
+    dialog.querySelector('[role="status"]').textContent = "Não foi possível abrir o gráfico. Feche e tente novamente.";
+  }, { once: true });
+  const observer = new ResizeObserver(resizeImage);
+  observer.observe(viewport);
+  resizeImage();
+  dialog.addEventListener("close", () => {
+    observer.disconnect();
+    dialog.classList.remove("community-chart-viewer");
+    delete dialog.dataset.chartSize;
+  }, { once: true });
 }
 function communityDelete(id) {
   const post = communityFind(id);
