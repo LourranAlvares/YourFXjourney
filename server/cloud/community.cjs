@@ -129,6 +129,9 @@ function writeCommand(data) {
     case "react":
       payload = { id: id(data.id), kind: choice(data.kind, ["like", "save"]), enabled: flag(data.enabled) };
       break;
+    case "delete_comment":
+      payload = { id: id(data.id), commentId: id(data.commentId) };
+      break;
     case "comment":
       payload = { id: id(data.id), commentId: id(data.commentId), message: text(data.message, 1, 1000) };
       break;

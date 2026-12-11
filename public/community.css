@@ -762,3 +762,10 @@ body.smc-shell dialog.community-dialog .b.community-delete-action {
 @media (max-width: 550px) {
   .community-plan-inputs > label:first-child { grid-column: 1 / -1; }
 }
+
+body.smc-shell dialog.community-thread-dialog .b.community-comment-delete {
+  min-height: 28px;
+  padding: 3px 8px;
+  margin-top: 6px;
+  font-size: 11px;
+}

@@ -200,6 +200,16 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await previewComments.getByText("Análise acompanhada.", { exact: true }).waitFor();
     await followedPost.getByRole("button", { name: "Ver todos (1)", exact: true }).click();
     await comments.getByRole("region", { name: "Lista de comentários" }).getByText("Análise acompanhada.", { exact: true }).waitFor();
+    const thread = await (await reader.get("?action=comments&id=" + id)).json();
+    assert.equal(thread[0].canDelete, true);
+    const otherThread = await (await analyst.get("?action=comments&id=" + id)).json();
+    assert.equal(otherThread[0].canDelete, false);
+    assert.equal((await analyst.write({ action: "delete_comment", id, commentId: thread[0].id })).status(), 403);
+    r.once("dialog", (confirmation) => confirmation.accept());
+    await comments.getByRole("button", { name: "Apagar comentário", exact: true }).click();
+    await comments.getByText("Seja o primeiro a comentar.", { exact: true }).waitFor();
+    await followedPost.getByRole("button", { name: "Comentários (0)", exact: true }).waitFor({ state: "attached" });
+    assert.equal(await previewComments.count(), 0);
     await comments.getByRole("button", { name: "Fechar", exact: true }).click();
     await followedPost.getByRole("button", { name: "Ampliar gráfico de GBPJPY" }).click();
     const chartViewer = r.getByRole("dialog", { name: "Gráfico · GBPJPY" });

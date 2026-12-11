@@ -183,6 +183,8 @@ function communityCommentItem(comment) {
       <div class="community-comment-meta"><strong>${esc(comment.author_name)}</strong>
         <time datetime="${esc(comment.created_at)}">${esc(communityDateTime(comment.created_at))}</time></div>
       <p>${esc(comment.message)}</p>
+      ${comment.canDelete ? `<button class="b s community-delete-action community-comment-delete" type="button"
+        data-comment-id="${esc(comment.id)}">Apagar comentário</button>` : ""}
     </div>
   </article>`;
 }
@@ -508,6 +510,24 @@ async function communityComments(id) {
     }
   };
   const form = dialog.querySelector("form");
+  const submit = form.querySelector('[type="submit"]');
+  const message = form.querySelector(".community-form-status");
+  list.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-comment-id]");
+    if (!button || submit.disabled || !confirm("Apagar este comentário definitivamente?")) return;
+    submit.disabled = button.disabled = true;
+    message.textContent = "";
+    try {
+      await communityPost({ action: "delete_comment", id, commentId: button.dataset.commentId });
+      await load();
+      await communityLoad();
+      if (dialog.open && list.isConnected) list.focus();
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      submit.disabled = button.disabled = false;
+    }
+  });
   let commentId = crypto.randomUUID();
   form.onsubmit = (event) => {
     event.preventDefault();

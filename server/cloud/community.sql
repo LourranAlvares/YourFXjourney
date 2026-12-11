@@ -338,7 +338,7 @@ begin
   end if;
   if operation='comments' then
     return coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at,c.id) from (
-      select id,author_name,message,created_at
+      select id,author_name,message,created_at,coalesce(c.user_id=viewer,false) as "canDelete"
       from public.elitex_community_comments c where c.signal_id=signal.id
       order by created_at desc,id desc limit 100
     ) c),'[]');
@@ -347,6 +347,13 @@ begin
     insert into public.elitex_community_comments(id,signal_id,user_id,author_name,message)
       values((payload->>'commentId')::uuid,signal.id,viewer,display_name,payload->>'message')
       on conflict(id) do nothing;
+  elsif operation='delete_comment' then
+    delete from public.elitex_community_comments c
+      where c.id=(payload->>'commentId')::uuid and c.signal_id=signal.id and c.user_id=viewer;
+    if not found and exists(select 1 from public.elitex_community_comments c
+      where c.id=(payload->>'commentId')::uuid and c.signal_id=signal.id) then
+      raise sqlstate 'PT403' using message='Somente o autor pode apagar este comentário.';
+    end if;
   elsif operation='react' then
     if (payload->>'enabled')::boolean then
       insert into public.elitex_community_reactions values(signal.id,viewer,payload->>'kind') on conflict do nothing;
