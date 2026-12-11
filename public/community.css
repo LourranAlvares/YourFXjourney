@@ -122,8 +122,8 @@ body.smc-shell #main .community-workspace .community-analysts > button {
   flex: 0 0 clamp(112px, calc((100% - 75px) / 8), 165px);
   min-width: 0;
   justify-content: center;
-  min-height: 50px;
-  padding: 5px 9px;
+  min-height: 58px;
+  padding: 7px 9px;
   border-radius: 12px;
   background: radial-gradient(ellipse at 18% -70%, #089fff3f, transparent 86%), #051321;
   box-shadow: inset 0 0 10px #1baff937, 0 4px 9px #01070e9e;
@@ -140,7 +140,7 @@ body.smc-shell #main .community-workspace .community-analysts > :is([aria-presse
   overflow: hidden;
   text-overflow: ellipsis;
   text-transform: capitalize;
-  font-size: 12px;
+  font-size: 14px;
 }
 .community-avatar {
   display: grid;
@@ -156,6 +156,19 @@ body.smc-shell #main .community-workspace .community-analysts > :is([aria-presse
   font-size: 11px;
   line-height: 1;
   font-weight: 750;
+}
+.community-analysts .community-avatar {
+  flex-basis: 40px;
+  width: 40px;
+  height: 40px;
+  font-size: 13px;
+}
+.community-analysts .community-avatar .community-bull {
+  inset: -6px -5px auto auto;
+  width: 18px;
+  height: 18px;
+  color: #66e3ff;
+  filter: drop-shadow(0 0 4px #20b9ffb0);
 }
 .community-avatar img {
   position: absolute;

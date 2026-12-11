@@ -102,10 +102,13 @@ function communityContent() {
       data ? communityWorkspace(data) :
       `<div class="card community-empty"><p role="status">${esc(community.error || "Carregando a Comunidade…")}</p>${community.error ? '<button class="b s" onclick="communityLoad()">Tentar novamente</button>' : ""}</div>`}`;
 }
-function communityAvatar(name, admin = false, id = "", portrait = "") {
+function communityAvatar(name, admin = false, id = "", portrait = "", traderStrip = false) {
   const initials = String(name || "").trim().split(/\s+/u).slice(0, 2).map((part) => Array.from(part)[0] || "").join("");
   const photo = portrait ? `<img src="${communityEndpoint}?action=portrait&amp;id=${esc(id)}&amp;v=${esc(portrait)}" alt="" onerror="this.remove()">` : "";
-  return `<span class="community-avatar ${admin ? "community-avatar-admin" : ""}" aria-hidden="true">${esc(initials.toUpperCase() || "SMC")}${photo}${admin ? terminalIcon("crown") : ""}</span>`;
+  const badge = traderStrip
+    ? '<svg class="community-bull" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3c1 3 2.7 4.6 5.2 5.4C8.6 7.5 10.2 7 12 7s3.4.5 4.8 1.4C19.3 7.6 21 6 22 3c1 3.8-.3 6.8-3.1 8.4l2.1 1.2-2.6 2.3-1.6-.5-.9 4.3c-.3 1.4-1.7 2.3-3.9 2.3s-3.6-.9-3.9-2.3l-.9-4.3-1.6.5L3 12.6l2.1-1.2C2.3 9.8 1 6.8 2 3Z"/><path d="m8.7 12.6 1.6.7m5-0.7-1.6.7m-3.3 4.5h3.2" fill="none" stroke="#08213b" stroke-width="1.4" stroke-linecap="round"/></svg>'
+    : terminalIcon("crown");
+  return `<span class="community-avatar ${admin ? "community-avatar-admin" : ""}" aria-hidden="true">${esc(initials.toUpperCase() || "SMC")}${photo}${admin ? badge : ""}</span>`;
 }
 function communityWorkspace(data) {
   const { analysts, summary, posts, viewer } = data;
@@ -118,7 +121,7 @@ function communityWorkspace(data) {
     : cards(posts);
   return `${analysts.length ? `<div class="community-analysts" aria-label="Analistas da comunidade">${analysts.map((person) =>
     `<button class="b s ${person.admin && !community.filters.analyst ? "community-analyst-featured" : ""}" aria-pressed="${community.filters.analyst === person.id}" aria-label="${esc(person.name)}" title="${esc(person.name)}" data-id="${esc(person.id)}" onclick="communitySelectAnalyst(this.dataset.id)">
-      ${communityAvatar(person.name, person.admin, person.id, person.portrait)}<strong>${esc(person.name.split(/\s+/u)[0])}</strong>${person.following ? '<span title="Seguindo" aria-label="Seguindo">✓</span>' : ""}</button>`).join("")}</div>` : ""}
+      ${communityAvatar(person.name, person.admin, person.id, person.portrait, true)}<strong>${esc(person.name.split(/\s+/u)[0])}</strong>${person.following ? '<span title="Seguindo" aria-label="Seguindo">✓</span>' : ""}</button>`).join("")}</div>` : ""}
     <div class="community-columns">
       <aside class="community-sidebar">${communitySidebar(analysts, summary)}</aside>
       <section class="community-feed" aria-label="Análises da comunidade">
