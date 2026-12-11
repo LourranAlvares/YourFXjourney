@@ -49,7 +49,7 @@ function communityContent() {
     <div><h1>Comunidade SMC Elite</h1><p>Análises, ideias e acompanhamentos em tempo real com os traders da comunidade.</p></div>
     ${data?.canPublish && CLOUD_BOOT ? `<div class="community-heading-actions">
       ${data.portraits ? `<button class="b s community-edit-photo" aria-label="Editar minha foto" title="Editar minha foto" onclick="communityEditPhoto()">${terminalIcon("camera")}</button>` : ""}
-      <button class="b community-primary" onclick="communityPublish()">＋ Publicar Análise</button></div>` : ""}
+      <button class="b community-primary" onclick="communityPublish()">${terminalIcon("plus")} Publicar Análise</button></div>` : ""}
     </div>${!CLOUD_BOOT ? '<p class="card community-empty">Entre na sua conta SMC Elite para acompanhar a Comunidade.</p>' :
       data ? communityWorkspace(data) :
       `<div class="card community-empty"><p role="status">${esc(community.error || "Carregando a Comunidade…")}</p>${community.error ? '<button class="b s" onclick="communityLoad()">Tentar novamente</button>' : ""}</div>`}`;

@@ -34,16 +34,39 @@ body.smc-shell #main .community-workspace {
   color: #bdcfe0;
   font-size: 12px;
 }
-.community-heading-actions { display: flex; align-items: center; gap: 6px; }
-.community-edit-photo { display: grid; place-items: center; width: 34px; height: 34px; padding: 4px; }
+.community-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
 .community-edit-photo svg { width: 17px; height: 17px; color: var(--community-cyan); }
 body.smc-shell #main .community-workspace .b,
 body.smc-shell dialog.community-dialog .b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
   border: 1px solid #24668d;
   background: linear-gradient(155deg, #0c2640, #06101c 74%);
   color: #eaf8ff;
   border-radius: 9px;
 }
+body.smc-shell #main .community-workspace .community-heading-actions > .b {
+  min-height: 42px;
+}
+body.smc-shell #main .community-workspace .community-edit-photo {
+  box-sizing: border-box;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  line-height: 1;
+}
+.community-heading-actions svg { display: block; flex: none; }
+.community-heading-actions .community-primary svg { width: 16px; height: 16px; }
 body.smc-shell #main .community-workspace :is(.b[aria-pressed="true"], .community-primary, .community-analyst-featured),
 body.smc-shell dialog.community-dialog .community-primary {
   border-color: #53dfff;
@@ -70,7 +93,7 @@ body.smc-shell #main .community-workspace .community-analysts > button {
   gap: 8px;
   flex: 0 0 clamp(112px, calc((100% - 75px) / 8), 165px);
   min-width: 0;
-  justify-content: flex-start;
+  justify-content: center;
   min-height: 50px;
   padding: 5px 9px;
   border-radius: 12px;
@@ -84,7 +107,13 @@ body.smc-shell #main .community-workspace .community-analysts > :is([aria-presse
   border-color: #39d9ff;
   box-shadow: inset 0 0 9px #57dcff9e, 0 0 11px #139fff83;
 }
-.community-analysts strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
+.community-analysts strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+  font-size: 12px;
+}
 .community-avatar {
   display: grid;
   place-items: center;
@@ -230,6 +259,14 @@ body.smc-shell #main .community-filters select {
   font-size: 11px;
 }
 .community-toolbar [aria-pressed="true"] svg { color: inherit; }
+body.smc-shell #main .community-workspace .community-display > button,
+body.smc-shell #main .community-workspace .community-tabs > button[title="Salvas"] {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+}
 .community-feedback, .community-form-status { color: #9de4ff; margin: 0; font-size: 12px; }
 .community-feedback:empty, .community-form-status:empty { display: none; }
 .community-group-title { color: #a6c5dc; font-size: 13px; margin: 0 0 7px; }
@@ -268,7 +305,7 @@ body.smc-shell #main .community-filters select {
   background: #04101b;
   box-shadow: 0 0 8px #0196ce21;
 }
-.community-chart img { width: 100%; height: 100%; position: absolute; object-fit: contain; }
+.community-chart img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
 .community-chart > span {
   position: absolute;
   inset: 3px 4px auto auto;
@@ -320,23 +357,29 @@ body.smc-shell #main .community-filters select {
 .community-status.status-active { border-color: #158064; color: #58e6aa; background: #08241d; }
 .community-status.status-pending { border-color: #206790; color: #80dcff; }
 .community-status.status-finalized { color: #b2dbf9; }
-.community-menu { position: relative; }
+.community-menu[open] {
+  flex-basis: 100%;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
 .community-menu > summary {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 26px;
   cursor: pointer;
   list-style: none;
   border-radius: 6px;
-  padding: 1px 5px;
-  min-height: 22px;
+  padding: 0;
 }
 .community-menu > summary::-webkit-details-marker { display: none; }
 .community-menu > div {
-  position: absolute;
-  z-index: 4;
-  top: 100%;
-  right: 0;
-  display: grid;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 4px;
-  min-width: max-content;
+  max-width: 100%;
   padding: 5px;
   border: 1px solid #3a779a;
   border-radius: 8px;
@@ -385,7 +428,9 @@ body.smc-shell #main .community-filters select {
   display: inline-flex;
   gap: 4px;
   align-items: center;
+  justify-content: center;
   min-height: 32px;
+  min-width: 32px;
   border: 1px solid transparent;
   padding: 2px 4px;
   border-radius: 6px;
@@ -444,7 +489,8 @@ body.smc-shell dialog.community-dialog { width: min(calc(100% - 24px), 680px); }
 }
 @media (max-width: 550px) {
   .community-heading { grid-template-columns: auto minmax(0, 1fr); }
-  .community-heading-actions { grid-column: 2; justify-self: start; }
+  .community-heading-actions { grid-column: 1/-1; justify-content: center; }
+  body.smc-shell #main .community-workspace .community-analysts > button { flex-basis: 124px; }
   .community-posts-grid, .community-post { grid-template-columns: minmax(0, 1fr); }
   .community-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .community-status { margin-left: 0; }

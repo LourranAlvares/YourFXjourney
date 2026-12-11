@@ -205,6 +205,42 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     assert.equal(await admin.page.getByRole("button", { name: "Resumo e filtros" }).isVisible(), false);
     assert(await roster.evaluate((row) => row.scrollWidth <= row.clientWidth + 1));
     assert.equal(await roster.getByRole("button", { name: "Vinícius Teste" }).locator("strong").innerText(), "Vinícius");
+    for (const width of [320, 390, 768, 1024, 1280]) {
+      await admin.page.setViewportSize({ width, height: 900 });
+      const layout = await admin.page.locator(".community-workspace").evaluate((root) => {
+        const centered = [...root.querySelectorAll(
+          ".community-edit-photo, .community-display > button, .community-tabs > [title='Salvas'], [aria-label='Compartilhar análise']",
+        )].every((button) => {
+          const bounds = button.getBoundingClientRect();
+          const icon = button.querySelector("svg").getBoundingClientRect();
+          return Math.abs(bounds.x + bounds.width / 2 - icon.x - icon.width / 2) < 1 &&
+            Math.abs(bounds.y + bounds.height / 2 - icon.y - icon.height / 2) < 1;
+        });
+        const clear = [...root.querySelectorAll(".community-heading-actions, .community-toolbar, .community-actions")]
+          .every((group) => {
+            const rects = [...group.querySelectorAll("button")].map((button) => button.getBoundingClientRect());
+            return rects.every((a, index) => rects.slice(index + 1).every((b) =>
+              a.right <= b.left + 1 || b.right <= a.left + 1 ||
+              a.bottom <= b.top + 1 || b.bottom <= a.top + 1));
+          });
+        return { centered, clear, fits: document.documentElement.scrollWidth <= innerWidth + 1 };
+      });
+      assert.deepEqual(layout, { centered: true, clear: true, fits: true }, `Controles em ${width}px`);
+      if (width === 390) {
+        const name = roster.getByRole("button", { name: "Lourran", exact: true }).locator("strong");
+        assert(await name.evaluate((node) => node.scrollWidth <= node.clientWidth));
+        await admin.page.screenshot({ path: "/tmp/smc-community-controls-mobile.png", fullPage: true });
+      }
+    }
+    const menu = admin.page.locator(".community-menu").first();
+    const menuSpacing = await menu.evaluate((details) => {
+      details.open = true;
+      const spacing = details.closest("article").querySelector("h2").getBoundingClientRect().top -
+        details.querySelector("div").getBoundingClientRect().bottom;
+      details.open = false;
+      return spacing;
+    });
+    assert(menuSpacing >= -1, `Menu e título se cruzam em ${menuSpacing}px`);
     await admin.page.locator(".community-post img").evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
     await admin.page.evaluate(() => window.scrollTo(0, 0));
     await admin.page.screenshot({ path: "/tmp/smc-community-desktop.png", fullPage: true });
