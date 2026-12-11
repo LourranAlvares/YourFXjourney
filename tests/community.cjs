@@ -169,9 +169,15 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     assert.equal((await reader.write({ action: "set_portrait", portrait: "data:image/png;base64," + chart })).status(), 403);
     await p.getByRole("button", { name: "Editar minha foto" }).click();
     const pictureDialog = p.getByRole("dialog", { name: "Minha foto na Comunidade" });
-    await pictureDialog.getByLabel("Foto de perfil").setInputFiles({
+    await pictureDialog.getByLabel("Foto de perfil", { exact: true }).setInputFiles({
       name: "foto-teste.png", mimeType: "image/png", buffer: Buffer.from(chart, "base64"),
     });
+    const preview = pictureDialog.getByRole("img", { name: "Prévia redonda da foto de perfil" });
+    await preview.waitFor();
+    const initialCrop = await preview.evaluate((canvas) => canvas.toDataURL());
+    await pictureDialog.getByLabel("Zoom").press("End");
+    await pictureDialog.getByLabel("Posição horizontal").press("Home");
+    assert.notEqual(await preview.evaluate((canvas) => canvas.toDataURL()), initialCrop);
     await pictureDialog.getByRole("button", { name: "Salvar foto" }).click();
     const ownPortrait = p.locator(".community-analysts button").filter({ hasText: "alice" }).locator("img");
     await ownPortrait.waitFor();

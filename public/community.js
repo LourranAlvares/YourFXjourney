@@ -418,34 +418,96 @@ async function communityFormSubmit(form, run) {
     button.disabled = false;
   }
 }
-async function communityImage(file, portrait = false) {
-  if (!file?.size) return null;
+async function communityLoadImage(file, label) {
   if (file.size > 12 * 1024 * 1024 || !["image/png", "image/jpeg", "image/webp"].includes(file.type))
-    throw Error("Use um gráfico PNG, JPG ou WebP de até 12 MB.");
+    throw Error(`Use ${label} em PNG, JPG ou WebP de até 12 MB.`);
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
-    canvas.width = portrait ? 144 : Math.max(1, Math.round(image.width * scale));
-    canvas.height = portrait ? 144 : Math.max(1, Math.round(image.height * scale));
-    const context = canvas.getContext("2d");
-    context.fillStyle = "#061421";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    if (portrait) {
-      const side = Math.min(image.width, image.height);
-      context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 144, 144);
-    } else context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const preview = canvas.toDataURL("image/jpeg", .8);
-    if (preview.length > 475000) return canvas.toDataURL("image/jpeg", .58);
-    return preview;
+    return image;
   } catch {
-    throw Error("Não foi possível abrir a imagem. Escolha outro gráfico.");
+    throw Error(`Não foi possível abrir a imagem. Escolha ${label} diferente.`);
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+function communityDrawImage(canvas, image, ...coordinates) {
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#061421";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, ...coordinates);
+}
+async function communityImage(file) {
+  if (!file?.size) return null;
+  const image = await communityLoadImage(file, "um gráfico");
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  communityDrawImage(canvas, image, 0, 0, canvas.width, canvas.height);
+  const preview = canvas.toDataURL("image/jpeg", .8);
+  return preview.length > 475000 ? canvas.toDataURL("image/jpeg", .58) : preview;
+}
+function communityPortraitEditor(form) {
+  const input = form.elements.portrait;
+  const status = form.querySelector(".community-form-status");
+  input.closest("label").insertAdjacentHTML("afterend", `
+    <fieldset class="community-portrait-editor" hidden>
+      <legend>Ajustar foto</legend>
+      <canvas width="144" height="144" role="img" aria-label="Prévia redonda da foto de perfil"></canvas>
+      <label>Zoom<input type="range" min="1" max="4" step=".01" value="1"></label>
+      <label>Posição horizontal<input type="range" min="0" max="100" value="50"></label>
+      <label>Posição vertical<input type="range" min="0" max="100" value="50"></label>
+    </fieldset>`);
+  const editor = form.querySelector(".community-portrait-editor");
+  const canvas = editor.querySelector("canvas");
+  const [zoom, horizontal, vertical] = editor.querySelectorAll("input");
+  let selected;
+  let image;
+  let loading;
+  function render() {
+    const side = Math.min(image.naturalWidth, image.naturalHeight) / zoom.valueAsNumber;
+    const width = image.naturalWidth - side;
+    const height = image.naturalHeight - side;
+    horizontal.disabled = width === 0;
+    vertical.disabled = height === 0;
+    communityDrawImage(canvas, image, width * horizontal.valueAsNumber / 100,
+      height * vertical.valueAsNumber / 100, side, side, 0, 0, canvas.width, canvas.height);
+  }
+  editor.addEventListener("input", render);
+  function reset() {
+    selected = image = loading = null;
+    editor.hidden = true;
+    zoom.value = 1;
+    horizontal.value = vertical.value = 50;
+  }
+  input.addEventListener("change", () => {
+    reset();
+    selected = input.files[0];
+    if (!selected) return;
+    const file = selected;
+    status.textContent = "Carregando foto…";
+    loading = communityLoadImage(file, "uma foto").then((decoded) => {
+      if (selected !== file) return;
+      image = decoded;
+      render();
+      editor.hidden = false;
+      status.textContent = "";
+    }).catch((error) => {
+      if (selected === file) status.textContent = error.message;
+    });
+  });
+  return {
+    reset,
+    async export() {
+      const file = selected;
+      await loading;
+      if (file !== selected || !image) throw Error("Selecione uma foto válida para ajustar.");
+      return canvas.toDataURL("image/jpeg", .8);
+    }
+  };
 }
 async function communityOpenProfile() {
   const dialog = communityDialog("Perfil", '<p role="status">Carregando perfil…</p>');
@@ -462,16 +524,18 @@ async function communityOpenProfile() {
       <button class="b" type="submit">Salvar perfil</button><p class="community-form-status" role="status"></p>
     </form>`;
     const form = dialog.querySelector("form");
+    const portraitEditor = communityPortraitEditor(form);
     form.onsubmit = (event) => {
       event.preventDefault();
       communityFormSubmit(form, async () => {
         const fields = form.elements;
         const data = { action: "save_profile", name: fields.name.value, bio: fields.bio.value };
-        if (fields.portrait.files[0]) data.portrait = await communityImage(fields.portrait.files[0], true);
+        if (fields.portrait.files[0]) data.portrait = await portraitEditor.export();
         else if (fields.removePhoto?.checked) data.portrait = null;
         const saved = await communityPost(data);
         form.querySelector(".community-avatar").outerHTML = communityAvatar(saved.name || eliteCloud.user.name, false, saved.id, saved.portrait);
         fields.portrait.value = "";
+        portraitEditor.reset();
         fields.removePhoto.checked = false;
         fields.removePhoto.closest("div").hidden = !saved.portrait;
         community.updatedAt = 0;
@@ -494,8 +558,9 @@ function communityEditPhoto() {
       <p class="community-form-status" role="status"></p>
     </form>`);
   const form = dialog.querySelector("form");
+  const portraitEditor = communityPortraitEditor(form);
   const save = async (file) => {
-    const portrait = file ? await communityImage(file, true) : null;
+    const portrait = file ? await portraitEditor.export() : null;
     await communityPost({ action: "set_portrait", portrait });
     dialog.close();
     await communityLoad();
