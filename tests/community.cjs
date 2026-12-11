@@ -154,6 +154,18 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await post.getByText("Em andamento", { exact: true }).waitFor();
 
     const r = reader.page;
+    const profilePhoto = "data:image/png;base64," + chart;
+    const profile = await (await reader.write({
+      action: "save_profile", name: "Perfil do leitor", bio: "Meu perfil na comunidade", portrait: profilePhoto
+    })).json();
+    assert.equal(profile.id, fixture.b.id);
+    assert.equal(profile.name, "Perfil do leitor");
+    assert.equal(profile.bio, "Meu perfil na comunidade");
+    assert.ok(profile.portrait);
+    assert.deepEqual(await (await reader.get("?action=my_profile")).json(), profile);
+    const cleared = await (await reader.write({ action: "save_profile", name: "", bio: "", portrait: null })).json();
+    assert.equal(cleared.portrait, null);
+
     assert.equal((await reader.write({ action: "set_portrait", portrait: "data:image/png;base64," + chart })).status(), 403);
     await p.getByRole("button", { name: "Editar minha foto" }).click();
     const pictureDialog = p.getByRole("dialog", { name: "Minha foto na Comunidade" });

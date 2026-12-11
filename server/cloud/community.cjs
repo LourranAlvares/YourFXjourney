@@ -63,7 +63,7 @@ function readCommand(params) {
   const action = params.get("action") || "feed";
   if (["comments", "chart", "portrait"].includes(action))
     return { action, payload: { id: id(params.get("id")) } };
-  if (["roles", "live", "live_settings"].includes(action)) return { action, payload: {} };
+  if (["roles", "live", "live_settings", "my_profile"].includes(action)) return { action, payload: {} };
   choice(action, ["feed"]);
   const optional = (key, parser) => params.get(key) ? parser(params.get(key)) : undefined;
   const offset = Number(params.get("offset") || 0);
@@ -125,6 +125,13 @@ function writeCommand(data) {
     case "end_live":
     case "presence":
       payload = {};
+      break;
+    case "save_profile":
+      payload = { name: text(data.name, 0, 80) || null, bio: text(data.bio, 0, 500) };
+      if (Object.hasOwn(data, "portrait")) {
+        if (data.portrait !== null) imageBytes(data.portrait, "uma foto", 32000);
+        payload.portrait = data.portrait;
+      }
       break;
     case "set_portrait":
       if (data.portrait !== null) imageBytes(data.portrait, "uma foto", 32000);

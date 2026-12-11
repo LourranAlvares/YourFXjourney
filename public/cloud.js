@@ -416,6 +416,7 @@ function vSettings() {
   const routine =
     html.split('</section><section class="card">')[0] + "</section>";
   return (
+    '<section class="card"><h2>Perfil</h2><p>Personalize seu nome público, sua bio e sua foto na Comunidade.</p><button class="b s" onclick="communityOpenProfile()">Editar perfil</button></section>' +
     eliteCloudSettingsPanel() +
     routine +
     `<section class="card"><h2>Serviços conectados</h2><p>As chaves ficam no servidor e não são expostas à sua conta.</p><div class="ta-service-grid">${[

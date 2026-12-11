@@ -24403,7 +24403,7 @@ function communityWorkspace(data) {
     </div>`;
 }
 function communitySidebar(analysts, summary) {
-  const selected = analysts.find((a) => a.id === community.filters.analyst && a.id !== community.data.viewer);
+  const selected = analysts.find((a) => a.id === community.filters.analyst);
   const pct = summary.winRate == null ? "—" : Number(summary.winRate).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
   const fields = [
     ["analyst", "Trader", "Todos os Traders", analysts.map((a) => [a.id, a.name])],
@@ -24423,7 +24423,8 @@ function communitySidebar(analysts, summary) {
     <section class="card community-filters"><h2>${terminalIcon("filter")}Filtros</h2>${fields.map(([key, label, placeholder, items]) =>
       `<select aria-label="${label}" data-filter="${key}" onchange="communityFilter(this.dataset.filter,this.value)">${communityOption([["", placeholder], ...items], community.filters[key] || "")}</select>`).join("")}
       <button class="b s" onclick="communityClearFilters()">Limpar Filtros</button>
-      ${selected ? `<button class="b s" data-analyst="${esc(selected.id)}" aria-pressed="${selected.following}" onclick="communityFollow(this)">
+      ${selected?.bio ? `<p class="community-note">${esc(selected.bio)}</p>` : ""}
+      ${selected && selected.id !== community.data.viewer ? `<button class="b s" data-analyst="${esc(selected.id)}" aria-pressed="${selected.following}" onclick="communityFollow(this)">
         ${selected.following ? "Deixar de seguir" : "Seguir"} ${esc(selected.name)}</button>` : ""}
     </section></div>`;
 }
@@ -24709,6 +24710,41 @@ async function communityImage(file, portrait = false) {
     throw Error("Não foi possível abrir a imagem. Escolha outro gráfico.");
   } finally {
     URL.revokeObjectURL(url);
+  }
+}
+async function communityOpenProfile() {
+  const dialog = communityDialog("Perfil", '<p role="status">Carregando perfil…</p>');
+  const loading = dialog.querySelector("p");
+  try {
+    const profile = await taApi(communityEndpoint + "?action=my_profile");
+    if (!dialog.open || !loading.isConnected) return;
+    loading.outerHTML = `<form class="community-form">
+      ${communityAvatar(profile.name || eliteCloud.user.name, false, profile.id, profile.portrait)}
+      <label>Nome público<input name="name" maxlength="80" value="${esc(profile.name || "")}" placeholder="${esc(eliteCloud.user.name || "")}"></label>
+      <label>Bio<textarea name="bio" maxlength="500" rows="4">${esc(profile.bio)}</textarea></label>
+      <label>Foto opcional<input name="portrait" type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <div ${profile.portrait ? "" : "hidden"}><label><input type="checkbox" name="removePhoto"> Remover foto atual</label></div>
+      <button class="b" type="submit">Salvar perfil</button><p class="community-form-status" role="status"></p>
+    </form>`;
+    const form = dialog.querySelector("form");
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      communityFormSubmit(form, async () => {
+        const fields = form.elements;
+        const data = { action: "save_profile", name: fields.name.value, bio: fields.bio.value };
+        if (fields.portrait.files[0]) data.portrait = await communityImage(fields.portrait.files[0], true);
+        else if (fields.removePhoto?.checked) data.portrait = null;
+        const saved = await communityPost(data);
+        form.querySelector(".community-avatar").outerHTML = communityAvatar(saved.name || eliteCloud.user.name, false, saved.id, saved.portrait);
+        fields.portrait.value = "";
+        fields.removePhoto.checked = false;
+        fields.removePhoto.closest("div").hidden = !saved.portrait;
+        community.updatedAt = 0;
+        form.querySelector('[role="status"]').textContent = "Perfil salvo.";
+      });
+    };
+  } catch (error) {
+    loading.textContent = error.status === 404 ? "Atualize o SQL da Comunidade no Supabase para ativar o perfil." : error.message;
   }
 }
 function communityEditPhoto() {
@@ -25228,6 +25264,7 @@ function vSettings() {
   const routine =
     html.split('</section><section class="card">')[0] + "</section>";
   return (
+    '<section class="card"><h2>Perfil</h2><p>Personalize seu nome público, sua bio e sua foto na Comunidade.</p><button class="b s" onclick="communityOpenProfile()">Editar perfil</button></section>' +
     eliteCloudSettingsPanel() +
     routine +
     `<section class="card"><h2>Serviços conectados</h2><p>As chaves ficam no servidor e não são expostas à sua conta.</p><div class="ta-service-grid">${[

@@ -1,4 +1,7 @@
 BEGIN;
+alter table public.elitex_profiles
+  add column if not exists community_name text check(length(community_name)<=80),
+  add column if not exists community_bio text not null default '' check(length(community_bio)<=500);
 -- Apply after schema.sql. Community data is separate from private workspaces.
 alter table public.elitex_profiles add column if not exists community_portrait text
   check (length(community_portrait) <= 44000);
@@ -117,7 +120,7 @@ begin
   if not public.elitex_community_actor_active(viewer) then
     raise sqlstate 'PT403' using message='A conta precisa estar ativa.';
   end if;
-  select role='admin', coalesce(nullif(btrim(name),''),'Membro SMC Elite') into is_admin,display_name
+  select role='admin', coalesce(community_name,nullif(btrim(name),''),'Membro SMC Elite') into is_admin,display_name
     from public.elitex_profiles where id=viewer;
   can_publish := is_admin or exists(select 1 from public.elitex_community_analysts where user_id=viewer);
 
@@ -179,6 +182,15 @@ begin
     return jsonb_build_object('ok',true);
   end if;
 
+  if operation='save_profile' then
+    update public.elitex_profiles p set community_name=payload->>'name', community_bio=payload->>'bio',
+      community_portrait=case when payload ? 'portrait' then payload->>'portrait' else p.community_portrait end
+      where p.id=viewer;
+  end if;
+  if operation in ('save_profile','my_profile') then
+    return (select jsonb_build_object('id',p.id,'name',p.community_name,'bio',p.community_bio,
+      'portrait',md5(p.community_portrait)) from public.elitex_profiles p where p.id=viewer);
+  end if;
   if operation='set_portrait' then
     if not can_publish then raise sqlstate 'PT403' using message='A foto da Comunidade é exclusiva dos analistas autorizados.'; end if;
     update public.elitex_profiles set community_portrait=payload->>'portrait' where id=viewer;
@@ -189,7 +201,7 @@ begin
       from public.elitex_profiles p
       where p.id=signal_id and p.community_portrait is not null
         and public.elitex_community_actor_active(p.id)
-        and (p.role='admin' or exists(select 1 from public.elitex_community_analysts a where a.user_id=p.id));
+        and (p.id=viewer or p.role='admin' or exists(select 1 from public.elitex_community_analysts a where a.user_id=p.id));
     if response is null then raise sqlstate 'PT404' using message='Foto indisponível.'; end if;
     return response;
   end if;
@@ -198,7 +210,7 @@ begin
     select count(*), count(*) filter (where result_r>0) into total_closed,total_won
       from public.elitex_community_signals where status='finalized' and closed_at>=now()-interval '7 days';
     with directory as (
-      select p.id,coalesce(nullif(btrim(p.name),''),'Analista SMC Elite') as name,p.role='admin' as admin,
+      select p.id,coalesce(p.community_name,nullif(btrim(p.name),''),'Analista SMC Elite') as name,p.community_bio as bio,p.role='admin' as admin,
         md5(p.community_portrait) as portrait,
         exists(select 1 from public.elitex_community_follows f where f.follower_id=viewer and f.analyst_id=p.id) as following
       from public.elitex_profiles p
@@ -225,6 +237,7 @@ begin
       limit 13 offset page_offset
     ), rows as (
       select to_jsonb(s) || jsonb_build_object(
+        'author_name',coalesce(d.name,s.author_name),
         'authorAdmin',coalesce(d.admin,false),
         'portrait',d.portrait,
         'verified',d.id is not null,
