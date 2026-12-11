@@ -1,0 +1,286 @@
+BEGIN;
+-- Apply after schema.sql. Community data is separate from private workspaces.
+create table if not exists public.elitex_community_analysts (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  granted_at timestamptz not null default now()
+);
+create table if not exists public.elitex_community_signals (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid references auth.users(id) on delete set null,
+  author_name text not null,
+  symbol text not null,
+  market text not null,
+  timeframe text not null,
+  side text not null check (side in ('long','short')),
+  title text not null check (length(title) between 1 and 120),
+  description text not null check (length(description) between 1 and 3000),
+  entry numeric not null check (entry > 0),
+  stop numeric not null check (stop > 0),
+  target numeric not null check (target > 0),
+  chart text check (length(chart) <= 500000),
+  status text not null default 'pending' check (status in ('pending','active','finalized','not_triggered','cancelled')),
+  outcome text check (outcome in ('target','stop','breakeven','manual')),
+  exit_price numeric,
+  result_r numeric,
+  update_note text not null default '',
+  created_at timestamptz not null default now(),
+  activated_at timestamptz,
+  closed_at timestamptz,
+  check ((side='long' and stop<entry and entry<target) or (side='short' and target<entry and entry<stop)),
+  check ((status='finalized')=(outcome is not null and exit_price is not null and result_r is not null))
+);
+alter table public.elitex_community_signals add column if not exists activation_note text not null default '';
+create index if not exists elitex_community_signal_feed on public.elitex_community_signals(created_at desc,id desc);
+create index if not exists elitex_community_signal_author on public.elitex_community_signals(author_id,created_at desc);
+create index if not exists elitex_community_signal_closed on public.elitex_community_signals(closed_at) where status='finalized';
+create table if not exists public.elitex_community_follows (
+  follower_id uuid references auth.users(id) on delete cascade,
+  analyst_id uuid references auth.users(id) on delete cascade,
+  primary key (follower_id,analyst_id),
+  check (follower_id<>analyst_id)
+);
+create table if not exists public.elitex_community_reactions (
+  signal_id uuid references public.elitex_community_signals(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete cascade,
+  kind text check (kind in ('like','save')),
+  primary key (signal_id,user_id,kind)
+);
+create table if not exists public.elitex_community_comments (
+  id uuid primary key,
+  signal_id uuid not null references public.elitex_community_signals(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null,
+  message text not null check (length(message) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index if not exists elitex_community_comment_feed on public.elitex_community_comments(signal_id,created_at,id);
+create table if not exists public.elitex_community_presence (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  seen_at timestamptz not null default now()
+);
+create index if not exists elitex_community_recent_presence on public.elitex_community_presence(seen_at);
+
+alter table public.elitex_community_analysts enable row level security;
+alter table public.elitex_community_signals enable row level security;
+alter table public.elitex_community_follows enable row level security;
+alter table public.elitex_community_reactions enable row level security;
+alter table public.elitex_community_comments enable row level security;
+alter table public.elitex_community_presence enable row level security;
+revoke all on public.elitex_community_analysts,public.elitex_community_signals,
+  public.elitex_community_follows,public.elitex_community_reactions,public.elitex_community_comments,
+  public.elitex_community_presence from public,anon,authenticated;
+
+create or replace function public.elitex_community_actor_active(account uuid)
+returns boolean language sql stable set search_path='' as $$
+  select exists(
+    select 1 from public.elitex_profiles p
+    left join public.elitex_account_access a on a.user_id=p.id
+    where p.id=account and p.status='active'
+      and (p.role='admin' or a.expires_at is null or a.expires_at>now())
+  );
+$$;
+revoke all on function public.elitex_community_actor_active(uuid) from public,anon,authenticated;
+
+create or replace function public.elitex_community(viewer uuid, operation text, payload jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  is_admin boolean;
+  can_publish boolean;
+  display_name text;
+  signal_id uuid := (payload->>'id')::uuid;
+  analyst uuid := (payload->>'analyst')::uuid;
+  signal public.elitex_community_signals;
+  next_status text := payload->>'status';
+  result_kind text := payload->>'outcome';
+  close_price numeric;
+  realized numeric;
+  response jsonb;
+  total_closed integer;
+  total_won integer;
+  feed_view text := coalesce(payload->>'view','feed');
+  page_offset integer := coalesce((payload->>'offset')::integer,0);
+begin
+  if not public.elitex_community_actor_active(viewer) then
+    raise sqlstate 'PT403' using message='A conta precisa estar ativa.';
+  end if;
+  select role='admin', coalesce(nullif(btrim(name),''),'Membro SMC Elite') into is_admin,display_name
+    from public.elitex_profiles where id=viewer;
+  can_publish := is_admin or exists(select 1 from public.elitex_community_analysts where user_id=viewer);
+
+  if operation='roles' or operation='grant' then
+    if not is_admin then raise sqlstate 'PT403' using message='Apenas administradores gerenciam analistas.'; end if;
+    if operation='roles' then
+      return coalesce((select jsonb_agg(user_id) from public.elitex_community_analysts),'[]');
+    end if;
+    if analyst is null or not exists(
+      select 1 from public.elitex_profiles p where p.id=analyst and p.role='member'
+    ) then raise sqlstate 'PT400' using message='Selecione uma conta de membro.'; end if;
+    if (payload->>'enabled')::boolean then
+      if not public.elitex_community_actor_active(analyst) then
+        raise sqlstate 'PT400' using message='Libere primeiro o acesso da conta.';
+      end if;
+      insert into public.elitex_community_analysts(user_id) values(analyst) on conflict do nothing;
+      if found then
+        insert into public.elitex_admin_audit(actor_id,user_id,action) values(viewer,analyst,'community_analyst_granted');
+      end if;
+    else
+      delete from public.elitex_community_analysts where user_id=analyst;
+      if found then
+        insert into public.elitex_admin_audit(actor_id,user_id,action) values(viewer,analyst,'community_analyst_revoked');
+      end if;
+    end if;
+    return jsonb_build_object('ok',true);
+  end if;
+
+  if operation='presence' then
+    insert into public.elitex_community_presence(user_id) values(viewer)
+      on conflict(user_id) do update set seen_at=now();
+    return jsonb_build_object('ok',true);
+  end if;
+
+  if operation='feed' then
+    select count(*), count(*) filter (where result_r>0) into total_closed,total_won
+      from public.elitex_community_signals where status='finalized' and closed_at>=now()-interval '7 days';
+    with directory as (
+      select p.id,coalesce(nullif(btrim(p.name),''),'Analista SMC Elite') as name,p.role='admin' as admin,
+        exists(select 1 from public.elitex_community_follows f where f.follower_id=viewer and f.analyst_id=p.id) as following
+      from public.elitex_profiles p
+      where public.elitex_community_actor_active(p.id)
+        and (p.role='admin' or exists(select 1 from public.elitex_community_analysts a where a.user_id=p.id))
+    ), page as (
+      select s.id,s.author_id,s.author_name,s.symbol,s.market,s.timeframe,s.side,
+        s.title,s.description,s.entry,s.stop,s.target,s.status,s.outcome,s.exit_price,s.result_r,
+        s.update_note,s.activation_note,s.created_at,s.activated_at,s.closed_at,s.chart is not null as "hasChart"
+      from public.elitex_community_signals s
+      where case when signal_id is not null then s.id=signal_id else
+        (analyst is null or s.author_id=analyst)
+        and (payload->>'market' is null or s.market=payload->>'market')
+        and (payload->>'timeframe' is null or s.timeframe=payload->>'timeframe')
+        and (next_status is null or s.status=next_status)
+        and case feed_view
+          when 'following' then exists(select 1 from public.elitex_community_follows f where f.follower_id=viewer and f.analyst_id=s.author_id)
+          when 'saved' then exists(select 1 from public.elitex_community_reactions r where r.user_id=viewer and r.signal_id=s.id and r.kind='save')
+          when 'mine' then s.author_id=viewer
+          when 'closed' then s.status in ('finalized','not_triggered','cancelled')
+          else s.status in ('pending','active')
+        end end
+      order by case when feed_view='closed' then s.closed_at else s.created_at end desc nulls last,s.id desc
+      limit 13 offset page_offset
+    ), rows as (
+      select to_jsonb(s) || jsonb_build_object(
+        'authorAdmin',coalesce(d.admin,false),
+        'verified',d.id is not null,
+        'canManage',is_admin or (can_publish and s.author_id=viewer),
+        'following',exists(select 1 from public.elitex_community_follows f where f.follower_id=viewer and f.analyst_id=s.author_id),
+        'likes',(select count(*) from public.elitex_community_reactions r where r.signal_id=s.id and r.kind='like'),
+        'liked',exists(select 1 from public.elitex_community_reactions r where r.signal_id=s.id and r.kind='like' and r.user_id=viewer),
+        'saved',exists(select 1 from public.elitex_community_reactions r where r.signal_id=s.id and r.kind='save' and r.user_id=viewer),
+        'comments',(select count(*) from public.elitex_community_comments c where c.signal_id=s.id)
+      ) as item, case when feed_view='closed' then s.closed_at else s.created_at end as sorted_at, s.id
+      from page s left join directory d on d.id=s.author_id
+      order by sorted_at desc nulls last,s.id desc limit 12
+    )
+    select jsonb_build_object(
+      'canPublish',can_publish,'viewer',viewer,
+      'analysts',coalesce((select jsonb_agg(to_jsonb(d) order by d.admin desc,d.name,d.id) from directory d),'[]'),
+      'posts',coalesce((select jsonb_agg(item order by sorted_at desc nulls last,id desc) from rows),'[]'),
+      'hasMore',(select count(*)>12 from page),
+      'summary',jsonb_build_object(
+        'online',(select count(*) from public.elitex_community_presence p where p.seen_at>now()-interval '5 minutes' and public.elitex_community_actor_active(p.user_id)),
+        'today',(select count(*) from public.elitex_community_signals s where s.created_at>=date_trunc('day',now(),'UTC')),
+        'analysts',(select count(*) from directory),
+        'winRate',round(100.0*total_won/nullif(total_closed,0),1),
+        'following',(select count(*) from public.elitex_community_signals s join public.elitex_community_follows f
+          on f.analyst_id=s.author_id where f.follower_id=viewer and s.status in ('pending','active'))
+      )
+    ) into response;
+    return response;
+  end if;
+
+  if operation='publish' then
+    if not can_publish then raise sqlstate 'PT403' using message='Somente analistas autorizados podem publicar.'; end if;
+    insert into public.elitex_community_signals
+      (id,author_id,author_name,symbol,market,timeframe,side,title,description,entry,stop,target,chart)
+    values (signal_id,viewer,display_name,payload->>'symbol',payload->>'market',payload->>'timeframe',payload->>'side',
+      payload->>'title',payload->>'description',(payload->>'entry')::numeric,(payload->>'stop')::numeric,
+      (payload->>'target')::numeric,payload->>'chart')
+    on conflict(id) do nothing;
+    if not found and not exists(select 1 from public.elitex_community_signals s where s.id=signal_id and s.author_id=viewer)
+      then raise sqlstate 'PT409' using message='A publicação já existe.'; end if;
+    return jsonb_build_object('ok',true,'id',signal_id);
+  end if;
+
+  if operation='follow' then
+    if (payload->>'enabled')::boolean then
+      if analyst is not distinct from viewer or not public.elitex_community_actor_active(analyst) or not (
+        exists(select 1 from public.elitex_community_analysts where user_id=analyst)
+        or exists(select 1 from public.elitex_profiles where id=analyst and role='admin')
+      ) then raise sqlstate 'PT400' using message='Este perfil não está disponível para acompanhar.'; end if;
+      insert into public.elitex_community_follows values(viewer,analyst) on conflict do nothing;
+    else
+      delete from public.elitex_community_follows where follower_id=viewer and analyst_id=analyst;
+    end if;
+    return jsonb_build_object('ok',true);
+  end if;
+
+  if operation='status' then
+    select * into signal from public.elitex_community_signals s where s.id=signal_id for update;
+  else
+    select * into signal from public.elitex_community_signals s where s.id=signal_id;
+  end if;
+  if signal.id is null then raise sqlstate 'PT404' using message='Publicação não encontrada.'; end if;
+  if operation='chart' then
+    if signal.chart is null then raise sqlstate 'PT404' using message='Análise sem gráfico.'; end if;
+    return jsonb_build_object('chart',signal.chart);
+  end if;
+  if operation='comments' then
+    return coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at,c.id) from (
+      select id,author_name,message,created_at
+      from public.elitex_community_comments c where c.signal_id=signal.id
+      order by created_at desc,id desc limit 100
+    ) c),'[]');
+  end if;
+  if operation='comment' then
+    insert into public.elitex_community_comments(id,signal_id,user_id,author_name,message)
+      values((payload->>'commentId')::uuid,signal.id,viewer,display_name,payload->>'message')
+      on conflict(id) do nothing;
+  elsif operation='react' then
+    if (payload->>'enabled')::boolean then
+      insert into public.elitex_community_reactions values(signal.id,viewer,payload->>'kind') on conflict do nothing;
+    else
+      delete from public.elitex_community_reactions r
+        where r.signal_id=signal.id and r.user_id=viewer and r.kind=payload->>'kind';
+    end if;
+  elsif operation='status' then
+    if not (is_admin or (can_publish and signal.author_id is not distinct from viewer)) then
+      raise sqlstate 'PT403' using message='Você não tem permissão para atualizar esta análise.';
+    end if;
+    if signal.status=next_status then return jsonb_build_object('ok',true); end if;
+    if not ((signal.status='pending' and next_status in ('active','not_triggered','cancelled')) or
+        (signal.status='active' and next_status='finalized')) then
+      raise sqlstate 'PT409' using message='O status mudou. Atualize o feed antes de continuar.';
+    end if;
+    if next_status='finalized' then
+      close_price := case result_kind when 'target' then signal.target when 'stop' then signal.stop
+        when 'breakeven' then signal.entry when 'manual' then (payload->>'exit')::numeric end;
+      if close_price is null or close_price<=0 then raise sqlstate 'PT400' using message='Informe um resultado válido.'; end if;
+      realized := round((close_price-signal.entry)/(abs(signal.entry-signal.stop))*
+        case when signal.side='long' then 1 else -1 end,4);
+    else
+      result_kind := null;
+    end if;
+    update public.elitex_community_signals s set
+      status=next_status,outcome=result_kind,exit_price=close_price,result_r=realized,
+      activation_note=case when next_status='active' then coalesce(payload->>'note','') else s.activation_note end,
+      update_note=case when next_status='active' then s.update_note else coalesce(payload->>'note','') end,
+      activated_at=case when next_status='active' then now() else s.activated_at end,
+      closed_at=case when next_status='active' then null else now() end
+      where s.id=signal.id;
+  else
+    raise sqlstate 'PT400' using message='Ação da comunidade inválida.';
+  end if;
+  return jsonb_build_object('ok',true);
+end $$;
+revoke all on function public.elitex_community(uuid,text,jsonb) from public,anon,authenticated;
+grant execute on function public.elitex_community(uuid,text,jsonb) to service_role;
+COMMIT;

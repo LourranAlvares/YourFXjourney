@@ -377,9 +377,24 @@ function createApp(options = {}) {
           rate(
             requests,
             current.user.id + ":cloud:" + url.pathname,
-            120,
+            url.pathname === "/api/community" ? 600 : 120,
             60 * 60e3,
           );
+          if (url.pathname === "/api/community") {
+            if (!["GET", "POST"].includes(req.method))
+              throw new APIError(405, "method_not_allowed", "Use GET ou POST.");
+            const { result, image } = await cloud.community(
+              current, req.method,
+              req.method === "GET" ? url.searchParams : await body(req, 510000),
+            );
+            if (image) {
+              res.setHeader("content-type", image.type);
+              res.setHeader("cache-control", "private, no-cache");
+              res.setHeader("x-content-type-options", "nosniff");
+              res.end(image.bytes);
+            } else json(res, 200, result);
+            return;
+          }
           if (
             url.pathname === "/api/workspace" &&
             ["GET", "PUT"].includes(req.method)

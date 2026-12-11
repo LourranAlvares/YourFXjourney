@@ -148,7 +148,8 @@ setInterval(accountUpdateSubmit, 1000);
 aq("account-email").addEventListener("input", accountUpdateSubmit);
 function accountAccess(user) {
   if (user?.status === "active") {
-    location.replace("/");
+    const signal = new URLSearchParams(location.search).get("signal");
+    location.replace(signal && /^[a-f0-9-]{36}$/i.test(signal) ? "/?signal=" + signal : "/");
     return;
   }
   aq("account-content").hidden = true;

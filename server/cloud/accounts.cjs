@@ -155,6 +155,13 @@ function createCloud({ env, fetchFn = fetch, secure = false }) {
           "Ative a gestão de contas executando server/cloud/management.sql no Supabase. As contas e históricos existentes são preservados.",
         );
 
+      if (endpoint === "/rest/v1/rpc/elitex_community") {
+        if (["PGRST202", "PGRST205", "42P01", "42883"].includes(payload?.code))
+          fail(503, "community_schema_missing", "A Comunidade aguarda a ativação do banco pela administração.");
+        const status = { PT400: 400, PT403: 403, PT404: 404, PT409: 409 }[payload?.code];
+        if (status) fail(status, "community_rejected", payload.message);
+      }
+
       if (response.status === 409 || payload?.code === "PT409")
         fail(
           409,
@@ -664,6 +671,7 @@ function createCloud({ env, fetchFn = fetch, secure = false }) {
   });
   return {
     management,
+    community: require("./community.cjs").createCommunity({ request, admin }),
     registrationHealth(current) {
       admin(current);
       return authFlow.health();

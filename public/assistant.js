@@ -266,7 +266,7 @@ function taConnectionHelp() {
 }
 let eliteMoreNavOpen = false;
 function taNav() {
-  const primary = ["home", "plan", "trades", "dash", "risk", "ana", "economic", "achievements"];
+  const primary = ["home", "plan", "trades", "dash", "risk", "ana", "economic", "achievements", "community"];
   if (typeof eliteCloud !== "undefined" && eliteCloud.user?.role === "admin")
     primary.push("admin");
   const extra = tabs.filter(([id]) => !primary.includes(id));
@@ -278,8 +278,7 @@ function taNav() {
   };
   const primaryButtons = primary.map((id) =>
     id === "achievements"
-      ? `<button class="workspace-sidebar-tools" onclick="eliteOpenTools()"><span aria-hidden="true">${terminalIcon("tools")}</span><span class="elite-nav-label">Ferramentas</span></button>${button(id)}
-      <button onclick="smcPreviewArea('community')"><span aria-hidden="true">${terminalIcon("people")}</span><span class="elite-nav-label">Comunidade</span></button>`
+      ? `<button class="workspace-sidebar-tools" onclick="eliteOpenTools()"><span aria-hidden="true">${terminalIcon("tools")}</span><span class="elite-nav-label">Ferramentas</span></button>${button(id)}`
       : button(id),
   ).join("");
   return `<div class="ta-nav-group workspace-sidebar">${primaryButtons}<details class="scene-more-nav" ${eliteMoreNavOpen ? "open" : ""} ontoggle="eliteMoreNavOpen=this.open"><summary>Mais ferramentas</summary><div class="elite-nav-extra">${extra.map(([id]) => button(id)).join("")}</div></details><button class="workspace-sidebar-pro" onclick="smcPreviewArea('pro')"><span aria-hidden="true">${terminalIcon("crown")}</span><span class="elite-nav-label"><strong>SMC ELITE</strong><small>PRO</small></span></button></div>`;

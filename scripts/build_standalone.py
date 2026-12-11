@@ -9,7 +9,7 @@ source=(root/'YourFXjourney.html').read_text()
 source=source.replace('<script src="public/shot-reader.js?v=tv3"></script>', '<script src="public/shot-reader.js"></script>')
 source=source.replace('<link rel="stylesheet" href="public/journal-quick.css">', '<style>'+(root/'public/journal-quick.css').read_text()+'</style>')
 source=source.replace('<link rel="stylesheet" href="public/smc-analysis.css">', '<style>'+(root/'public/smc-analysis.css').read_text()+'</style>')
-for name in ['plan-engine','session-engine','daily-workspace','assistant','asset-picker','account-tools','terminal','premium','diary','journal-records','shot-reader','mt5-import','office','trader-review','reference','dashboard','mobile','cloud','smc','management','growth-engine','growth-export','growth','panel-engine','panel','experience-engine','experience','onboarding','plan-drafts','journal-quick','smc-analysis']:
+for name in ['plan-engine','session-engine','daily-workspace','assistant','asset-picker','account-tools','terminal','premium','diary','journal-records','shot-reader','mt5-import','office','trader-review','reference','dashboard','mobile','community','cloud','smc','management','growth-engine','growth-export','growth','panel-engine','panel','experience-engine','experience','onboarding','plan-drafts','journal-quick','smc-analysis']:
  source=source.replace(f'<script src="public/{name}.js"></script>', '<script>'+ (root/'public'/f'{name}.js').read_text().replace('</script', '<\\/script') +'</script>')
 source=source.replace('<link rel="stylesheet" href="public/assistant.css">', '<style>'+(root/'public/assistant.css').read_text()+'</style>')
 source=source.replace('<link rel="stylesheet" href="public/terminal.css">', '<style>'+(root/'public/terminal.css').read_text()+'</style>')
@@ -22,6 +22,7 @@ source=source.replace('<link rel="stylesheet" href="public/panel.css">', '<style
 source=source.replace('<link rel="stylesheet" href="public/growth.css">', '<style>'+(root/'public/growth.css').read_text()+'</style>')
 source=source.replace('<link rel="stylesheet" href="public/smc.css">', '<style>'+(root/'public/smc.css').read_text()+'</style>')
 source=source.replace('<link rel="stylesheet" href="public/brand.css">', '<style>'+(root/'public/brand.css').read_text()+'</style>')
+source=source.replace('<link rel="stylesheet" href="public/community.css">', '<style>'+(root/'public/community.css').read_text()+'</style>')
 source=source.replace('<link rel="stylesheet" href="public/premium.css">', '<style>'+(root/'public/premium.css').read_text()+'</style>')
 source=source.replace('src="public/elitex-mark.png"','src="data:image/png;base64,'+base64.b64encode((root/'public/elitex-mark.png').read_bytes()).decode()+'"')
 source=source.replace('<script>','<script id="ocr-embedded-assets" type="application/json">'+json.dumps(assets,separators=(',',':'))+'</script>\n<script>',1)

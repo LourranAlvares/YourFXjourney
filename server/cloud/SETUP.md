@@ -14,8 +14,9 @@ Esta implementação usa Supabase Auth para senhas, confirmação de e-mail e re
 
 1. Abra **SQL Editor → New query** no projeto.
 2. Copie todo o conteúdo de [`schema.sql`](schema.sql), cole e clique **Run**.
-3. A execução cria três tabelas: `elitex_profiles`, `elitex_workspaces` e `elitex_workspace_history`.
-4. RLS precisa continuar habilitada. As políticas limitam cada usuário ao próprio espaço; a conta administradora não ganha leitura dos diários alheios.
+3. Para ativar a Comunidade, execute também [`community.sql`](community.sql) no SQL Editor. A migração é aditiva e mantém os dados existentes.
+4. O esquema base inclui `elitex_profiles`, `elitex_workspaces` e `elitex_workspace_history`.
+5. RLS precisa continuar habilitada. As políticas limitam cada usuário ao próprio espaço; a conta administradora não ganha leitura dos diários alheios.
 
 O SQL pode ser executado novamente sem excluir históricos. Ele também inclui contas que já existem em Authentication. Não promova usuários alterando metadados do cadastro: a única conta administradora automática é o e-mail configurado no servidor, depois de confirmado.
 

@@ -66,12 +66,8 @@ function smcWorkspaceHelp() {
     <button class="b s" onclick="this.closest('dialog').close();eliteOpenTools()">Ferramentas</button></div>`);
 }
 
-function smcPreviewArea(kind) {
-  if (kind === "community") {
-    growthDialog("Comunidade", "<p>A comunidade ainda não está disponível neste espaço.</p>");
-  } else {
-    growthDialog("SMC Elite Pro", "<p>Esta área ainda não tem uma assinatura disponível no site.</p>");
-  }
+function smcPreviewArea() {
+  growthDialog("SMC Elite Pro", "<p>Esta área ainda não tem uma assinatura disponível no site.</p>");
 }
 
 function smcHomeView() {

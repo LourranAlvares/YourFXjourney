@@ -169,8 +169,9 @@ const { chromium } = require("playwright"),
     assert(await p.getByLabel("Buscar ferramentas").isVisible());
     await p.keyboard.press("Escape");
     await p.getByRole("button", { name: "Comunidade", exact: true }).click();
-    assert(await p.getByRole("dialog", { name: "Comunidade" }).isVisible());
-    await p.keyboard.press("Escape");
+    assert(await p.getByRole("heading", { name: "Comunidade SMC Elite" }).isVisible());
+    assert.match(await p.locator(".community-workspace").innerText(), /Entre na sua conta/);
+    await p.getByRole("button", { name: "Home", exact: true }).click();
     await p.setViewportSize({ width: 1536, height: 1024 });
     await p.getByRole("button", { name: "Preparar Sessão", exact: true }).click();
     assert(await p.getByRole("dialog", { name: "Preparar Sessão" }).isVisible());

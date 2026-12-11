@@ -240,7 +240,8 @@ async function eliteCloudBoot() {
     if (generation !== eliteCloud.generation) return;
     const user = taConnection.user;
     if (!taConnection.authenticated || !user || user.status !== "active") {
-      location.replace("/account");
+      const signal = communitySignalFromUrl();
+      location.replace(signal ? "/account?signal=" + signal : "/account");
       return;
     }
     eliteCloud.user = user;
@@ -298,6 +299,7 @@ async function eliteCloudBoot() {
           ? "Retomando salvamento…"
           : "Salvo na nuvem",
     );
+    communityInitialLink();
     R();
     if (eliteCloud.pending && !eliteCloud.conflict) eliteCloudFlush();
   } catch (e) {
@@ -311,7 +313,8 @@ function eliteCloudLock() {
   eliteCloud.ready = false;
   clearTimeout(eliteCloud.timer);
   S = eliteCloudDefault();
-  location.replace("/account");
+  const signal = communitySignalFromUrl();
+  location.replace(signal ? "/account?signal=" + signal : "/account");
 }
 async function eliteCloudLogout() {
   if (eliteCloud.pending) {

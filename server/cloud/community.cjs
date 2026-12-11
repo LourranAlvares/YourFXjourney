@@ -1,0 +1,124 @@
+"use strict";
+
+const { APIError } = require("../providers.cjs");
+
+const markets = ["Forex", "Índices", "Metais", "Cripto", "Commodities", "Ações"];
+const timeframes = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"];
+const statuses = ["pending", "active", "finalized", "not_triggered", "cancelled"];
+
+function invalid(message = "Confira os dados da publicação.") {
+  throw new APIError(400, "community_invalid", message);
+}
+function id(value) {
+  if (typeof value !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value))
+    invalid("Identificador inválido.");
+  return value.toLowerCase();
+}
+function text(value, min, max) {
+  if (typeof value !== "string") invalid();
+  const cleaned = value.trim();
+  if (cleaned.length < min || cleaned.length > max) invalid();
+  return cleaned;
+}
+function choice(value, options) {
+  if (!options.includes(value)) invalid();
+  return value;
+}
+function flag(value) {
+  if (typeof value !== "boolean") invalid();
+  return value;
+}
+function price(value) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0 || value >= 1e12)
+    invalid("Informe preços positivos e válidos.");
+  return value;
+}
+function chartBytes(value) {
+  const match = typeof value === "string" && value.length <= 500000 &&
+    /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!match) invalid("Use um gráfico PNG, JPG ou WebP de até 360 KB.");
+  const [, format, encoded] = match;
+  const bytes = Buffer.from(encoded, "base64");
+  const png = bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
+  const jpeg = bytes.subarray(0, 3).toString("hex") === "ffd8ff";
+  const webp = bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+  if (bytes.length < 12 || bytes.length > 360000 || bytes.toString("base64") !== encoded ||
+      !{ png, jpeg, webp }[format]) invalid("Gráfico inválido. Escolha outro arquivo.");
+  return { bytes, type: "image/" + format };
+}
+function readCommand(params) {
+  const action = params.get("action") || "feed";
+  if (action === "comments" || action === "chart")
+    return { action, payload: { id: id(params.get("id")) } };
+  if (action === "roles") return { action, payload: {} };
+  choice(action, ["feed"]);
+  const optional = (key, parser) => params.get(key) ? parser(params.get(key)) : undefined;
+  const offset = Number(params.get("offset") || 0);
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) invalid("Página inválida.");
+  return { action, payload: {
+    view: choice(params.get("view") || "feed", ["feed", "following", "closed", "mine", "saved"]),
+    id: optional("id", id), analyst: optional("analyst", id),
+    market: optional("market", (value) => choice(value, markets)),
+    timeframe: optional("timeframe", (value) => choice(value, timeframes)),
+    status: optional("status", (value) => choice(value, statuses)), offset,
+  } };
+}
+function writeCommand(data) {
+  const { action } = data;
+  let payload;
+  switch (action) {
+    case "publish": {
+      const symbol = text(data.symbol, 1, 20).toUpperCase();
+      if (!/^[A-Z0-9][A-Z0-9./:_-]*$/.test(symbol)) invalid("Informe um ativo válido.");
+      const side = choice(data.side, ["long", "short"]);
+      const entry = price(data.entry), stop = price(data.stop), target = price(data.target);
+      if (!(side === "long" ? stop < entry && entry < target : target < entry && entry < stop))
+        invalid("Entrada, stop e alvo precisam estar na ordem correta para a direção do sinal.");
+      if (data.chart != null) chartBytes(data.chart);
+      payload = {
+        id: id(data.id), symbol, side, entry, stop, target, chart: data.chart ?? null,
+        market: choice(data.market, markets), timeframe: choice(data.timeframe, timeframes),
+        title: text(data.title, 1, 120), description: text(data.description, 1, 3000),
+      };
+      break;
+    }
+    case "status": {
+      const status = choice(data.status, ["active", "finalized", "not_triggered", "cancelled"]);
+      payload = { id: id(data.id), status, note: text(data.note ?? "", 0, 600) };
+      if (status === "finalized") {
+        payload.outcome = choice(data.outcome, ["target", "stop", "breakeven", "manual"]);
+        if (payload.outcome === "manual") payload.exit = price(data.exit);
+      }
+      break;
+    }
+    case "grant":
+    case "follow":
+      payload = { analyst: id(data.analyst), enabled: flag(data.enabled) };
+      break;
+    case "react":
+      payload = { id: id(data.id), kind: choice(data.kind, ["like", "save"]), enabled: flag(data.enabled) };
+      break;
+    case "comment":
+      payload = { id: id(data.id), commentId: id(data.commentId), message: text(data.message, 1, 1000) };
+      break;
+    case "presence":
+      payload = {};
+      break;
+    default:
+      invalid("Ação da comunidade inválida.");
+  }
+  return { action, payload };
+}
+function createCommunity({ request, admin }) {
+  return async function community(current, method, input) {
+    const command = method === "GET" ? readCommand(input) : writeCommand(input);
+    if (command.action === "roles" || command.action === "grant") admin(current);
+    const result = await request("/rest/v1/rpc/elitex_community", {
+      admin: true,
+      method: "POST",
+      data: { viewer: current.user.id, operation: command.action, payload: command.payload },
+    });
+    return command.action === "chart" ? { image: chartBytes(result?.chart) } : { result };
+  };
+}
+module.exports = { createCommunity };

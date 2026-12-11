@@ -1,0 +1,459 @@
+/* Community state is fetched from the shared feed, never from the private journal. */
+const communityMarkets = ["Forex", "Índices", "Metais", "Cripto", "Commodities", "Ações"];
+const communityFrames = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"];
+const communityStatuses = {
+  pending: "Aguardando configuração", active: "Em andamento", finalized: "Finalizada",
+  not_triggered: "Não configurou", cancelled: "Cancelada",
+};
+const communityOutcomes = { target: "Alvo atingido", stop: "Stop atingido", breakeven: "Breakeven", manual: "Saída manual" };
+const communityTabs = [
+  ["feed", "ana", "Feed de Análises"], ["following", "target", "Em Seguimento"],
+  ["closed", "rev", "Finalizadas"], ["mine", "people", "Minhas Publicações"],
+  ["saved", "bookmark", "Salvas"],
+];
+const community = {
+  owner: "", view: "feed", layout: "list", data: null, loading: false, error: "",
+  filters: {}, offset: 0, target: "", request: 0, busy: false, presence: 0,
+  feedKey: "", updatedAt: 0, mobileOptions: false,
+};
+const communityPrice = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 10 });
+const communityR = (n) => (n > 0 ? "+" : "") +
+  Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R";
+const communityEndpoint = "/api/community";
+function communityOption(items, value) {
+  return items.map(([id, label]) => `<option value="${esc(id)}" ${id === value ? "selected" : ""}>${esc(label)}</option>`).join("");
+}
+function communitySignalFromUrl() {
+  const signal = new URLSearchParams(location.search).get("signal");
+  return signal && /^[a-f0-9-]{36}$/i.test(signal) ? signal : "";
+}
+function communityInitialLink() {
+  const signal = communitySignalFromUrl();
+  if (signal) {
+    community.target = signal;
+    tab = "community";
+  }
+}
+function vCommunity() {
+  return `<section class="community-workspace" aria-label="Comunidade SMC Elite">${communityContent()}</section>`;
+}
+function communityContent() {
+  const data = community.data;
+  return `<div class="community-heading">
+    ${terminalIcon("people")}
+    <div><h1>Comunidade SMC Elite</h1><p>Análises, sinais e acompanhamento dos traders da comunidade.</p></div>
+    ${data?.canPublish && CLOUD_BOOT ? '<button class="b community-primary" onclick="communityPublish()">＋ Publicar Análise</button>' : ""}
+    </div>${!CLOUD_BOOT ? '<p class="card community-empty">Entre na sua conta SMC Elite para acompanhar a Comunidade.</p>' :
+      data ? communityWorkspace(data) :
+      `<div class="card community-empty"><p role="status">${esc(community.error || "Carregando a Comunidade…")}</p>${community.error ? '<button class="b s" onclick="communityLoad()">Tentar novamente</button>' : ""}</div>`}`;
+}
+function communityAvatar(name, admin = false) {
+  const initials = String(name || "").trim().split(/\s+/u).slice(0, 2).map((part) => Array.from(part)[0] || "").join("");
+  return `<span class="community-avatar ${admin ? "community-avatar-admin" : ""}" aria-hidden="true">${esc(initials.toUpperCase() || "SMC")}${admin ? terminalIcon("crown") : ""}</span>`;
+}
+function communityWorkspace(data) {
+  const { analysts, summary, posts, viewer } = data;
+  const following = summary.following;
+  const isFeed = community.view === "feed" && !community.target;
+  const grouped = isFeed && posts.some((p) => p.status === "active") && posts.some((p) => p.status === "pending");
+  const cards = (records) => `<div class="community-posts community-posts-${community.layout}">${records.map((post) => communityCard(post, viewer)).join("")}</div>`;
+  const shown = grouped
+    ? ["pending", "active"].map((status) => `<section><h2 class="community-group-title">${communityStatuses[status]}</h2>${cards(posts.filter((p) => p.status === status))}</section>`).join("")
+    : cards(posts);
+  return `${analysts.length ? `<div class="community-analysts" aria-label="Analistas da comunidade">${analysts.map((person) =>
+    `<button class="b s" aria-pressed="${community.filters.analyst === person.id}" data-id="${esc(person.id)}" onclick="communitySelectAnalyst(this.dataset.id)">
+      ${communityAvatar(person.name, person.admin)}<strong>${esc(person.name)}</strong>${person.following ? '<span title="Seguindo" aria-label="Seguindo">✓</span>' : ""}</button>`).join("")}</div>` : ""}
+    <div class="community-columns">
+      <aside class="community-sidebar">${communitySidebar(analysts, summary)}</aside>
+      <section class="community-feed" aria-label="Análises da comunidade">
+        <div class="community-toolbar">
+          <div class="community-tabs" aria-label="Visões do feed">${communityTabs.map(([view, icon, label]) =>
+            `<button class="b s" aria-pressed="${community.view === view && !community.target}" ${view === "saved" ? 'aria-label="Salvas" title="Salvas"' : ""} onclick="communitySetView('${view}')">${terminalIcon(icon)}${view === "saved" ? "" : ` ${label}`}${view === "following" && following ? ` (${following})` : ""}</button>`).join("")}</div>
+          <div class="community-display" aria-label="Formato do feed">
+            <button class="b s" aria-label="Em grade" title="Em grade" aria-pressed="${community.layout === "grid"}" onclick="communitySetLayout('grid')">${terminalIcon("index")}</button>
+            <button class="b s" aria-label="Em lista" title="Em lista" aria-pressed="${community.layout === "list"}" onclick="communitySetLayout('list')">${terminalIcon("list")}</button>
+          </div>
+        </div>
+        <p class="community-feedback" role="status">${esc(community.error)}</p>
+        ${community.target ? '<button class="b s" onclick="communitySetView(\'feed\')">Voltar ao feed</button>' : ""}
+        ${posts.length ? shown : `<div class="card community-empty"><h2>${community.target ? "Análise indisponível" : "Nenhuma análise neste recorte"}</h2><p>${community.target ? "Confira o link recebido." : isFeed ? "Os sinais aguardando configuração ou em andamento aparecem aqui." : "As publicações desta seção aparecem aqui assim que estiverem disponíveis."}</p></div>`}
+        ${data.hasMore ? '<button class="b s community-more" onclick="communityLoad(true)">Carregar mais</button>' : ""}
+      </section>
+    </div>`;
+}
+function communitySidebar(analysts, summary) {
+  const selected = analysts.find((a) => a.id === community.filters.analyst && a.id !== community.data.viewer);
+  const pct = summary.winRate == null ? "—" : Number(summary.winRate).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+  const fields = [
+    ["analyst", "Trader", "Todos os Traders", analysts.map((a) => [a.id, a.name])],
+    ["market", "Mercado", "Todos os Mercados", communityMarkets.map((v) => [v, v])],
+    ["timeframe", "Timeframe", "Todos os Timeframes", communityFrames.map((v) => [v, v])],
+    ["status", "Status", "Todos os Status", Object.entries(communityStatuses)],
+  ];
+  return `<section class="card community-live">${terminalIcon("people")}<div><h2>Comunidade Ao Vivo</h2><strong title="Presentes na Comunidade nos últimos cinco minutos">● ${summary.online} online</strong></div></section>
+    <button class="b s community-mobile-options" aria-expanded="${community.mobileOptions}" aria-controls="community-sidebar-options" onclick="communityToggleOptions(this)">Resumo e filtros</button>
+    <div id="community-sidebar-options" class="community-sidebar-options" data-expanded="${community.mobileOptions}">
+    <section class="card community-summary"><h2>${terminalIcon("ana")}Resumo da Comunidade</h2><dl>
+      <div title="Publicações de hoje em UTC"><dt>${terminalIcon("trades")}Análises Hoje</dt><dd>${summary.today}</dd></div>
+      <div><dt>${terminalIcon("people")}Traders Ativos</dt><dd>${summary.analysts}</dd></div>
+      <div title="Sinais configurados e finalizados com resultado positivo nos últimos sete dias"><dt>${terminalIcon("target")}Taxa de Acerto (7d)</dt><dd>${pct}</dd></div>
+      <div><dt>${terminalIcon("rev")}Análises em Seguimento</dt><dd>${summary.following}</dd></div>
+    </dl></section>
+    <section class="card community-filters"><h2>${terminalIcon("filter")}Filtros</h2>${fields.map(([key, label, placeholder, items]) =>
+      `<select aria-label="${label}" data-filter="${key}" onchange="communityFilter(this.dataset.filter,this.value)">${communityOption([["", placeholder], ...items], community.filters[key] || "")}</select>`).join("")}
+      <button class="b s" onclick="communityClearFilters()">Limpar Filtros</button>
+      ${selected ? `<button class="b s" data-analyst="${esc(selected.id)}" aria-pressed="${selected.following}" onclick="communityFollow(this)">
+        ${selected.following ? "Deixar de seguir" : "Seguir"} ${esc(selected.name)}</button>` : ""}
+    </section></div>`;
+}
+function communityWhen(value) {
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) return "—";
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  return minutes < 1 ? "agora" : minutes < 60 ? `há ${minutes} min` : new Date(timestamp).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+}
+function communityCard(post, viewer) {
+  const id = esc(post.id);
+  const author = esc(post.author_name);
+  const chart = post.hasChart ? `<button class="community-chart" onclick="communityChart(this.closest('article').dataset.id)" aria-label="Ampliar gráfico de ${esc(post.symbol)}">
+      <img loading="lazy" src="${communityEndpoint}?action=chart&amp;id=${id}" alt="Gráfico de ${esc(post.symbol)}">
+      <span>${terminalIcon("open")}</span>
+    </button>` : `<div class="community-chart community-chart-empty">${terminalIcon("dash")}<small>Análise sem gráfico</small></div>`;
+  const rr = Math.abs(post.target - post.entry) / Math.abs(post.entry - post.stop);
+  const isFinal = post.status === "finalized";
+  const priceInfo = [
+    ["Entrada", post.entry, ""], ["Stop Loss", post.stop, "r"], ["Take Profit", post.target, "g"],
+    ["R/R", null, "community-cyan"],
+  ];
+  return `<article class="card community-post" data-id="${id}">
+    <div class="community-post-media">
+      <div class="community-author">${communityAvatar(post.author_name, post.authorAdmin)}<div>
+        <strong>${author} ${post.verified ? '<span class="community-verified" title="Analista autorizado" aria-label="Analista autorizado">✓</span>' : ""}</strong>
+        <time datetime="${esc(post.created_at)}">${esc(communityWhen(post.created_at))}</time></div></div>
+      ${chart}
+    </div>
+    <div class="community-post-main">
+      <div class="community-post-labels">
+        <span class="community-pill community-cyan">${esc(post.symbol)}</span>
+        <span class="community-pill">${esc(post.timeframe)}</span>
+        <span class="community-pill ${post.side === "long" ? "g" : "r"}">${post.side === "long" ? "↑ Compra" : "↓ Venda"}</span>
+        <span class="community-pill community-status status-${esc(post.status)}">${esc(communityStatuses[post.status])}</span>
+        <details class="community-menu"><summary aria-label="Opções da análise">•••</summary><div>
+          <button class="b s" onclick="communityDetails(this.closest('article').dataset.id)">Ver detalhes</button>
+          ${post.canManage && ["pending", "active"].includes(post.status) ? '<button class="b s" onclick="communityUpdate(this.closest(\'article\').dataset.id)">Atualizar sinal</button>' : ""}
+          <button class="b s" onclick="communityShare(this.closest('article').dataset.id)">Compartilhar</button>
+        </div></details>
+      </div>
+      <h2>${esc(post.title)}</h2>
+      <p class="community-description">${esc(post.description)}</p>
+      <dl class="community-prices">${priceInfo.map(([label, value, tone]) =>
+        `<div><dt>${label}</dt><dd class="${tone}">${value === null ? rr.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R" : communityPrice.format(value)}</dd></div>`).join("")}</dl>
+      ${isFinal ? `<p class="community-result"><strong>${esc(communityOutcomes[post.outcome])}</strong><span>Saída ${communityPrice.format(post.exit_price)}</span><b class="${cl(post.result_r)}">${communityR(post.result_r)}</b></p>` : ""}
+      ${post.update_note ? `<p class="community-note">${esc(post.update_note)}</p>` : ""}
+      <div class="community-actions">
+        <button type="button" aria-label="${post.liked ? "Retirar curtida" : "Curtir"}" aria-pressed="${post.liked}" onclick="communityReact(this,'like')">${terminalIcon("like")} ${post.likes}</button>
+        <button type="button" aria-label="Comentários (${post.comments})" onclick="communityComments(this.closest('article').dataset.id)">${terminalIcon("comment")} ${post.comments}</button>
+        <button type="button" aria-pressed="${post.saved}" onclick="communityReact(this,'save')">${terminalIcon("bookmark")} ${post.saved ? "Salva" : "Salvar"}</button>
+        <button type="button" aria-label="Compartilhar análise" title="Compartilhar análise" onclick="communityShare(this.closest('article').dataset.id)">${terminalIcon("share-link")}</button>
+        ${post.author_id && post.author_id !== viewer && (post.verified || post.following) ?
+          `<button class="community-follow b s" data-analyst="${esc(post.author_id)}" aria-pressed="${post.following}" onclick="communityFollow(this)">${post.following ? "✓ Seguindo" : "＋ Seguir"}</button>` : ""}
+      </div>
+    </div>
+  </article>`;
+}
+function communityPaint() {
+  const root = document.querySelector(".community-workspace");
+  if (root && tab === "community") root.innerHTML = communityContent();
+}
+function communityAfterRender() {
+  if (!CLOUD_BOOT || tab !== "community") return;
+  const owner = eliteCloud.user?.id;
+  if (!owner) return;
+  if (community.owner !== owner) Object.assign(community, {
+    owner, view: "feed", data: null, filters: {}, error: "", offset: 0, presence: 0, feedKey: "", updatedAt: 0,
+    loading: false, request: community.request + 1,
+  });
+  if (!community.loading && !community.error && (!community.data || (!community.offset && Date.now() - community.updatedAt >= 60000))) {
+    if (!community.data) communityPaint();
+    communityLoad();
+  }
+}
+const communityPost = (data) => taApi(communityEndpoint, { method: "POST", body: JSON.stringify(data) });
+async function communityLoad(append = false) {
+  if (!CLOUD_BOOT || !eliteCloud.user || (append && community.loading)) return;
+  const owner = eliteCloud.user.id;
+  const token = ++community.request;
+  const offset = append ? community.offset + 12 : 0;
+  let repaint = Boolean(community.error);
+  community.loading = true;
+  community.error = "";
+  const query = new URLSearchParams({ view: community.view, offset });
+  if (community.target) query.set("id", community.target);
+  else for (const [key, value] of Object.entries(community.filters)) if (value) query.set(key, value);
+  const feedKey = query.toString();
+  try {
+    if (!community.presence || Date.now() - community.presence >= 120000) {
+      community.presence = Date.now();
+      await communityPost({ action: "presence" }).catch(() => {});
+    }
+    const data = await taApi(communityEndpoint + "?" + feedKey);
+    if (token !== community.request || eliteCloud.user?.id !== owner) return;
+    if (append && community.data) {
+      const seen = new Set(community.data.posts.map((post) => post.id));
+      data.posts = [...community.data.posts, ...data.posts.filter((post) => !seen.has(post.id))];
+    }
+    repaint ||= append || feedKey !== community.feedKey || JSON.stringify(data) !== JSON.stringify(community.data);
+    community.data = data;
+    community.feedKey = feedKey;
+    community.updatedAt = Date.now();
+    community.offset = offset;
+  } catch (error) {
+    if (token === community.request && eliteCloud.user?.id === owner) {
+      community.error = error.message;
+      repaint = true;
+    }
+  } finally {
+    if (token === community.request) {
+      community.loading = false;
+      if (repaint) communityPaint();
+    }
+  }
+}
+function communityClearTarget() {
+  if (!community.target) return;
+  community.target = "";
+  const url = new URL(location.href);
+  url.searchParams.delete("signal");
+  history.replaceState(null, "", url);
+}
+function communitySetView(view) {
+  communityClearTarget();
+  community.view = view;
+  delete community.filters.status;
+  communityLoad();
+}
+function communityFilter(key, value) {
+  communityClearTarget();
+  community.filters[key] = value;
+  communityLoad();
+}
+function communitySelectAnalyst(id) {
+  communityFilter("analyst", community.filters.analyst === id ? "" : id);
+}
+function communityClearFilters() {
+  communityClearTarget();
+  community.filters = {};
+  communityLoad();
+}
+function communitySetLayout(layout) {
+  community.layout = layout;
+  communityPaint();
+}
+function communityToggleOptions(button) {
+  community.mobileOptions = !community.mobileOptions;
+  button.setAttribute("aria-expanded", String(community.mobileOptions));
+  document.getElementById("community-sidebar-options").dataset.expanded = community.mobileOptions;
+}
+setInterval(() => {
+  if (tab === "community" && !document.hidden && !document.querySelector("dialog[open]") &&
+      !document.activeElement?.closest(".community-workspace") && !community.loading && !community.busy &&
+      community.offset === 0 && community.data) communityLoad();
+}, 60000);
+
+const communityFind = (id) => community.data?.posts.find((p) => p.id === id);
+function communityDialog(title, body) {
+  const dialog = growthDialog(title, body);
+  dialog.classList.add("community-dialog");
+  dialog.addEventListener("close", () => dialog.classList.remove("community-dialog"), { once: true });
+  return dialog;
+}
+async function communityMutate(data, button) {
+  if (community.busy) return;
+  community.busy = true;
+  button.disabled = true;
+  try {
+    await communityPost(data);
+    await communityLoad();
+  } catch (error) {
+    const feedback = document.querySelector(".community-feedback");
+    if (feedback) feedback.textContent = error.message;
+  } finally {
+    community.busy = false;
+    button.disabled = false;
+  }
+}
+function communityFollow(button) {
+  return communityMutate({ action: "follow", analyst: button.dataset.analyst, enabled: button.getAttribute("aria-pressed") !== "true" }, button);
+}
+function communityReact(button, kind) {
+  return communityMutate({ action: "react", id: button.closest("article").dataset.id, kind, enabled: button.getAttribute("aria-pressed") !== "true" }, button);
+}
+async function communityShare(id) {
+  const url = new URL("/", location.origin);
+  url.searchParams.set("signal", id);
+  try {
+    await navigator.clipboard.writeText(url.href);
+    const feedback = document.querySelector(".community-feedback");
+    if (feedback) feedback.textContent = "Link copiado.";
+  } catch {
+    const dialog = communityDialog("Compartilhar análise", `<label>Link da análise<input readonly value="${esc(url.href)}" onclick="this.select()"></label>`);
+    dialog.querySelector("input").select();
+  }
+}
+function communityChart(id) {
+  const post = communityFind(id);
+  if (post?.hasChart)
+    communityDialog("Gráfico · " + post.symbol, `<img class="community-chart-expanded" src="${communityEndpoint}?action=chart&amp;id=${esc(id)}" alt="Gráfico ampliado de ${esc(post.symbol)}">`);
+}
+function communityDetails(id) {
+  const post = communityFind(id);
+  if (!post) return;
+  communityDialog(post.title, `<p>${esc(post.author_name)} · ${esc(post.symbol)} · ${esc(post.timeframe)}</p><p class="community-note">${esc(post.description)}</p>
+    <dl class="community-timeline"><div><dt>Publicada</dt><dd>${esc(new Date(post.created_at).toLocaleString("pt-BR"))}</dd></div>
+    ${post.activated_at ? `<div><dt>Configuração confirmada</dt><dd>${esc(new Date(post.activated_at).toLocaleString("pt-BR"))}</dd></div>` : ""}
+    ${post.closed_at ? `<div><dt>${esc(communityStatuses[post.status])}</dt><dd>${esc(new Date(post.closed_at).toLocaleString("pt-BR"))}</dd></div>` : ""}</dl>
+    ${post.activation_note ? `<p class="community-note">${esc(post.activation_note)}</p>` : ""}
+    ${post.outcome ? `<p>${esc(communityOutcomes[post.outcome])} · ${communityR(post.result_r)}</p>` : ""}
+    ${post.update_note ? `<p class="community-note">${esc(post.update_note)}</p>` : ""}`);
+}
+async function communityComments(id) {
+  const dialog = communityDialog("Comentários", `<div class="community-comments" aria-live="polite">Carregando…</div><form class="community-form">
+    <label>Seu comentário<textarea name="message" maxlength="1000" rows="3" required></textarea></label>
+    <button class="b community-primary" type="submit">Enviar comentário</button><p class="community-form-status" role="status"></p></form>`);
+  const list = dialog.querySelector(".community-comments");
+  const load = async () => {
+    try {
+      const comments = await taApi(communityEndpoint + "?action=comments&id=" + encodeURIComponent(id));
+      list.innerHTML = comments.length ? comments.map((c) => `<article><strong>${esc(c.author_name)}</strong>
+        <small>${esc(communityWhen(c.created_at))}</small><p>${esc(c.message)}</p></article>`).join("") : "<p>Seja o primeiro a comentar.</p>";
+    } catch (error) {
+      list.textContent = error.message;
+    }
+  };
+  const form = dialog.querySelector("form");
+  let commentId = crypto.randomUUID();
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    communityFormSubmit(form, async () => {
+      await communityPost({ action: "comment", id, commentId, message: form.elements.message.value });
+      commentId = crypto.randomUUID();
+      form.reset();
+      await load();
+      await communityLoad();
+    });
+  };
+  await load();
+}
+async function communityFormSubmit(form, run) {
+  const button = form.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  const message = form.querySelector(".community-form-status");
+  button.disabled = true;
+  message.textContent = "";
+  try {
+    await run();
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+async function communityImage(file) {
+  if (!file?.size) return null;
+  if (file.size > 12 * 1024 * 1024 || !["image/png", "image/jpeg", "image/webp"].includes(file.type))
+    throw Error("Use um gráfico PNG, JPG ou WebP de até 12 MB.");
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#061421";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const preview = canvas.toDataURL("image/jpeg", .8);
+    if (preview.length > 475000) return canvas.toDataURL("image/jpeg", .58);
+    return preview;
+  } catch {
+    throw Error("Não foi possível abrir a imagem. Escolha outro gráfico.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+function communityPriceInput(name, label) {
+  return `<label>${label}<input name="${name}" inputmode="decimal" placeholder="0,00" required></label>`;
+}
+function communityNumber(value) {
+  const normalized = String(value).trim().replace(",", ".");
+  if (!/^\d+(?:\.\d+)?$/.test(normalized) || Number(normalized) <= 0) throw Error("Informe preços positivos. Use vírgula ou ponto decimal.");
+  return Number(normalized);
+}
+function communityPublish() {
+  if (!community.data?.canPublish) return;
+  const dialog = communityDialog("Publicar Análise", `<form class="community-form">
+    <label>Título<input name="title" maxlength="120" required></label>
+    <div class="community-form-grid">
+      <label>Ativo<input name="symbol" maxlength="20" placeholder="XAUUSD" required></label>
+      <label>Mercado<select name="market" aria-label="Mercado">${communityOption(communityMarkets.map((v) => [v, v]))}</select></label>
+      <label>Timeframe<select name="timeframe" aria-label="Timeframe">${communityOption(communityFrames.map((v) => [v, v]), "M15")}</select></label>
+      <label>Direção<select name="side" aria-label="Direção"><option value="long">Compra</option><option value="short">Venda</option></select></label>
+      ${communityPriceInput("entry", "Entrada")}${communityPriceInput("stop", "Stop Loss")}${communityPriceInput("target", "Take Profit")}
+    </div>
+    <label>Análise<textarea name="description" rows="5" maxlength="3000" required></textarea></label>
+    <label>Imagem do gráfico (opcional)<input type="file" name="chart" accept="image/png,image/jpeg,image/webp"></label>
+    <p class="community-form-status" role="status"></p>
+    <button class="b community-primary" type="submit">Publicar sinal</button>
+    </form>`);
+  const form = dialog.querySelector("form");
+  const id = crypto.randomUUID();
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    communityFormSubmit(form, async () => {
+      const f = Object.fromEntries(new FormData(form));
+      const chart = await communityImage(f.chart);
+      await communityPost({ ...f, action: "publish", id, chart,
+        entry: communityNumber(f.entry), stop: communityNumber(f.stop), target: communityNumber(f.target) });
+      dialog.close();
+      community.filters = {};
+      communitySetView("mine");
+    });
+  };
+}
+function communityUpdate(id) {
+  const post = communityFind(id);
+  if (!post?.canManage) return;
+  const active = post.status === "active";
+  const statuses = [["active", "Confirmar configuração e entrada"], ["not_triggered", "Não configurou"], ["cancelled", "Cancelar sinal"]];
+  const dialog = communityDialog("Atualizar sinal", `<form class="community-form">
+    <p>${esc(post.title)}</p>
+    ${active ? `<label>Resultado<select name="outcome" aria-label="Resultado">${communityOption(Object.entries(communityOutcomes))}</select></label>
+      <div data-manual-exit hidden>${communityPriceInput("exit", "Preço de saída")}</div>` :
+      `<label>Novo status<select name="status" aria-label="Novo status">${communityOption(statuses)}</select></label>`}
+    <label>Observação (opcional)<textarea name="note" maxlength="600" rows="3"></textarea></label>
+    <p class="community-form-status" role="status"></p><button class="b community-primary" type="submit">Salvar atualização</button>
+    </form>`);
+  const form = dialog.querySelector("form");
+  if (active) {
+    form.elements.exit.required = false;
+    form.elements.outcome.onchange = () => {
+      const manual = form.elements.outcome.value === "manual";
+      form.querySelector("[data-manual-exit]").hidden = !manual;
+      form.elements.exit.required = manual;
+    };
+  }
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    communityFormSubmit(form, async () => {
+      const fields = Object.fromEntries(new FormData(form));
+      fields.status = active ? "finalized" : fields.status;
+      if (fields.outcome === "manual") fields.exit = communityNumber(fields.exit);
+      await communityPost({ ...fields, action: "status", id });
+      dialog.close();
+      await communityLoad();
+    });
+  };
+}

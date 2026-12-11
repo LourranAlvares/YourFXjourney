@@ -7,6 +7,8 @@ const smcAdmin = {
   saving: false,
   registration: null,
   notice: null,
+  communityAnalysts: null,
+  communityError: "",
 };
 const smcDate = (v) =>
   v ? new Date(v).toLocaleString("pt-BR") : "Sem vencimento";
@@ -34,6 +36,13 @@ async function eliteCloudLoadAccounts(offset = smcAdmin.offset) {
     } catch {
       smcAdmin.registration = null;
     }
+    try {
+      smcAdmin.communityAnalysts = new Set(await taApi("/api/community?action=roles"));
+      smcAdmin.communityError = "";
+    } catch (error) {
+      smcAdmin.communityAnalysts = null;
+      smcAdmin.communityError = error.code === "community_schema_missing" ? "migration" : error.message;
+    }
     eliteCloud.adminRows = result.accounts;
     smcAdmin.ready = result.ready;
     smcAdmin.more = result.hasMore;
@@ -56,7 +65,9 @@ function vCloudAdmin() {
   if (!CLOUD_BOOT || eliteCloud.user?.role !== "admin")
     return '<section class="card"><h2>Acesso restrito</h2></section>';
   const rows = eliteCloud.adminRows || [];
-  return `<section class="card smc-admin-heading"><div class="section-head"><div><h2>Gestão da plataforma</h2><p>Contas, permissões e prazos de acesso.</p></div><button class="b s" onclick="eliteCloudLoadAccounts()" ${eliteCloud.adminPending ? "disabled" : ""}>Atualizar</button></div><form class="smc-admin-search" onsubmit="smcAdminSearch(event)"><label>Buscar por nome ou e-mail<input id="smc-admin-query" value="${esc(smcAdmin.query)}" placeholder="Nome ou e-mail" maxlength="100"></label><button class="b s" type="submit">Buscar</button></form>${smcAdmin.notice ? `<div id="smc-admin-notice" class="smc-admin-notice" role="status"><span aria-hidden="true">✓</span><p>${esc(smcAdmin.notice)}</p><button class="b s" onclick="smcAdmin.notice=null;R()" aria-label="Dispensar confirmação">×</button></div>` : ""}${smcRegistrationHealthView()}<p role="status">${eliteCloud.adminPending ? "Carregando…" : eliteCloud.adminError ? esc(eliteCloud.adminError) : `${rows.length} conta(s) nesta página`}</p>${!smcAdmin.ready && !eliteCloud.adminPending && !eliteCloud.adminError ? '<div class="cloud-banner"><h3>Ativar prazos e auditoria</h3><p>Execute a atualização de gestão no SQL Editor do Supabase. Aprovação e bloqueio atuais continuam disponíveis.</p><a class="b s" href="https://github.com/LourranAlvares/YourFXjourney/blob/main/server/cloud/management.sql" target="_blank" rel="noopener">Abrir atualização SQL</a></div>' : ""}</section><div class="smc-admin-users">${rows
+  return `<section class="card smc-admin-heading"><div class="section-head"><div><h2>Gestão da plataforma</h2><p>Contas, permissões e prazos de acesso.</p></div><button class="b s" onclick="eliteCloudLoadAccounts()" ${eliteCloud.adminPending ? "disabled" : ""}>Atualizar</button></div><form class="smc-admin-search" onsubmit="smcAdminSearch(event)"><label>Buscar por nome ou e-mail<input id="smc-admin-query" value="${esc(smcAdmin.query)}" placeholder="Nome ou e-mail" maxlength="100"></label><button class="b s" type="submit">Buscar</button></form>${smcAdmin.notice ? `<div id="smc-admin-notice" class="smc-admin-notice" role="status"><span aria-hidden="true">✓</span><p>${esc(smcAdmin.notice)}</p><button class="b s" onclick="smcAdmin.notice=null;R()" aria-label="Dispensar confirmação">×</button></div>` : ""}${smcRegistrationHealthView()}
+    ${smcAdmin.communityError === "migration" ? '<p>Comunidade pendente de ativação. <a href="https://github.com/LourranAlvares/YourFXjourney/blob/main/server/cloud/community.sql" target="_blank" rel="noopener">Abrir migração do Supabase</a></p>' : smcAdmin.communityError ? `<p role="status">${esc(smcAdmin.communityError)}</p>` : ""}
+    <p role="status">${eliteCloud.adminPending ? "Carregando…" : eliteCloud.adminError ? esc(eliteCloud.adminError) : `${rows.length} conta(s) nesta página`}</p>${!smcAdmin.ready && !eliteCloud.adminPending && !eliteCloud.adminError ? '<div class="cloud-banner"><h3>Ativar prazos e auditoria</h3><p>Execute a atualização de gestão no SQL Editor do Supabase. Aprovação e bloqueio atuais continuam disponíveis.</p><a class="b s" href="https://github.com/LourranAlvares/YourFXjourney/blob/main/server/cloud/management.sql" target="_blank" rel="noopener">Abrir atualização SQL</a></div>' : ""}</section><div class="smc-admin-users">${rows
     .map((u) => {
       const expired =
           u.status === "active" &&
@@ -69,12 +80,36 @@ function vCloudAdmin() {
               pending: "Aguardando aprovação",
               blocked: "Bloqueado",
             }[u.status],
-        self = u.role === "admin";
-      return `<article class="card smc-admin-user" data-account-search="${esc((u.name + " " + u.email).toLowerCase())}"><div class="section-head"><div><h3>${esc(u.name || "Sem nome")}</h3><p>${esc(u.email)}</p></div><span class="badge">${self ? "Administradora" : (u.status === "active" && !expired ? "✓ " : "") + state}</span></div><dl><div><dt>Cadastro</dt><dd>${esc(smcDate(u.created_at))}</dd></div><div><dt>Plano</dt><dd>${self ? "Administração" : smcPlan(u.access?.plan)}</dd></div><div><dt>Vencimento</dt><dd>${self ? "Não se aplica" : esc(smcDate(u.access?.expires_at))}</dd></div></dl><div class="cloud-account-actions">${self ? '<span class="badge">Conta protegida</span>' : `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminEdit(this.dataset.id${u.status !== "active" || expired ? ",'active'" : ""})">${u.status === "active" && !expired ? "Configurar acesso" : expired ? "Renovar acesso" : "Liberar acesso"}</button>${smcAdmin.ready ? `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminAudit(this.dataset.id)">Auditoria</button>` : `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminLegacy(this.dataset.id,'blocked')" ${smcAdmin.saving ? "disabled" : ""}>Bloquear</button>`}`}</div></article>`;
+        self = u.role === "admin",
+        analyst = smcAdmin.communityAnalysts?.has(u.id);
+      return `<article class="card smc-admin-user" data-account-search="${esc((u.name + " " + u.email).toLowerCase())}"><div class="section-head"><div><h3>${esc(u.name || "Sem nome")}</h3><p>${esc(u.email)}</p></div><span class="badge">${self ? "Administradora" : (u.status === "active" && !expired ? "✓ " : "") + state}</span></div><dl><div><dt>Cadastro</dt><dd>${esc(smcDate(u.created_at))}</dd></div><div><dt>Plano</dt><dd>${self ? "Administração" : smcPlan(u.access?.plan)}</dd></div><div><dt>Vencimento</dt><dd>${self ? "Não se aplica" : esc(smcDate(u.access?.expires_at))}</dd></div></dl><div class="cloud-account-actions">${self ? '<span class="badge">Conta protegida</span>' : `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminEdit(this.dataset.id${u.status !== "active" || expired ? ",'active'" : ""})">${u.status === "active" && !expired ? "Configurar acesso" : expired ? "Renovar acesso" : "Liberar acesso"}</button>${smcAdmin.communityAnalysts ? `<button class="b s" type="button" data-id="${esc(u.id)}" aria-pressed="${analyst}" onclick="smcAdminToggleAnalyst(this)" ${smcAdmin.saving || (!analyst && (u.status !== "active" || expired)) ? "disabled" : ""}>${analyst ? "Revogar acesso de analista" : "Autorizar analista"}</button>` : ""}${smcAdmin.ready ? `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminAudit(this.dataset.id)">Auditoria</button>` : `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminLegacy(this.dataset.id,'blocked')" ${smcAdmin.saving ? "disabled" : ""}>Bloquear</button>`}`}</div></article>`;
     })
     .join(
       "",
     )}</div><div class="cloud-account-actions"><button class="b s" onclick="eliteCloudLoadAccounts(smcAdmin.offset-100)" ${smcAdmin.offset === 0 || eliteCloud.adminPending ? "disabled" : ""}>Anterior</button><span>Página ${Math.floor(smcAdmin.offset / 100) + 1}</span><button class="b s" onclick="eliteCloudLoadAccounts(smcAdmin.offset+100)" ${!smcAdmin.more || eliteCloud.adminPending ? "disabled" : ""}>Próxima</button></div>`;
+}
+async function smcAdminToggleAnalyst(button) {
+  if (smcAdmin.saving || !smcAdmin.communityAnalysts) return;
+  const analyst = button.dataset.id;
+  const enabled = !smcAdmin.communityAnalysts.has(analyst);
+  smcAdmin.saving = true;
+  button.disabled = true;
+  try {
+    const result = await taApi("/api/community", {
+      method: "POST",
+      body: JSON.stringify({ action: "grant", analyst, enabled }),
+    });
+    if (!result?.ok) throw Error("O servidor não confirmou a alteração.");
+    if (enabled) smcAdmin.communityAnalysts.add(analyst);
+    else smcAdmin.communityAnalysts.delete(analyst);
+    smcAdmin.notice = enabled ? "Acesso de analista autorizado." : "Acesso de analista revogado.";
+    smcAdmin.communityError = "";
+  } catch (error) {
+    smcAdmin.communityError = error.message;
+  } finally {
+    smcAdmin.saving = false;
+    if (tab === "admin") R();
+  }
 }
 function smcManagementDialog(title, content) {
   let d = document.getElementById("smc-management-dialog");

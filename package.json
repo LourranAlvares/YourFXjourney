@@ -34,7 +34,8 @@
     "test:data:durability": "node tests/data-durability.cjs",
     "test:journal:practical": "node tests/journal-practical.cjs",
     "test:smc": "node --test server/tests/smc-engine.test.cjs",
-    "test:smc:integration": "node tests/smc-integration.cjs"
+    "test:smc:integration": "node tests/smc-integration.cjs",
+    "test:community": "node tests/community.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.13"
