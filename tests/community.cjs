@@ -333,11 +333,18 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     const analysisTitle = "Cenários para a próxima sessão";
     await publish.getByLabel("Título", { exact: true }).fill(analysisTitle);
     await publish.getByLabel("Análise", { exact: true }).fill("Vou observar a reação do preço na abertura.");
+    await publish.getByLabel("Direção", { exact: true }).selectOption("short");
+    await publish.getByLabel("R/R mínimo (opcional)").fill("2");
+    await publish.getByLabel("Alvo em R (opcional)").fill("3,5");
     assert.equal(await publish.locator('[name="entry"], [name="stop"], [name="target"]').count(), 0);
     await publish.getByRole("button", { name: "Publicar análise", exact: true }).click();
     const analysis = p.locator(".community-post").filter({ hasText: analysisTitle });
     await analysis.getByText("Em andamento", { exact: true }).waitFor();
     assert.equal(await analysis.locator(".community-prices").count(), 0);
+    const plan = analysis.locator(".community-analysis-plan");
+    await plan.getByText("Venda", { exact: true }).waitFor();
+    assert.equal(await plan.getByText("2R", { exact: true }).count(), 1);
+    assert.equal(await plan.getByText("3,5R", { exact: true }).count(), 1);
     await analysis.getByLabel("Opções da análise").click();
     await analysis.getByRole("button", { name: "Finalizar análise", exact: true }).click();
     await p.getByRole("dialog", { name: "Finalizar análise" }).getByRole("button", { name: "Salvar atualização" }).click();

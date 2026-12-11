@@ -175,6 +175,16 @@ function communityWhen(value) {
 function communityDateTime(value) {
   return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
+function communityAnalysisPlan(post) {
+  const isBuy = post.side === "long";
+  if (!post.side && post.minimum_r == null && post.target_r == null) return "";
+  return `<dl class="community-analysis-plan">
+    ${post.side ? `<div><dt>Direção</dt><dd class="community-direction ${isBuy ? "g" : "r"}">
+      ${terminalIcon("arrow")} ${isBuy ? "Compra" : "Venda"}</dd></div>` : ""}
+    ${post.minimum_r != null ? `<div><dt>R/R mínimo</dt><dd>${communityPrice.format(post.minimum_r)}R</dd></div>` : ""}
+    ${post.target_r != null ? `<div><dt>Alvo em R</dt><dd>${communityPrice.format(post.target_r)}R</dd></div>` : ""}
+  </dl>`;
+}
 function communityCard(post, viewer, online) {
   const id = esc(post.id);
   const author = esc(post.author_name);
@@ -202,7 +212,6 @@ function communityCard(post, viewer, online) {
         ${post.symbol ? `<span class="community-pill community-cyan">${esc(post.symbol)}</span>` : ""}
         ${post.market ? `<span class="community-pill">${esc(post.market)}</span>` : ""}
         ${post.timeframe ? `<span class="community-pill">${esc(post.timeframe)}</span>` : ""}
-        ${post.side ? `<span class="community-pill ${post.side === "long" ? "g" : "r"}">${post.side === "long" ? "↑ Compra" : "↓ Venda"}</span>` : ""}
         <span class="community-pill community-status status-${esc(post.status)}">${esc(communityStatuses[post.status])}</span>
         <details class="community-menu"><summary aria-label="Opções da análise">•••</summary><div>
           <button class="b s" onclick="communityDetails(this.closest('article').dataset.id)">Ver detalhes</button>
@@ -213,6 +222,7 @@ function communityCard(post, viewer, online) {
       </div>
       <h2>${esc(post.title)}</h2>
       <p class="community-description">${esc(post.description)}</p>
+      ${communityAnalysisPlan(post)}
       ${hasPrices ? `<dl class="community-prices">${priceInfo.map(([label, value, tone]) =>
         `<div><dt>${label}</dt><dd class="${tone}">${value === null ? rr.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R" : communityPrice.format(value)}</dd></div>`).join("")}</dl>` : ""}
       ${hasResult ? `<p class="community-result"><strong>${esc(communityOutcomes[post.outcome])}</strong><span>Saída ${communityPrice.format(post.exit_price)}</span><b class="${cl(post.result_r)}">${communityR(post.result_r)}</b></p>` : ""}
@@ -407,6 +417,7 @@ function communityDetails(id) {
   const post = communityFind(id);
   if (!post) return;
   communityDialog(post.title, `<p>${[post.author_name, post.symbol, post.timeframe].filter(Boolean).map(esc).join(" · ")}</p><p class="community-note">${esc(post.description)}</p>
+    ${communityAnalysisPlan(post)}
     <dl class="community-timeline"><div><dt>Publicada</dt><dd>${esc(new Date(post.created_at).toLocaleString("pt-BR"))}</dd></div>
     ${post.activated_at && post.entry != null ? `<div><dt>Configuração confirmada</dt><dd>${esc(new Date(post.activated_at).toLocaleString("pt-BR"))}</dd></div>` : ""}
     ${post.closed_at ? `<div><dt>${esc(communityStatuses[post.status])}</dt><dd>${esc(new Date(post.closed_at).toLocaleString("pt-BR"))}</dd></div>` : ""}</dl>
@@ -623,12 +634,16 @@ function communityPublish() {
   const dialog = communityDialog("Publicar Análise", `<form class="community-form">
     <label>Título<input name="title" maxlength="120" required></label>
     <label>Análise<textarea name="description" rows="5" maxlength="3000" required></textarea></label>
+    <div class="community-form-grid community-plan-inputs">
+      <label>Direção<select name="side" aria-label="Direção"><option value="">Selecione (opcional)</option><option value="long">Compra</option><option value="short">Venda</option></select></label>
+      <label>R/R mínimo (opcional)<input name="minimumR" inputmode="decimal" maxlength="12" placeholder="Ex. 2"></label>
+      <label>Alvo em R (opcional)<input name="targetR" inputmode="decimal" maxlength="12" placeholder="Ex. 3,5"></label>
+    </div>
     <details><summary>Detalhes opcionais</summary>
       <div class="community-form-grid">
         <label>Ativo<input name="symbol" maxlength="20" placeholder="XAUUSD"></label>
         <label>Mercado<select name="market"><option value="">Selecione</option>${communityOption(communityMarkets.map((v) => [v, v]))}</select></label>
         <label>Timeframe<select name="timeframe"><option value="">Selecione</option>${communityOption(communityFrames.map((v) => [v, v]))}</select></label>
-        <label>Direção<select name="side"><option value="">Selecione</option><option value="long">Compra</option><option value="short">Venda</option></select></label>
       </div>
     </details>
     <label>Imagem do gráfico (opcional)<input type="file" name="chart" accept="image/png,image/jpeg,image/webp"></label>

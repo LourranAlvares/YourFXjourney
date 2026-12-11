@@ -33,6 +33,14 @@ function price(value) {
     invalid("Informe preços positivos e válidos.");
   return value;
 }
+function optionalAnalysisR(value) {
+  const normalized = text(value ?? "", 0, 12).replace(",", ".");
+  if (!normalized) return null;
+  const ratio = Number(normalized);
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized) || ratio < 0.01 || ratio > 1000)
+    invalid("Informe um valor em R entre 0,01 e 1000, com até duas casas decimais.");
+  return ratio;
+}
 function zoomLink(value) {
   let url;
   try {
@@ -95,6 +103,7 @@ function writeCommand(data) {
       if (data.chart != null) imageBytes(data.chart, "um gráfico", 360000);
       payload = {
         id: id(data.id), symbol, side, entry, stop, target, chart: data.chart ?? null,
+        minimumR: optionalAnalysisR(data.minimumR), targetR: optionalAnalysisR(data.targetR),
         market: data.market ? choice(data.market, markets) : null,
         timeframe: data.timeframe ? choice(data.timeframe, timeframes) : null,
         title: text(data.title, 1, 120), description: text(data.description, 1, 3000),

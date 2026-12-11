@@ -46,6 +46,9 @@ alter table public.elitex_community_signals add constraint community_signal_resu
   or (entry is not null and stop is not null and target is not null and side is not null
       and ((status='finalized')=(outcome is not null and exit_price is not null and result_r is not null)))
 );
+alter table public.elitex_community_signals
+  add column if not exists minimum_r numeric check (minimum_r between 0.01 and 1000),
+  add column if not exists target_r numeric check (target_r between 0.01 and 1000);
 create index if not exists elitex_community_signal_feed on public.elitex_community_signals(created_at desc,id desc);
 create index if not exists elitex_community_signal_author on public.elitex_community_signals(author_id,created_at desc);
 create index if not exists elitex_community_signal_closed on public.elitex_community_signals(closed_at) where status='finalized';
@@ -231,7 +234,7 @@ begin
         and (p.role='admin' or exists(select 1 from public.elitex_community_analysts a where a.user_id=p.id))
     ), page as (
       select s.id,s.author_id,s.author_name,s.symbol,s.market,s.timeframe,s.side,
-        s.title,s.description,s.entry,s.stop,s.target,s.status,s.outcome,s.exit_price,s.result_r,
+        s.title,s.description,s.entry,s.stop,s.target,s.minimum_r,s.target_r,s.status,s.outcome,s.exit_price,s.result_r,
         s.update_note,s.activation_note,s.created_at,s.activated_at,s.closed_at,s.chart is not null as "hasChart"
       from public.elitex_community_signals s
       where case when signal_id is not null then s.id=signal_id else
@@ -284,12 +287,13 @@ begin
   if operation='publish' then
     if not can_publish then raise sqlstate 'PT403' using message='Somente analistas autorizados podem publicar.'; end if;
     insert into public.elitex_community_signals
-      (id,author_id,author_name,symbol,market,timeframe,side,title,description,entry,stop,target,chart,status,activated_at)
+      (id,author_id,author_name,symbol,market,timeframe,side,title,description,entry,stop,target,chart,status,activated_at,minimum_r,target_r)
     values (signal_id,viewer,display_name,payload->>'symbol',payload->>'market',payload->>'timeframe',payload->>'side',
       payload->>'title',payload->>'description',(payload->>'entry')::numeric,(payload->>'stop')::numeric,
       (payload->>'target')::numeric,payload->>'chart',
       case when payload->>'entry' is null then 'active' else 'pending' end,
-      case when payload->>'entry' is null then now() end)
+      case when payload->>'entry' is null then now() end,
+      (payload->>'minimumR')::numeric,(payload->>'targetR')::numeric)
     on conflict(id) do nothing;
     if not found and not exists(select 1 from public.elitex_community_signals s where s.id=signal_id and s.author_id=viewer)
       then raise sqlstate 'PT409' using message='A publicação já existe.'; end if;

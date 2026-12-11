@@ -593,3 +593,40 @@ body.smc-shell dialog.community-dialog .b.community-delete-action {
   border-color: #844556;
   color: #ffb4c2;
 }
+
+.community-analysis-plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr));
+  gap: 6px;
+  margin: 9px 0;
+}
+.community-analysis-plan > div {
+  padding: 7px 10px;
+  border: 1px solid #225574;
+  border-radius: 8px;
+  background: linear-gradient(155deg, #0d2b42, #081828);
+}
+.community-analysis-plan dt { color: #a9c4d7; font-size: 11px; }
+.community-analysis-plan dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.community-direction {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.community-direction svg { width: 16px; height: 16px; }
+.community-direction.g { color: #58e6aa; }
+.community-direction.r { color: #ff829d; }
+.community-direction.g svg { transform: rotate(-90deg); }
+.community-direction.r svg { transform: rotate(90deg); }
+.community-post h2 { font-size: 16px; }
+.community-post .community-description { font-size: 13px; }
+.community-post .community-actions { border-top: 1px solid #203e54; padding-top: 4px; }
+
+@media (max-width: 550px) {
+  .community-plan-inputs > label:first-child { grid-column: 1 / -1; }
+}
