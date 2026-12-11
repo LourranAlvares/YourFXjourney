@@ -24206,6 +24206,11 @@ const communityPrice = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1
 const communityR = (n) => (n > 0 ? "+" : "") +
   Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R";
 const communityEndpoint = "/api/community";
+function communityDisplayName(name, admin) {
+  const normalized = String(name || "").trim();
+  const generic = /^(?:(?:admin(?:istrador(?:a)?)?)(?: smc(?: elite)?)?|(?:analista|membro) smc elite)?$/i;
+  return admin && generic.test(normalized) ? "Lourran" : normalized;
+}
 function communityOption(items, value) {
   return items.map(([id, label]) => `<option value="${esc(id)}" ${id === value ? "selected" : ""}>${esc(label)}</option>`).join("");
 }
@@ -24387,6 +24392,8 @@ async function communityLoad(append = false) {
     }
     const data = await taApi(communityEndpoint + "?" + feedKey);
     if (token !== community.request || eliteCloud.user?.id !== owner) return;
+    for (const person of data.analysts) person.name = communityDisplayName(person.name, person.admin);
+    for (const post of data.posts) post.author_name = communityDisplayName(post.author_name, post.authorAdmin);
     if (append && community.data) {
       const seen = new Set(community.data.posts.map((post) => post.id));
       data.posts = [...community.data.posts, ...data.posts.filter((post) => !seen.has(post.id))];

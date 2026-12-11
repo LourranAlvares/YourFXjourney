@@ -21,6 +21,7 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await db.exec(migration);
     await db.exec(migration);
     Object.assign(fixture.profiles.get(fixture.owner.id), { role: "admin", status: "active", name: "Admin SMC" });
+    fixture.owner.user_metadata.first_name = "Lourran";
     for (const user of fixture.profiles.values()) {
       await db.query("insert into auth.users(id,email) values($1,$2)", [user.id, user.email]);
       await db.query("update public.elitex_profiles set role=$2,status=$3,name=$4 where id=$1", [user.id, user.role, user.status, user.name]);
@@ -198,6 +199,9 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await admin.page.getByRole("heading", { name: sample.title, exact: true }).waitFor();
     const roster = admin.page.locator(".community-analysts");
     assert.equal(await roster.locator("button").count(), 8);
+    assert(await roster.getByRole("button", { name: "Lourran", exact: true }).isVisible());
+    assert.equal(await roster.getByRole("button", { name: "Admin SMC", exact: true }).count(), 0);
+    assert(await roster.getByRole("button", { name: "Ramon Teste", exact: true }).isVisible());
     assert.equal(await admin.page.getByRole("button", { name: "Resumo e filtros" }).isVisible(), false);
     assert(await roster.evaluate((row) => row.scrollWidth <= row.clientWidth + 1));
     assert.equal(await roster.getByRole("button", { name: "Vinícius Teste" }).locator("strong").innerText(), "Vinícius");
