@@ -569,3 +569,27 @@ body.smc-shell dialog.community-dialog { width: min(calc(100% - 24px), 680px); }
   min-height: 32px;
   accent-color: #2bd3ff;
 }
+
+.community-card-history {
+  display: grid;
+  gap: 5px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  padding: 8px 10px;
+  margin: 8px 0;
+  border: 1px solid #22445e;
+  border-radius: 8px;
+  background: #081827;
+}
+.community-card-history dt { color: #9fbcd2; font-size: 11px; }
+.community-card-history dd {
+  margin: 2px 0 0;
+  color: #e7f4fc;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+body.smc-shell #main .community-workspace .b.community-delete-action,
+body.smc-shell dialog.community-dialog .b.community-delete-action {
+  border-color: #844556;
+  color: #ffb4c2;
+}

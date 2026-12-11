@@ -309,6 +309,14 @@ begin
     return jsonb_build_object('ok',true);
   end if;
 
+  if operation='delete' then
+    delete from public.elitex_community_signals s where s.id=signal_id and s.author_id=viewer;
+    if not found and exists(select 1 from public.elitex_community_signals s where s.id=signal_id) then
+      raise sqlstate 'PT403' using message='Somente o autor pode apagar esta análise.';
+    end if;
+    return jsonb_build_object('ok',true);
+  end if;
+
   if operation='status' then
     select * into signal from public.elitex_community_signals s where s.id=signal_id for update;
   else

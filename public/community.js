@@ -172,6 +172,9 @@ function communityWhen(value) {
   const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
   return minutes < 1 ? "agora" : minutes < 60 ? `há ${minutes} min` : new Date(timestamp).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
+function communityDateTime(value) {
+  return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+}
 function communityCard(post, viewer, online) {
   const id = esc(post.id);
   const author = esc(post.author_name);
@@ -191,12 +194,13 @@ function communityCard(post, viewer, online) {
     <div class="community-post-media">
       <div class="community-author">${communityAvatar(post.author_name, post.author_id, post.portrait, online)}<div>
         <strong>${author}</strong>
-        <time datetime="${esc(post.created_at)}">${esc(communityWhen(post.created_at))}</time></div></div>
+        <time datetime="${esc(post.created_at)}">Publicada em ${esc(communityDateTime(post.created_at))}</time></div></div>
       ${chart}
     </div>
     <div class="community-post-main">
       <div class="community-post-labels">
         ${post.symbol ? `<span class="community-pill community-cyan">${esc(post.symbol)}</span>` : ""}
+        ${post.market ? `<span class="community-pill">${esc(post.market)}</span>` : ""}
         ${post.timeframe ? `<span class="community-pill">${esc(post.timeframe)}</span>` : ""}
         ${post.side ? `<span class="community-pill ${post.side === "long" ? "g" : "r"}">${post.side === "long" ? "↑ Compra" : "↓ Venda"}</span>` : ""}
         <span class="community-pill community-status status-${esc(post.status)}">${esc(communityStatuses[post.status])}</span>
@@ -204,6 +208,7 @@ function communityCard(post, viewer, online) {
           <button class="b s" onclick="communityDetails(this.closest('article').dataset.id)">Ver detalhes</button>
           ${post.canManage && ["pending", "active"].includes(post.status) ? `<button class="b s" onclick="communityUpdate(this.closest('article').dataset.id)">${hasPrices ? "Atualizar sinal" : "Finalizar análise"}</button>` : ""}
           <button class="b s" onclick="communityShare(this.closest('article').dataset.id)">Compartilhar</button>
+          ${post.author_id === viewer ? `<button class="b s community-delete-action" onclick="communityDelete(this.closest('article').dataset.id)">Apagar análise</button>` : ""}
         </div></details>
       </div>
       <h2>${esc(post.title)}</h2>
@@ -211,7 +216,11 @@ function communityCard(post, viewer, online) {
       ${hasPrices ? `<dl class="community-prices">${priceInfo.map(([label, value, tone]) =>
         `<div><dt>${label}</dt><dd class="${tone}">${value === null ? rr.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R" : communityPrice.format(value)}</dd></div>`).join("")}</dl>` : ""}
       ${hasResult ? `<p class="community-result"><strong>${esc(communityOutcomes[post.outcome])}</strong><span>Saída ${communityPrice.format(post.exit_price)}</span><b class="${cl(post.result_r)}">${communityR(post.result_r)}</b></p>` : ""}
-      ${post.update_note ? `<p class="community-note">${esc(post.update_note)}</p>` : ""}
+      ${post.closed_at || post.activation_note || post.update_note ? `<dl class="community-card-history">
+        ${post.closed_at ? `<div><dt>Encerrada em</dt><dd><time datetime="${esc(post.closed_at)}">${esc(communityDateTime(post.closed_at))}</time></dd></div>` : ""}
+        ${post.activation_note ? `<div><dt>Nota de configuração</dt><dd>${esc(post.activation_note)}</dd></div>` : ""}
+        ${post.update_note ? `<div><dt>Nota de acompanhamento</dt><dd>${esc(post.update_note)}</dd></div>` : ""}
+      </dl>` : ""}
       <div class="community-actions">
         <button type="button" aria-label="${post.liked ? "Retirar curtida" : "Curtir"}" aria-pressed="${post.liked}" onclick="communityReact(this,'like')">${terminalIcon("like")} ${post.likes}</button>
         <button type="button" aria-label="Comentários (${post.comments})" onclick="communityComments(this.closest('article').dataset.id)">${terminalIcon("comment")} ${post.comments}</button>
@@ -371,6 +380,28 @@ function communityChart(id) {
     const instrument = post.symbol || post.title;
     communityDialog("Gráfico · " + instrument, `<img class="community-chart-expanded" src="${communityEndpoint}?action=chart&amp;id=${esc(id)}" alt="Gráfico ampliado de ${esc(instrument)}">`);
   }
+}
+function communityDelete(id) {
+  const post = communityFind(id);
+  if (!post || post.author_id !== community.data.viewer) return;
+  const dialog = communityDialog("Apagar análise", `<form class="community-form">
+    <p><strong>${esc(post.title)}</strong></p>
+    <p>A análise, o gráfico e os comentários serão removidos da Comunidade e do histórico. A exclusão é permanente.</p>
+    <button class="b s community-delete-action" type="submit">Apagar definitivamente</button>
+    <p class="community-form-status" role="status"></p>
+  </form>`);
+  const form = dialog.querySelector("form");
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    communityFormSubmit(form, async () => {
+      await communityPost({ action: "delete", id });
+      community.data.posts = community.data.posts.filter((item) => item.id !== id);
+      communityClearTarget();
+      communityPaint();
+      dialog.close();
+      await communityLoad();
+    });
+  };
 }
 function communityDetails(id) {
   const post = communityFind(id);

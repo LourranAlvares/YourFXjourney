@@ -101,6 +101,9 @@ function writeCommand(data) {
       };
       break;
     }
+    case "delete":
+      payload = { id: id(data.id) };
+      break;
     case "status": {
       const status = choice(data.status, ["active", "finalized", "not_triggered", "cancelled"]);
       payload = { id: id(data.id), status, note: text(data.note ?? "", 0, 600) };

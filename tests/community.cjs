@@ -345,11 +345,23 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     const withAnalysis = await (await reader.get("?view=closed")).json();
     assert.equal(withAnalysis.posts.find((item) => item.title === analysisTitle).result_r, null);
     assert.equal(withAnalysis.summary.winRate, 100);
+    assert.match(await analysis.locator(".community-author time").textContent(), /Publicada em \d{2}\/\d{2}\/\d{2,4}.*\d{2}:\d{2}/);
+    assert.equal(await analysis.getByText("Encerrada em", { exact: true }).count(), 1);
+    const analysisId = await analysis.getAttribute("data-id");
+    assert.equal((await reader.write({ action: "delete", id: analysisId })).status(), 403);
+    await analysis.getByLabel("Opções da análise").click();
+    await analysis.getByRole("button", { name: "Apagar análise", exact: true }).click();
+    await p.getByRole("dialog", { name: "Apagar análise" }).getByRole("button", { name: "Apagar definitivamente" }).click();
+    await analysis.waitFor({ state: "detached" });
+    const afterDelete = await (await reader.get("?view=closed")).json();
+    assert.equal(afterDelete.posts.some((item) => item.id === analysisId), false);
+    assert.equal(afterDelete.summary.winRate, 100);
+
     await admin.page.getByRole("button", { name: "Administração", exact: true }).click();
     await account.getByRole("button", { name: "Revogar acesso de analista" }).click();
     await account.getByRole("button", { name: "Autorizar analista" }).waitFor();
     assert.equal((await analyst.write({ ...sample, id: randomUUID() })).status(), 403);
-    assert.equal((await (await reader.get("?view=closed")).json()).posts.length, 3);
+    assert.equal((await (await reader.get("?view=closed")).json()).posts.length, 2);
     assert.deepEqual(errors, []);
     console.log("PASS Comunidade: migração PostgreSQL, contas, permissões, CSRF, publicação, gráfico, filtros, layouts, seguidores, reações, comentários, link e resultados.");
   } finally {
