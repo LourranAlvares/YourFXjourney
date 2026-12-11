@@ -233,7 +233,7 @@ function smcWeekCard(week, routine) {
     <dl class="home-week-metrics">
       <div><dt>Trades</dt><dd>${week.stats.n}</dd></div>
       <div><dt>Win rate</dt><dd>${week.stats.n ? week.stats.wr.toFixed(1).replace(".", ",") + "%" : "—"}</dd></div>
-      <div><dt>R médio</dt><dd>${displayR(risk.avg)}</dd></div>
+      <div><dt>Retorno médio dos ganhos</dt><dd title="${risk.knownWins}/${week.stats.w} operações vencedoras com R disponível">${displayR(risk.avgWinR)}</dd></div>
       <div><dt>Performance</dt><dd class="${risk.total === null ? "" : cl(risk.total)}">${displayR(risk.total)}</dd></div>
     </dl>${risk.n < week.stats.n || risk.priceN || risk.estimatedN ? `<small class="home-card-foot">${smcRiskCoverage(week)}${risk.priceN ? " · sem custos no R por preços" : ""}${risk.estimatedN ? " · inclui P&amp;L estimado" : ""}</small>` : ""}
     ${smcWeeklyGoal(routine)}`,

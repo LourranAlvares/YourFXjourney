@@ -430,6 +430,12 @@ function performanceTradeR(trade) {
   return { value: null, source: "excluded", reason: "R por preços desativado nas preferências do Dashboard." };
 }
 
+function averageWinningTradeR(results) {
+  const wins = results.filter(({ pnl, value }) => pnl > 0 && value !== null);
+  const total = wins.reduce((sum, { value }) => sum + value, 0);
+  return { knownWins: wins.length, avgWinR: wins.length ? total / wins.length : null };
+}
+
 function taDailyWeekStats() {
   const today = taDailyDate(),
     weekday = taDailyParts().weekday,
@@ -445,7 +451,7 @@ function taDailyWeekStats() {
     process = typeof panelProcess === "function" ? panelProcess(current) : insProcess(current);
   function risk(rows) {
     const results = rows.slice().sort((a, b) => a.close.localeCompare(b.close))
-      .map((t) => ({ ...performanceTradeR(t), estimatedPnl: t.est === true }))
+      .map((t) => ({ ...performanceTradeR(t), pnl: t.pnl, estimatedPnl: t.est === true }))
       .filter((r) => r.value !== null);
     let total = 0;
     const curve = results.map((r) => total += r.value);
@@ -455,6 +461,7 @@ function taDailyWeekStats() {
       estimatedN: results.filter((r) => r.source === "net" && r.estimatedPnl).length,
       total: results.length ? total : null,
       avg: results.length ? total / results.length : null,
+      ...averageWinningTradeR(results),
       complete: rows.length > 0 && results.length === rows.length,
       curve,
     };

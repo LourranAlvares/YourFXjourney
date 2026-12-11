@@ -154,6 +154,10 @@ const { chromium } = require("playwright"),
     await p.evaluate(() => R());
     assert.equal(await p.locator(".home-action-grid button").count(), 4);
     assert.match(await p.locator(".home-week-result").innerText(), /6[.,]00R/);
+    await p.setViewportSize({ width: 390, height: 844 });
+    const winReturn = p.locator(".home-week-metrics > div").filter({ hasText: "Retorno médio dos ganhos" });
+    assert.equal(await winReturn.locator("dd").innerText(), "+3,50R");
+    assert.match(await winReturn.locator("dd").getAttribute("title"), /2\/2 operações vencedoras/);
     const eventCount = await p.locator(".home-economic-event").count();
     assert(eventCount >= 1 && eventCount <= 3);
     await p.setViewportSize({ width: 1280, height: 720 });

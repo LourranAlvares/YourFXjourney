@@ -15269,7 +15269,7 @@ body.smc-shell #main .home-overview-card {
 
 .home-week-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, .7fr) minmax(0, .85fr) minmax(0, 1.45fr) minmax(0, 1fr);
   text-align: center;
   border-top: 1px solid var(--border);
   margin: 0;
@@ -15278,7 +15278,9 @@ body.smc-shell #main .home-overview-card {
 }
 
 .home-overview-card .home-week-metrics > div {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   padding: 0;
   font-size: 11px;
   min-width: 0;
@@ -15570,10 +15572,6 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-}
-
-.home-week-metrics {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .home-week-result .elite-dash-spark {
@@ -17631,6 +17629,12 @@ function performanceTradeR(trade) {
   return { value: null, source: "excluded", reason: "R por preços desativado nas preferências do Dashboard." };
 }
 
+function averageWinningTradeR(results) {
+  const wins = results.filter(({ pnl, value }) => pnl > 0 && value !== null);
+  const total = wins.reduce((sum, { value }) => sum + value, 0);
+  return { knownWins: wins.length, avgWinR: wins.length ? total / wins.length : null };
+}
+
 function taDailyWeekStats() {
   const today = taDailyDate(),
     weekday = taDailyParts().weekday,
@@ -17646,7 +17650,7 @@ function taDailyWeekStats() {
     process = typeof panelProcess === "function" ? panelProcess(current) : insProcess(current);
   function risk(rows) {
     const results = rows.slice().sort((a, b) => a.close.localeCompare(b.close))
-      .map((t) => ({ ...performanceTradeR(t), estimatedPnl: t.est === true }))
+      .map((t) => ({ ...performanceTradeR(t), pnl: t.pnl, estimatedPnl: t.est === true }))
       .filter((r) => r.value !== null);
     let total = 0;
     const curve = results.map((r) => total += r.value);
@@ -17656,6 +17660,7 @@ function taDailyWeekStats() {
       estimatedN: results.filter((r) => r.source === "net" && r.estimatedPnl).length,
       total: results.length ? total : null,
       avg: results.length ? total / results.length : null,
+      ...averageWinningTradeR(results),
       complete: rows.length > 0 && results.length === rows.length,
       curve,
     };
@@ -20565,24 +20570,13 @@ function diaryRows(universe = insUniverse(), range = diaryRange()) {
 }
 function diaryStats(rows) {
   const totals = st(rows);
-  let known = 0;
-  let netR = 0;
-  let knownWins = 0;
-  let winsR = 0;
-  for (const trade of rows) {
-    const { value } = performanceTradeR(trade);
-    if (value === null) continue;
-    known++;
-    netR += value;
-    if (trade.pnl > 0) {
-      knownWins++;
-      winsR += value;
-    }
-  }
+  const results = rows.map((trade) => ({ pnl: trade.pnl, value: performanceTradeR(trade).value }))
+    .filter(({ value }) => value !== null);
+  const netR = results.reduce((sum, { value }) => sum + value, 0);
   const direction = Math.sign(rows[0]?.pnl ?? 0);
   const firstDifferent = direction ? rows.findIndex((t) => Math.sign(t.pnl) !== direction) : 0;
   const streak = firstDifferent < 0 ? rows.length : firstDifferent;
-  return { totals, known, netR, knownWins, avgWinR: knownWins ? winsR / knownWins : null, direction, streak };
+  return { totals, known: results.length, netR, ...averageWinningTradeR(results), direction, streak };
 }
 function diarySummary() {
   const rows = diaryRows();
@@ -24487,7 +24481,7 @@ function smcWeekCard(week, routine) {
     <dl class="home-week-metrics">
       <div><dt>Trades</dt><dd>${week.stats.n}</dd></div>
       <div><dt>Win rate</dt><dd>${week.stats.n ? week.stats.wr.toFixed(1).replace(".", ",") + "%" : "—"}</dd></div>
-      <div><dt>R médio</dt><dd>${displayR(risk.avg)}</dd></div>
+      <div><dt>Retorno médio dos ganhos</dt><dd title="${risk.knownWins}/${week.stats.w} operações vencedoras com R disponível">${displayR(risk.avgWinR)}</dd></div>
       <div><dt>Performance</dt><dd class="${risk.total === null ? "" : cl(risk.total)}">${displayR(risk.total)}</dd></div>
     </dl>${risk.n < week.stats.n || risk.priceN || risk.estimatedN ? `<small class="home-card-foot">${smcRiskCoverage(week)}${risk.priceN ? " · sem custos no R por preços" : ""}${risk.estimatedN ? " · inclui P&amp;L estimado" : ""}</small>` : ""}
     ${smcWeeklyGoal(routine)}`,

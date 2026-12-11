@@ -419,7 +419,7 @@ body.smc-shell #main .home-overview-card {
 
 .home-week-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, .7fr) minmax(0, .85fr) minmax(0, 1.45fr) minmax(0, 1fr);
   text-align: center;
   border-top: 1px solid var(--border);
   margin: 0;
@@ -428,7 +428,9 @@ body.smc-shell #main .home-overview-card {
 }
 
 .home-overview-card .home-week-metrics > div {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   padding: 0;
   font-size: 11px;
   min-width: 0;
@@ -720,10 +722,6 @@ body.smc-shell .workspace-profile-trigger:is([data-cloud-state="error"], [data-c
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-}
-
-.home-week-metrics {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .home-week-result .elite-dash-spark {

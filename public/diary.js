@@ -83,24 +83,13 @@ function diaryRows(universe = insUniverse(), range = diaryRange()) {
 }
 function diaryStats(rows) {
   const totals = st(rows);
-  let known = 0;
-  let netR = 0;
-  let knownWins = 0;
-  let winsR = 0;
-  for (const trade of rows) {
-    const { value } = performanceTradeR(trade);
-    if (value === null) continue;
-    known++;
-    netR += value;
-    if (trade.pnl > 0) {
-      knownWins++;
-      winsR += value;
-    }
-  }
+  const results = rows.map((trade) => ({ pnl: trade.pnl, value: performanceTradeR(trade).value }))
+    .filter(({ value }) => value !== null);
+  const netR = results.reduce((sum, { value }) => sum + value, 0);
   const direction = Math.sign(rows[0]?.pnl ?? 0);
   const firstDifferent = direction ? rows.findIndex((t) => Math.sign(t.pnl) !== direction) : 0;
   const streak = firstDifferent < 0 ? rows.length : firstDifferent;
-  return { totals, known, netR, knownWins, avgWinR: knownWins ? winsR / knownWins : null, direction, streak };
+  return { totals, known: results.length, netR, ...averageWinningTradeR(results), direction, streak };
 }
 function diarySummary() {
   const rows = diaryRows();

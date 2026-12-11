@@ -155,12 +155,15 @@ const run = (s) => vm.runInContext(s, ctx);
     { close: "2026-10-26T10:00", pnl: 50, risk: 25 },
     { close: "2026-10-27T08:00", pnl: -20, risk: 20 },
     { close: "2026-10-28T08:00", pnl: 999, risk: 1 },
-    { close: "2026-10-19T08:00", pnl: 100, risk: 50 },
+    { close: "2026-10-19T08:00", pnl: 200, risk: 50 },
   ];
   let week = run("taDailyWeekStats()");
   assert.equal(week.current.length, 2);
   assert.equal(week.previous.length, 1);
   assert.equal(week.r.total, 1);
+  assert.equal(week.r.avgWinR, 2);
+  assert.equal(week.r.knownWins, 1);
+  assert.equal(week.previousR.avgWinR, 4);
   assert.equal(week.r.complete, true);
   assert.match(run("vHome()"), /Histórico insuficiente/);
   console.log(
@@ -174,6 +177,12 @@ const run = (s) => vm.runInContext(s, ctx);
   console.log(
     "PASS missing risk is labelled partial rather than fabricated complete net R",
   );
+  ctx.S.trades[0].risk = null;
+  ctx.S.trades[1].risk = 20;
+  week = run("taDailyWeekStats()");
+  assert.equal(week.r.total, -1);
+  assert.equal(week.r.avgWinR, null);
+  assert.equal(week.r.knownWins, 0);
   const calendar = run("vEconomicCalendar()");
   assert.match(calendar, /Anterior/);
   assert.match(calendar, /Previsão/);
