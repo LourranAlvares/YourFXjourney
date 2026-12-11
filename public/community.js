@@ -166,12 +166,6 @@ function communitySidebar(analysts, summary) {
         ${selected.following ? "Deixar de seguir" : "Seguir"} ${esc(selected.name)}</button>` : ""}
     </section></div>`;
 }
-function communityWhen(value) {
-  const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return "—";
-  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
-  return minutes < 1 ? "agora" : minutes < 60 ? `há ${minutes} min` : new Date(timestamp).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-}
 function communityDateTime(value) {
   return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
@@ -181,6 +175,28 @@ function communityAnalysisPlan(post) {
     ${post.minimum_r != null ? `<div><dt>R/R mínimo</dt><dd>${communityPrice.format(post.minimum_r)}R</dd></div>` : ""}
     ${post.target_r != null ? `<div><dt>Alvo em R</dt><dd>${communityPrice.format(post.target_r)}R</dd></div>` : ""}
   </dl>`;
+}
+function communityCommentItem(comment) {
+  return `<article class="community-comment">
+    ${communityAvatar(comment.author_name)}
+    <div class="community-comment-content">
+      <div class="community-comment-meta"><strong>${esc(comment.author_name)}</strong>
+        <time datetime="${esc(comment.created_at)}">${esc(communityDateTime(comment.created_at))}</time></div>
+      <p>${esc(comment.message)}</p>
+    </div>
+  </article>`;
+}
+function communityCommentPreview(post) {
+  if (!post.commentPreview?.length) return "";
+  return `<section class="community-comment-preview" aria-label="Comentários recentes">
+    <div class="community-comment-preview-heading">
+      <strong>Comentários recentes</strong>
+      <button type="button" class="b s" onclick="communityComments(this.closest('article').dataset.id)">Ver todos (${post.comments})</button>
+    </div>
+    <div class="community-comment-scroll" role="region" aria-label="Prévia dos comentários com rolagem" tabindex="0">
+      ${post.commentPreview.map(communityCommentItem).join("")}
+    </div>
+  </section>`;
 }
 function communityCard(post, viewer, online) {
   const id = esc(post.id);
@@ -240,6 +256,7 @@ function communityCard(post, viewer, online) {
         ${post.author_id && post.author_id !== viewer && (post.verified || post.following) ?
           `<button class="community-follow b s" data-analyst="${esc(post.author_id)}" aria-pressed="${post.following}" onclick="communityFollow(this)">${post.following ? "✓ Seguindo" : "＋ Seguir"}</button>` : ""}
       </div>
+      ${communityCommentPreview(post)}
     </div>
   </article>`;
 }
@@ -468,15 +485,24 @@ function communityDetails(id) {
     ${post.update_note ? `<p class="community-note">${esc(post.update_note)}</p>` : ""}`);
 }
 async function communityComments(id) {
-  const dialog = communityDialog("Comentários", `<div class="community-comments" aria-live="polite">Carregando…</div><form class="community-form">
-    <label>Seu comentário<textarea name="message" maxlength="1000" rows="3" required></textarea></label>
-    <button class="b community-primary" type="submit">Enviar comentário</button><p class="community-form-status" role="status"></p></form>`);
+  const post = communityFind(id);
+  if (!post) return;
+  const dialog = communityDialog("Comentários", `
+    <div class="community-thread-heading">${terminalIcon("comment")}<strong>${esc(post.title)}</strong></div>
+    <div class="community-comments community-comment-scroll" role="region" aria-label="Lista de comentários" tabindex="0" aria-live="polite">Carregando…</div>
+    <form class="community-form community-comment-form">
+      <label>Seu comentário<textarea name="message" maxlength="1000" rows="3" required></textarea></label>
+      <button class="b community-primary" type="submit">Enviar comentário</button><p class="community-form-status" role="status"></p>
+    </form>`);
+  dialog.classList.add("community-thread-dialog");
+  dialog.addEventListener("close", () => dialog.classList.remove("community-thread-dialog"), { once: true });
   const list = dialog.querySelector(".community-comments");
-  const load = async () => {
+  const load = async (scrollToLatest = false) => {
     try {
       const comments = await taApi(communityEndpoint + "?action=comments&id=" + encodeURIComponent(id));
-      list.innerHTML = comments.length ? comments.map((c) => `<article><strong>${esc(c.author_name)}</strong>
-        <small>${esc(communityWhen(c.created_at))}</small><p>${esc(c.message)}</p></article>`).join("") : "<p>Seja o primeiro a comentar.</p>";
+      list.innerHTML = comments.length ? comments.map(communityCommentItem).join("") :
+        '<p class="community-thread-empty">Seja o primeiro a comentar.</p>';
+      if (scrollToLatest) list.scrollTop = list.scrollHeight;
     } catch (error) {
       list.textContent = error.message;
     }
@@ -489,7 +515,7 @@ async function communityComments(id) {
       await communityPost({ action: "comment", id, commentId, message: form.elements.message.value });
       commentId = crypto.randomUUID();
       form.reset();
-      await load();
+      await load(true);
       await communityLoad();
     });
   };

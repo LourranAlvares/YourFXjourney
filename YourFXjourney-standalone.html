@@ -16768,10 +16768,89 @@ body.smc-shell #growth-dialog.community-chart-viewer[data-chart-size="full"]:mod
 .community-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .community-form :is(input, textarea, select) { min-width: 0; width: 100%; }
 .community-form > .b { justify-self: start; }
-.community-comments { max-height: 38dvh; overflow-y: auto; margin-bottom: 8px; }
-.community-comments article { border-bottom: 1px solid #214256; padding: 7px 0; }
-.community-comments p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.community-comments small { color: #9ec0d8; margin-left: 5px; }
+.community-comment-preview {
+  margin-top: 7px;
+  padding: 6px 8px 7px;
+  border: 1px solid #1d4560;
+  border-radius: 9px;
+  background: #071728;
+}
+.community-comment-preview-heading,
+.community-comment-meta,
+.community-thread-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+.community-comment-preview-heading {
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+body.smc-shell #main .community-workspace .community-comment-preview-heading .b {
+  min-height: 26px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+.community-comment-scroll {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4384a8 #091a29;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+}
+.community-comment-preview .community-comment-scroll { max-height: 104px; }
+.community-comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 7px;
+  border-top: 1px solid #193c53;
+}
+.community-comment-content { min-width: 0; }
+.community-comment-meta { font-size: 12px; overflow-wrap: anywhere; }
+.community-comment-meta time { color: #a9c4d7; font-size: 11px; }
+.community-comment p {
+  margin: 3px 0 0;
+  color: #ccdeec;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.community-comment-preview .community-avatar {
+  flex-basis: 26px;
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+.community-thread-heading {
+  color: #cbedff;
+  padding: 9px 12px;
+  border: 1px solid #285977;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0e3048, #081827);
+  overflow-wrap: anywhere;
+}
+.community-thread-heading svg { width: 18px; height: 18px; color: #62dfff; flex: none; }
+.community-thread-heading strong { min-width: 0; }
+.community-comments { max-height: 38dvh; margin: 10px 0; }
+.community-comments .community-comment {
+  padding: 9px 10px;
+  margin-bottom: 5px;
+  border: 1px solid #1d405b;
+  border-radius: 8px;
+  background: #0a1b2b;
+}
+.community-comments .community-comment:last-child { margin-bottom: 0; }
+.community-thread-empty { color: #a9c4d7; margin: 10px 0; }
+.community-comment-form {
+  padding: 10px;
+  border: 1px solid #285977;
+  border-radius: 9px;
+  background: #081827;
+}
 .community-timeline { font-size: 13px; }
 .community-timeline > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px; border-bottom: 1px solid #214256; padding: 4px 0; }
 .community-timeline dd { margin: 0; }
@@ -24585,12 +24664,6 @@ function communitySidebar(analysts, summary) {
         ${selected.following ? "Deixar de seguir" : "Seguir"} ${esc(selected.name)}</button>` : ""}
     </section></div>`;
 }
-function communityWhen(value) {
-  const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return "—";
-  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
-  return minutes < 1 ? "agora" : minutes < 60 ? `há ${minutes} min` : new Date(timestamp).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-}
 function communityDateTime(value) {
   return new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
@@ -24600,6 +24673,28 @@ function communityAnalysisPlan(post) {
     ${post.minimum_r != null ? `<div><dt>R/R mínimo</dt><dd>${communityPrice.format(post.minimum_r)}R</dd></div>` : ""}
     ${post.target_r != null ? `<div><dt>Alvo em R</dt><dd>${communityPrice.format(post.target_r)}R</dd></div>` : ""}
   </dl>`;
+}
+function communityCommentItem(comment) {
+  return `<article class="community-comment">
+    ${communityAvatar(comment.author_name)}
+    <div class="community-comment-content">
+      <div class="community-comment-meta"><strong>${esc(comment.author_name)}</strong>
+        <time datetime="${esc(comment.created_at)}">${esc(communityDateTime(comment.created_at))}</time></div>
+      <p>${esc(comment.message)}</p>
+    </div>
+  </article>`;
+}
+function communityCommentPreview(post) {
+  if (!post.commentPreview?.length) return "";
+  return `<section class="community-comment-preview" aria-label="Comentários recentes">
+    <div class="community-comment-preview-heading">
+      <strong>Comentários recentes</strong>
+      <button type="button" class="b s" onclick="communityComments(this.closest('article').dataset.id)">Ver todos (${post.comments})</button>
+    </div>
+    <div class="community-comment-scroll" role="region" aria-label="Prévia dos comentários com rolagem" tabindex="0">
+      ${post.commentPreview.map(communityCommentItem).join("")}
+    </div>
+  </section>`;
 }
 function communityCard(post, viewer, online) {
   const id = esc(post.id);
@@ -24659,6 +24754,7 @@ function communityCard(post, viewer, online) {
         ${post.author_id && post.author_id !== viewer && (post.verified || post.following) ?
           `<button class="community-follow b s" data-analyst="${esc(post.author_id)}" aria-pressed="${post.following}" onclick="communityFollow(this)">${post.following ? "✓ Seguindo" : "＋ Seguir"}</button>` : ""}
       </div>
+      ${communityCommentPreview(post)}
     </div>
   </article>`;
 }
@@ -24887,15 +24983,24 @@ function communityDetails(id) {
     ${post.update_note ? `<p class="community-note">${esc(post.update_note)}</p>` : ""}`);
 }
 async function communityComments(id) {
-  const dialog = communityDialog("Comentários", `<div class="community-comments" aria-live="polite">Carregando…</div><form class="community-form">
-    <label>Seu comentário<textarea name="message" maxlength="1000" rows="3" required></textarea></label>
-    <button class="b community-primary" type="submit">Enviar comentário</button><p class="community-form-status" role="status"></p></form>`);
+  const post = communityFind(id);
+  if (!post) return;
+  const dialog = communityDialog("Comentários", `
+    <div class="community-thread-heading">${terminalIcon("comment")}<strong>${esc(post.title)}</strong></div>
+    <div class="community-comments community-comment-scroll" role="region" aria-label="Lista de comentários" tabindex="0" aria-live="polite">Carregando…</div>
+    <form class="community-form community-comment-form">
+      <label>Seu comentário<textarea name="message" maxlength="1000" rows="3" required></textarea></label>
+      <button class="b community-primary" type="submit">Enviar comentário</button><p class="community-form-status" role="status"></p>
+    </form>`);
+  dialog.classList.add("community-thread-dialog");
+  dialog.addEventListener("close", () => dialog.classList.remove("community-thread-dialog"), { once: true });
   const list = dialog.querySelector(".community-comments");
-  const load = async () => {
+  const load = async (scrollToLatest = false) => {
     try {
       const comments = await taApi(communityEndpoint + "?action=comments&id=" + encodeURIComponent(id));
-      list.innerHTML = comments.length ? comments.map((c) => `<article><strong>${esc(c.author_name)}</strong>
-        <small>${esc(communityWhen(c.created_at))}</small><p>${esc(c.message)}</p></article>`).join("") : "<p>Seja o primeiro a comentar.</p>";
+      list.innerHTML = comments.length ? comments.map(communityCommentItem).join("") :
+        '<p class="community-thread-empty">Seja o primeiro a comentar.</p>';
+      if (scrollToLatest) list.scrollTop = list.scrollHeight;
     } catch (error) {
       list.textContent = error.message;
     }
@@ -24908,7 +25013,7 @@ async function communityComments(id) {
       await communityPost({ action: "comment", id, commentId, message: form.elements.message.value });
       commentId = crypto.randomUUID();
       form.reset();
-      await load();
+      await load(true);
       await communityLoad();
     });
   };

@@ -196,6 +196,11 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await comments.getByRole("button", { name: "Enviar comentário" }).click();
     await comments.getByText("Análise acompanhada.").waitFor();
     await comments.getByRole("button", { name: "Fechar", exact: true }).click();
+    const previewComments = followedPost.getByRole("region", { name: "Prévia dos comentários com rolagem" });
+    await previewComments.getByText("Análise acompanhada.", { exact: true }).waitFor();
+    await followedPost.getByRole("button", { name: "Ver todos (1)", exact: true }).click();
+    await comments.getByRole("region", { name: "Lista de comentários" }).getByText("Análise acompanhada.", { exact: true }).waitFor();
+    await comments.getByRole("button", { name: "Fechar", exact: true }).click();
     await followedPost.getByRole("button", { name: "Ampliar gráfico de GBPJPY" }).click();
     const chartViewer = r.getByRole("dialog", { name: "Gráfico · GBPJPY" });
     const image = chartViewer.locator("img");

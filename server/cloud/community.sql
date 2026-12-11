@@ -262,7 +262,12 @@ begin
         'likes',(select count(*) from public.elitex_community_reactions r where r.signal_id=s.id and r.kind='like'),
         'liked',exists(select 1 from public.elitex_community_reactions r where r.signal_id=s.id and r.kind='like' and r.user_id=viewer),
         'saved',exists(select 1 from public.elitex_community_reactions r where r.signal_id=s.id and r.kind='save' and r.user_id=viewer),
-        'comments',(select count(*) from public.elitex_community_comments c where c.signal_id=s.id)
+        'comments',(select count(*) from public.elitex_community_comments c where c.signal_id=s.id),
+        'commentPreview',coalesce((select jsonb_agg(to_jsonb(recent) order by recent.created_at desc,recent.id desc) from (
+          select c.id,c.author_name,left(c.message,240) || case when length(c.message)>240 then '…' else '' end as message,c.created_at
+          from public.elitex_community_comments c where c.signal_id=s.id
+          order by c.created_at desc,c.id desc limit 5
+        ) recent),'[]')
       ) as item, case when feed_view='closed' then s.closed_at else s.created_at end as sorted_at, s.id
       from page s left join directory d on d.id=s.author_id
       order by sorted_at desc nulls last,s.id desc limit 12
