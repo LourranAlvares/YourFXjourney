@@ -61,6 +61,15 @@ create table if not exists public.elitex_community_presence (
   seen_at timestamptz not null default now()
 );
 create index if not exists elitex_community_recent_presence on public.elitex_community_presence(seen_at);
+create table if not exists public.elitex_community_live (
+  singleton boolean primary key default true check (singleton),
+  zoom_url text not null check (length(zoom_url) <= 2048),
+  active boolean not null default false,
+  started_at timestamptz not null,
+  expires_at timestamptz not null check (expires_at>started_at),
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
 
 alter table public.elitex_community_analysts enable row level security;
 alter table public.elitex_community_signals enable row level security;
@@ -68,9 +77,10 @@ alter table public.elitex_community_follows enable row level security;
 alter table public.elitex_community_reactions enable row level security;
 alter table public.elitex_community_comments enable row level security;
 alter table public.elitex_community_presence enable row level security;
+alter table public.elitex_community_live enable row level security;
 revoke all on public.elitex_community_analysts,public.elitex_community_signals,
   public.elitex_community_follows,public.elitex_community_reactions,public.elitex_community_comments,
-  public.elitex_community_presence from public,anon,authenticated;
+  public.elitex_community_presence,public.elitex_community_live from public,anon,authenticated;
 
 create or replace function public.elitex_community_actor_active(account uuid)
 returns boolean language sql stable set search_path='' as $$
@@ -101,6 +111,8 @@ declare
   total_won integer;
   feed_view text := coalesce(payload->>'view','feed');
   page_offset integer := coalesce((payload->>'offset')::integer,0);
+  live_expiry timestamptz;
+  live_url text;
 begin
   if not public.elitex_community_actor_active(viewer) then
     raise sqlstate 'PT403' using message='A conta precisa estar ativa.';
@@ -108,6 +120,33 @@ begin
   select role='admin', coalesce(nullif(btrim(name),''),'Membro SMC Elite') into is_admin,display_name
     from public.elitex_profiles where id=viewer;
   can_publish := is_admin or exists(select 1 from public.elitex_community_analysts where user_id=viewer);
+
+  if operation in ('live','live_settings','start_live','end_live') then
+    if operation<>'live' and not is_admin then
+      raise sqlstate 'PT403' using message='Apenas a administração gerencia a transmissão.';
+    end if;
+    if operation='start_live' then
+      live_url := payload->>'zoomUrl';
+      live_expiry := (payload->>'expiresAt')::timestamptz;
+      if live_expiry is null or live_expiry<=now() or live_expiry>now()+interval '24 hours' then
+        raise sqlstate 'PT400' using message='Escolha um encerramento nas próximas 24 horas.';
+      end if;
+      if live_url is null or live_url !~ '^https://([a-z0-9-]+\.)*(zoom\.us|zoomgov\.com|zoom\.com)/' then
+        raise sqlstate 'PT400' using message='Informe um link de participação do Zoom.';
+      end if;
+      insert into public.elitex_community_live(singleton,zoom_url,active,started_at,expires_at,updated_by)
+        values(true,live_url,true,now(),live_expiry,viewer)
+      on conflict(singleton) do update set zoom_url=excluded.zoom_url,active=true,
+        started_at=excluded.started_at,expires_at=excluded.expires_at,updated_by=viewer,updated_at=now();
+    elsif operation='end_live' then
+      update public.elitex_community_live set active=false,updated_by=viewer,updated_at=now() where singleton;
+    end if;
+    select jsonb_build_object('zoomUrl',zoom_url,'expiresAt',expires_at,
+      'active',active and expires_at>now())
+      into response from public.elitex_community_live
+      where singleton and (operation<>'live' or (active and expires_at>now()));
+    return coalesce(response,'{"active":false}'::jsonb);
+  end if;
 
   if operation='roles' or operation='grant' then
     if not is_admin then raise sqlstate 'PT403' using message='Apenas administradores gerenciam analistas.'; end if;

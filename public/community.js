@@ -20,6 +20,52 @@ const communityPrice = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1
 const communityR = (n) => (n > 0 ? "+" : "") +
   Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R";
 const communityEndpoint = "/api/community";
+const communityLive = { owner: "", data: null, loading: false, checked: 0, expiryTimer: null };
+function communityLiveButton() {
+  const live = communityLive.data;
+  if (!CLOUD_BOOT || communityLive.owner !== eliteCloud.user?.id ||
+      !live?.active || !(Date.parse(live.expiresAt) > Date.now())) return "";
+  return `<a class="b community-live-link" href="${esc(live.zoomUrl)}" target="_blank" rel="noopener noreferrer">
+    <span class="community-live-dot" aria-hidden="true"></span>Assista agora ao vivo
+  </a>`;
+}
+function communityPaintLive() {
+  const slot = document.querySelector(".community-live-slot");
+  if (!slot || tab !== "community") return;
+  const markup = communityLiveButton().trim();
+  if (slot.innerHTML.trim() !== markup) slot.innerHTML = markup;
+}
+async function communityRefreshLive(force = false) {
+  const owner = CLOUD_BOOT && eliteCloud.user?.id;
+  if (!owner || tab !== "community") return;
+  if (communityLive.owner !== owner) {
+    clearTimeout(communityLive.expiryTimer);
+    Object.assign(communityLive, { owner, data: null, loading: false, checked: 0 });
+  }
+  if (communityLive.loading || (!force && Date.now() - communityLive.checked < 15000)) return;
+  communityLive.loading = true;
+  communityLive.checked = Date.now();
+  try {
+    const live = await taApi(communityEndpoint + "?action=live");
+    if (communityLive.owner !== owner || eliteCloud.user?.id !== owner) return;
+    communityLive.data = live;
+    clearTimeout(communityLive.expiryTimer);
+    if (live.active) communityLive.expiryTimer = setTimeout(communityPaintLive, Math.max(0, Date.parse(live.expiresAt) - Date.now()));
+  } catch {
+    if (communityLive.owner === owner) communityLive.data = null;
+  } finally {
+    if (communityLive.owner === owner) {
+      communityLive.loading = false;
+      communityPaintLive();
+    }
+  }
+}
+setInterval(() => {
+  if (!document.hidden) communityRefreshLive();
+}, 15000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) communityRefreshLive(true);
+});
 function communityDisplayName(name, admin) {
   const normalized = String(name || "").trim();
   const generic = /^(?:(?:admin(?:istrador(?:a)?)?)(?: smc(?: elite)?)?|(?:analista|membro) smc elite)?$/i;
@@ -47,9 +93,11 @@ function communityContent() {
   return `<div class="community-heading">
     ${terminalIcon("people")}
     <div><h1>Comunidade SMC Elite</h1><p>Análises, ideias e acompanhamentos em tempo real com os traders da comunidade.</p></div>
-    ${data?.canPublish && CLOUD_BOOT ? `<div class="community-heading-actions">
+    <div class="community-heading-actions"><div class="community-live-slot" aria-live="polite">${communityLiveButton()}</div>
+    ${data?.canPublish && CLOUD_BOOT ? `
       ${data.portraits ? `<button class="b s community-edit-photo" aria-label="Editar minha foto" title="Editar minha foto" onclick="communityEditPhoto()">${terminalIcon("camera")}</button>` : ""}
-      <button class="b community-primary" onclick="communityPublish()">${terminalIcon("plus")} Publicar Análise</button></div>` : ""}
+      <button class="b community-primary" onclick="communityPublish()">${terminalIcon("plus")} Publicar Análise</button>` : ""}
+    </div>
     </div>${!CLOUD_BOOT ? '<p class="card community-empty">Entre na sua conta SMC Elite para acompanhar a Comunidade.</p>' :
       data ? communityWorkspace(data) :
       `<div class="card community-empty"><p role="status">${esc(community.error || "Carregando a Comunidade…")}</p>${community.error ? '<button class="b s" onclick="communityLoad()">Tentar novamente</button>' : ""}</div>`}`;
@@ -177,6 +225,7 @@ function communityAfterRender() {
   if (!CLOUD_BOOT || tab !== "community") return;
   const owner = eliteCloud.user?.id;
   if (!owner) return;
+  communityRefreshLive();
   if (community.owner !== owner) Object.assign(community, {
     owner, view: "feed", data: null, filters: {}, error: "", offset: 0, presence: 0, feedKey: "", updatedAt: 0,
     loading: false, request: community.request + 1,

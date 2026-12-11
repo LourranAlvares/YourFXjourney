@@ -33,6 +33,19 @@ function price(value) {
     invalid("Informe preços positivos e válidos.");
   return value;
 }
+function zoomLink(value) {
+  let url;
+  try {
+    url = new URL(text(value, 1, 2048));
+  } catch {
+    invalid("Informe um link de participação do Zoom.");
+  }
+  if (url.protocol !== "https:" || url.port || url.username || url.password ||
+      !/(^|\.)(zoom\.us|zoomgov\.com|zoom\.com)$/.test(url.hostname) ||
+      !/^\/(?:j\/\d+|my\/[a-z0-9._-]+|wc\/join\/\d+|(?:webinar|meeting)\/register\/[a-z0-9_./-]+)\/?$/i.test(url.pathname))
+    invalid("Informe um link de participação do Zoom.");
+  return url.href;
+}
 function imageBytes(value, purpose, maxBytes) {
   const match = typeof value === "string" && value.length <= 4 * Math.ceil(maxBytes / 3) + 24 &&
     /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
@@ -50,7 +63,7 @@ function readCommand(params) {
   const action = params.get("action") || "feed";
   if (["comments", "chart", "portrait"].includes(action))
     return { action, payload: { id: id(params.get("id")) } };
-  if (action === "roles") return { action, payload: {} };
+  if (["roles", "live", "live_settings"].includes(action)) return { action, payload: {} };
   choice(action, ["feed"]);
   const optional = (key, parser) => params.get(key) ? parser(params.get(key)) : undefined;
   const offset = Number(params.get("offset") || 0);
@@ -101,6 +114,15 @@ function writeCommand(data) {
     case "comment":
       payload = { id: id(data.id), commentId: id(data.commentId), message: text(data.message, 1, 1000) };
       break;
+    case "start_live": {
+      const expires = Date.parse(data.expiresAt);
+      const now = Date.now();
+      if (!Number.isFinite(expires) || expires <= now || expires > now + 86400000)
+        invalid("Escolha um encerramento nas próximas 24 horas.");
+      payload = { zoomUrl: zoomLink(data.zoomUrl), expiresAt: new Date(expires).toISOString() };
+      break;
+    }
+    case "end_live":
     case "presence":
       payload = {};
       break;
@@ -116,7 +138,7 @@ function writeCommand(data) {
 function createCommunity({ request, admin }) {
   return async function community(current, method, input) {
     const command = method === "GET" ? readCommand(input) : writeCommand(input);
-    if (command.action === "roles" || command.action === "grant") admin(current);
+    if (["roles", "grant", "live_settings", "start_live", "end_live"].includes(command.action)) admin(current);
     const result = await request("/rest/v1/rpc/elitex_community", {
       admin: true,
       method: "POST",

@@ -254,6 +254,52 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await mobileFilters.click();
     await r.screenshot({ path: "/tmp/smc-community-mobile.png", fullPage: true });
 
+    const zoomUrl = "https://us02web.zoom.us/j/12345678901?pwd=fixture";
+    const nextZoomUrl = "https://zoom.us/j/10987654321";
+    const expiresAt = new Date(Date.now() + 3600000).toISOString();
+    const liveLink = r.getByRole("link", { name: "Assista agora ao vivo", exact: true });
+    assert.equal(await liveLink.count(), 0);
+    assert.equal((await analyst.write({ action: "start_live", zoomUrl, expiresAt })).status(), 403);
+    assert.equal((await reader.get("?action=live_settings")).status(), 403);
+    assert.equal((await admin.write({ action: "start_live", zoomUrl: "https://zoom.us.exemplo.com/j/123456", expiresAt })).status(), 400);
+    assert.equal((await admin.write({ action: "start_live", zoomUrl, expiresAt: "2020-01-01T00:00:00Z" })).status(), 400);
+    await admin.page.getByRole("button", { name: "Administração", exact: true }).click();
+    await admin.page.getByRole("button", { name: "Gerenciar ao vivo" }).click();
+    const liveDialog = admin.page.getByRole("dialog", { name: "Zoom ao vivo" });
+    await liveDialog.getByLabel("Link de participação no Zoom").fill(zoomUrl);
+    await liveDialog.getByRole("button", { name: "Iniciar transmissão" }).click();
+    await liveDialog.getByText("Transmissão ativa").waitFor();
+    await r.evaluate(() => communityRefreshLive(true));
+    await liveLink.waitFor();
+    assert.equal(await liveLink.getAttribute("href"), zoomUrl);
+    assert.equal(await liveLink.getAttribute("target"), "_blank");
+    for (const width of [320, 390, 1280]) {
+      await r.setViewportSize({ width, height: 844 });
+      assert(await r.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      assert(await liveLink.evaluate((link) => {
+        const button = link.getBoundingClientRect();
+        const dot = link.querySelector(".community-live-dot").getBoundingClientRect();
+        return Math.abs(button.y + button.height / 2 - dot.y - dot.height / 2) < 1;
+      }));
+      if (width === 390) await r.screenshot({ path: "/tmp/smc-community-live-mobile.png" });
+      if (width === 1280) await r.screenshot({ path: "/tmp/smc-community-live-desktop.png" });
+    }
+    await r.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await liveLink.locator(".community-live-dot").evaluate((dot) => getComputedStyle(dot).animationName), "none");
+    await liveDialog.getByLabel("Link de participação no Zoom").fill(nextZoomUrl);
+    await liveDialog.getByRole("button", { name: "Atualizar transmissão" }).click();
+    await liveDialog.getByText("Aviso ao vivo publicado.").waitFor();
+    await r.evaluate(() => communityRefreshLive(true));
+    assert.equal(await liveLink.getAttribute("href"), nextZoomUrl);
+    await db.exec("update public.elitex_community_live set started_at=now()-interval '4 hours',expires_at=now()-interval '1 minute'");
+    assert.deepEqual(await (await reader.get("?action=live")).json(), { active: false });
+    await r.evaluate(() => communityRefreshLive(true));
+    await liveLink.waitFor({ state: "detached" });
+    await liveDialog.getByRole("button", { name: "Encerrar transmissão" }).click();
+    await liveDialog.getByText("Fora do ar", { exact: true }).waitFor();
+    await liveDialog.getByRole("button", { name: "Fechar", exact: true }).click();
+    assert.deepEqual(await (await reader.get("?action=live")).json(), { active: false });
+
     const closed = await analyst.write({ action: "status", id, status: "finalized", outcome: "target" });
     assert.equal(closed.status(), 200);
     assert.equal((await analyst.write({ action: "status", id: second.id, status: "not_triggered" })).status(), 200);

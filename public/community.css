@@ -67,6 +67,34 @@ body.smc-shell #main .community-workspace .community-edit-photo {
 }
 .community-heading-actions svg { display: block; flex: none; }
 .community-heading-actions .community-primary svg { width: 16px; height: 16px; }
+.community-heading-actions .community-live-slot:not(:has(a)) { display: none; }
+.community-heading-actions:not(:has(button, a)) { display: none; }
+body.smc-shell #main .community-workspace .community-live-link {
+  min-height: 42px;
+  padding: 7px 13px;
+  border-color: #2ab682;
+  color: #dcffee;
+  background: linear-gradient(160deg, #12392f, #071f1b);
+  box-shadow: inset 0 0 10px #2de99436, 0 0 9px #20c48333;
+  text-decoration: none;
+  font-weight: 650;
+}
+.community-live-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: #57f4a5;
+  box-shadow: 0 0 7px #38f79eab;
+  animation: community-live-pulse 1.8s ease-out infinite;
+}
+@keyframes community-live-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 #38f79e9c; }
+  65% { box-shadow: 0 0 0 6px #38f79e00; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .community-live-dot { animation: none; }
+}
 body.smc-shell #main .community-workspace :is(.b[aria-pressed="true"], .community-primary, .community-analyst-featured),
 body.smc-shell dialog.community-dialog .community-primary {
   border-color: #53dfff;
@@ -486,6 +514,11 @@ body.smc-shell dialog.community-dialog { width: min(calc(100% - 24px), 680px); }
 }
 @media (max-width: 760px) {
   body.smc-shell #main .community-workspace { margin-top: 0; }
+  .community-heading:has(.community-live-link) { grid-template-columns: auto minmax(0, 1fr); }
+  .community-heading:has(.community-live-link) .community-heading-actions {
+    grid-column: 1/-1;
+    justify-content: center;
+  }
 }
 @media (max-width: 550px) {
   .community-heading { grid-template-columns: auto minmax(0, 1fr); }

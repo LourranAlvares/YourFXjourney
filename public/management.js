@@ -65,7 +65,7 @@ function vCloudAdmin() {
   if (!CLOUD_BOOT || eliteCloud.user?.role !== "admin")
     return '<section class="card"><h2>Acesso restrito</h2></section>';
   const rows = eliteCloud.adminRows || [];
-  return `<section class="card smc-admin-heading"><div class="section-head"><div><h2>Gestão da plataforma</h2><p>Contas, permissões e prazos de acesso.</p></div><button class="b s" onclick="eliteCloudLoadAccounts()" ${eliteCloud.adminPending ? "disabled" : ""}>Atualizar</button></div><form class="smc-admin-search" onsubmit="smcAdminSearch(event)"><label>Buscar por nome ou e-mail<input id="smc-admin-query" value="${esc(smcAdmin.query)}" placeholder="Nome ou e-mail" maxlength="100"></label><button class="b s" type="submit">Buscar</button></form>${smcAdmin.notice ? `<div id="smc-admin-notice" class="smc-admin-notice" role="status"><span aria-hidden="true">✓</span><p>${esc(smcAdmin.notice)}</p><button class="b s" onclick="smcAdmin.notice=null;R()" aria-label="Dispensar confirmação">×</button></div>` : ""}${smcRegistrationHealthView()}
+  return `<section class="card smc-admin-heading"><div class="section-head"><div><h2>Gestão da plataforma</h2><p>Contas, permissões e prazos de acesso.</p></div><div class="row"><button class="b s" onclick="smcAdminOpenLive()">Gerenciar ao vivo</button><button class="b s" onclick="eliteCloudLoadAccounts()" ${eliteCloud.adminPending ? "disabled" : ""}>Atualizar</button></div></div><form class="smc-admin-search" onsubmit="smcAdminSearch(event)"><label>Buscar por nome ou e-mail<input id="smc-admin-query" value="${esc(smcAdmin.query)}" placeholder="Nome ou e-mail" maxlength="100"></label><button class="b s" type="submit">Buscar</button></form>${smcAdmin.notice ? `<div id="smc-admin-notice" class="smc-admin-notice" role="status"><span aria-hidden="true">✓</span><p>${esc(smcAdmin.notice)}</p><button class="b s" onclick="smcAdmin.notice=null;R()" aria-label="Dispensar confirmação">×</button></div>` : ""}${smcRegistrationHealthView()}
     ${smcAdmin.communityError === "migration" ? '<p>Comunidade pendente de ativação. <a href="https://github.com/LourranAlvares/YourFXjourney/blob/main/server/cloud/community.sql" target="_blank" rel="noopener">Abrir migração do Supabase</a></p>' : smcAdmin.communityError ? `<p role="status">${esc(smcAdmin.communityError)}</p>` : ""}
     <p role="status">${eliteCloud.adminPending ? "Carregando…" : eliteCloud.adminError ? esc(eliteCloud.adminError) : `${rows.length} conta(s) nesta página`}</p>${!smcAdmin.ready && !eliteCloud.adminPending && !eliteCloud.adminError ? '<div class="cloud-banner"><h3>Ativar prazos e auditoria</h3><p>Execute a atualização de gestão no SQL Editor do Supabase. Aprovação e bloqueio atuais continuam disponíveis.</p><a class="b s" href="https://github.com/LourranAlvares/YourFXjourney/blob/main/server/cloud/management.sql" target="_blank" rel="noopener">Abrir atualização SQL</a></div>' : ""}</section><div class="smc-admin-users">${rows
     .map((u) => {
@@ -123,6 +123,71 @@ function smcManagementDialog(title, content) {
   d.innerHTML = `<div class="section-head"><h2>${esc(title)}</h2><button class="b s" onclick="document.getElementById('smc-management-dialog').close()">Fechar</button></div>${content}`;
   if (!d.open) d.showModal();
   return d;
+}
+function smcLiveLocalInput(date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+async function smcAdminOpenLive() {
+  const d = smcManagementDialog("Zoom ao vivo", '<p role="status">Carregando a transmissão…</p>');
+  const request = d.dataset.request;
+  try {
+    const live = await taApi("/api/community?action=live_settings");
+    if (d.open && d.dataset.request === request) smcAdminLiveForm(d, live);
+  } catch (error) {
+    if (!d.open || d.dataset.request !== request) return;
+    if (error.status === 404 || error.code === "community_schema_missing") {
+      d.querySelector('[role="status"]').innerHTML = 'A transmissão aguarda a atualização da Comunidade no Supabase. <a href="https://github.com/LourranAlvares/YourFXjourney/blob/main/server/cloud/community.sql" target="_blank" rel="noopener">Abrir migração</a>';
+    } else d.querySelector('[role="status"]').textContent = error.message;
+  }
+}
+function smcAdminLiveForm(d, live) {
+  const now = Date.now();
+  const expires = live.active ? new Date(live.expiresAt) : new Date(now + 4 * 3600000);
+  const form = document.createElement("form");
+  form.className = "smc-admin-live-form";
+  form.innerHTML = `
+    <p><strong>${live.active ? "Transmissão ativa" : "Fora do ar"}</strong></p>
+    <p>Abra a reunião no Zoom e inicie o aviso aqui. O botão da Comunidade desaparece quando você encerrar ou quando chegar o horário escolhido.</p>
+    <div class="smc-admin-fields">
+      <label class="smc-admin-wide">Link de participação no Zoom<input name="zoomUrl" type="url" required maxlength="2048" value="${esc(live.zoomUrl || "")}" placeholder="https://zoom.us/j/…"></label>
+      <label>Encerramento no horário do seu dispositivo<input name="expiresAt" type="datetime-local" required min="${smcLiveLocalInput(new Date(now))}" max="${smcLiveLocalInput(new Date(now + 86400000))}" value="${smcLiveLocalInput(expires)}"></label>
+    </div>
+    <div class="row">
+      <button class="b" type="submit">${live.active ? "Atualizar transmissão" : "Iniciar transmissão"}</button>
+      ${live.active ? '<button class="b s" type="button" data-end-live>Encerrar transmissão</button>' : ""}
+    </div>
+    <p role="status" data-live-message></p>`;
+  d.querySelector(".section-head").nextElementSibling?.remove();
+  d.append(form);
+  const submit = async (ending) => {
+    const buttons = [...form.querySelectorAll("button")];
+    const message = form.querySelector("[data-live-message]");
+    buttons.forEach((button) => { button.disabled = true; });
+    message.textContent = "Salvando…";
+    try {
+      const response = await communityPost(ending ? { action: "end_live" } : {
+        action: "start_live",
+        zoomUrl: form.elements.zoomUrl.value.trim(),
+        expiresAt: new Date(form.elements.expiresAt.value).toISOString(),
+      });
+      communityLive.data = null;
+      communityLive.checked = 0;
+      communityPaintLive();
+      communityRefreshLive(true);
+      if (!d.open || !form.isConnected) return;
+      smcAdminLiveForm(d, response);
+      d.querySelector("[data-live-message]").textContent = ending ? "Transmissão encerrada." : "Aviso ao vivo publicado.";
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      buttons.forEach((button) => { button.disabled = false; });
+    }
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    submit(false);
+  };
+  form.querySelector("[data-end-live]")?.addEventListener("click", () => submit(true));
 }
 function smcAdminEdit(id, requestedStatus = null) {
   const u = eliteCloud.adminRows.find((u) => u.id === id);

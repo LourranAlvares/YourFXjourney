@@ -14,7 +14,7 @@ Esta implementação usa Supabase Auth para senhas, confirmação de e-mail e re
 
 1. Abra **SQL Editor → New query** no projeto.
 2. Copie todo o conteúdo de [`schema.sql`](schema.sql), cole e clique **Run**.
-3. Para ativar a Comunidade, execute também [`community.sql`](community.sql) no SQL Editor. A migração é aditiva e mantém os dados existentes.
+3. Para ativar a Comunidade e o aviso de transmissão ao vivo, execute também [`community.sql`](community.sql) no SQL Editor. Se já tiver aplicado uma versão anterior, execute o arquivo atualizado. A migração é aditiva e mantém os dados existentes.
 4. O esquema base inclui `elitex_profiles`, `elitex_workspaces` e `elitex_workspace_history`.
 5. RLS precisa continuar habilitada. As políticas limitam cada usuário ao próprio espaço; a conta administradora não ganha leitura dos diários alheios.
 
