@@ -93,7 +93,7 @@ function communityContent() {
   return `<div class="community-heading">
     ${terminalIcon("people")}
     <div><h1>Comunidade SMC Elite</h1><p>Análises, ideias e acompanhamentos em tempo real com os traders da comunidade.</p></div>
-    <img class="community-heading-bull" src="public/smc-community-bull.webp" width="420" height="213" alt="">
+    <img class="community-heading-bull" src="public/smc-community-bull.webp" width="440" height="220" alt="">
     <div class="community-heading-actions"><div class="community-live-slot" aria-live="polite">${communityLiveButton()}</div>
     ${data?.canPublish && CLOUD_BOOT ? `
       ${data.portraits ? `<button class="b s community-edit-photo" aria-label="Editar minha foto" title="Editar minha foto" onclick="communityEditPhoto()">${terminalIcon("camera")}</button>` : ""}
