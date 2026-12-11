@@ -27,6 +27,7 @@ function terminalIcon(name) {
     play: "M8 5l12 7-12 7z",
     target: "M12 3a9 9 0 1 0 9 9 M12 6a6 6 0 1 0 6 6 M12 9a3 3 0 1 0 3 3 M12 12l9-9 M17 3h4v4",
     crown: "m3 6 4 4 5-6 5 6 4-4-2 13H5z M6 16h12",
+    camera: "M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm8 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
     community: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a7 5 0 0 1 14 0v2z M17 4a3 3 0 0 1 0 6 M18 14a4 4 0 0 1 4 4v3",
     list: "M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1",
     like: "M7 10v11H3V10h4Zm0 1 4-8c2 0 3 1 3 3l-1 4h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7",

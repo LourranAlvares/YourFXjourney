@@ -1,5 +1,7 @@
 BEGIN;
 -- Apply after schema.sql. Community data is separate from private workspaces.
+alter table public.elitex_profiles add column if not exists community_portrait text
+  check (length(community_portrait) <= 44000);
 create table if not exists public.elitex_community_analysts (
   user_id uuid primary key references auth.users(id) on delete cascade,
   granted_at timestamptz not null default now()
@@ -138,11 +140,27 @@ begin
     return jsonb_build_object('ok',true);
   end if;
 
+  if operation='set_portrait' then
+    if not can_publish then raise sqlstate 'PT403' using message='A foto da Comunidade é exclusiva dos analistas autorizados.'; end if;
+    update public.elitex_profiles set community_portrait=payload->>'portrait' where id=viewer;
+    return jsonb_build_object('ok',true);
+  end if;
+  if operation='portrait' then
+    select jsonb_build_object('image',p.community_portrait) into response
+      from public.elitex_profiles p
+      where p.id=signal_id and p.community_portrait is not null
+        and public.elitex_community_actor_active(p.id)
+        and (p.role='admin' or exists(select 1 from public.elitex_community_analysts a where a.user_id=p.id));
+    if response is null then raise sqlstate 'PT404' using message='Foto indisponível.'; end if;
+    return response;
+  end if;
+
   if operation='feed' then
     select count(*), count(*) filter (where result_r>0) into total_closed,total_won
       from public.elitex_community_signals where status='finalized' and closed_at>=now()-interval '7 days';
     with directory as (
       select p.id,coalesce(nullif(btrim(p.name),''),'Analista SMC Elite') as name,p.role='admin' as admin,
+        md5(p.community_portrait) as portrait,
         exists(select 1 from public.elitex_community_follows f where f.follower_id=viewer and f.analyst_id=p.id) as following
       from public.elitex_profiles p
       where public.elitex_community_actor_active(p.id)
@@ -169,6 +187,7 @@ begin
     ), rows as (
       select to_jsonb(s) || jsonb_build_object(
         'authorAdmin',coalesce(d.admin,false),
+        'portrait',d.portrait,
         'verified',d.id is not null,
         'canManage',is_admin or (can_publish and s.author_id=viewer),
         'following',exists(select 1 from public.elitex_community_follows f where f.follower_id=viewer and f.analyst_id=s.author_id),
@@ -181,7 +200,7 @@ begin
       order by sorted_at desc nulls last,s.id desc limit 12
     )
     select jsonb_build_object(
-      'canPublish',can_publish,'viewer',viewer,
+      'canPublish',can_publish,'viewer',viewer,'portraits',true,
       'analysts',coalesce((select jsonb_agg(to_jsonb(d) order by d.admin desc,d.name,d.id) from directory d),'[]'),
       'posts',coalesce((select jsonb_agg(item order by sorted_at desc nulls last,id desc) from rows),'[]'),
       'hasMore',(select count(*)>12 from page),

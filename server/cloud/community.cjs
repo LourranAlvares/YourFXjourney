@@ -33,22 +33,22 @@ function price(value) {
     invalid("Informe preços positivos e válidos.");
   return value;
 }
-function chartBytes(value) {
-  const match = typeof value === "string" && value.length <= 500000 &&
+function imageBytes(value, purpose, maxBytes) {
+  const match = typeof value === "string" && value.length <= 4 * Math.ceil(maxBytes / 3) + 24 &&
     /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
-  if (!match) invalid("Use um gráfico PNG, JPG ou WebP de até 360 KB.");
+  if (!match) invalid(`Use ${purpose} PNG, JPG ou WebP de até ${maxBytes / 1000} KB.`);
   const [, format, encoded] = match;
   const bytes = Buffer.from(encoded, "base64");
   const png = bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
   const jpeg = bytes.subarray(0, 3).toString("hex") === "ffd8ff";
   const webp = bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
-  if (bytes.length < 12 || bytes.length > 360000 || bytes.toString("base64") !== encoded ||
-      !{ png, jpeg, webp }[format]) invalid("Gráfico inválido. Escolha outro arquivo.");
+  if (bytes.length < 12 || bytes.length > maxBytes || bytes.toString("base64") !== encoded ||
+      !{ png, jpeg, webp }[format]) invalid("Imagem inválida. Escolha outro arquivo.");
   return { bytes, type: "image/" + format };
 }
 function readCommand(params) {
   const action = params.get("action") || "feed";
-  if (action === "comments" || action === "chart")
+  if (["comments", "chart", "portrait"].includes(action))
     return { action, payload: { id: id(params.get("id")) } };
   if (action === "roles") return { action, payload: {} };
   choice(action, ["feed"]);
@@ -74,7 +74,7 @@ function writeCommand(data) {
       const entry = price(data.entry), stop = price(data.stop), target = price(data.target);
       if (!(side === "long" ? stop < entry && entry < target : target < entry && entry < stop))
         invalid("Entrada, stop e alvo precisam estar na ordem correta para a direção do sinal.");
-      if (data.chart != null) chartBytes(data.chart);
+      if (data.chart != null) imageBytes(data.chart, "um gráfico", 360000);
       payload = {
         id: id(data.id), symbol, side, entry, stop, target, chart: data.chart ?? null,
         market: choice(data.market, markets), timeframe: choice(data.timeframe, timeframes),
@@ -104,6 +104,10 @@ function writeCommand(data) {
     case "presence":
       payload = {};
       break;
+    case "set_portrait":
+      if (data.portrait !== null) imageBytes(data.portrait, "uma foto", 32000);
+      payload = { portrait: data.portrait };
+      break;
     default:
       invalid("Ação da comunidade inválida.");
   }
@@ -118,7 +122,9 @@ function createCommunity({ request, admin }) {
       method: "POST",
       data: { viewer: current.user.id, operation: command.action, payload: command.payload },
     });
-    return command.action === "chart" ? { image: chartBytes(result?.chart) } : { result };
+    if (command.action === "chart") return { image: imageBytes(result?.chart, "um gráfico", 360000) };
+    if (command.action === "portrait") return { image: imageBytes(result?.image, "uma foto", 32000) };
+    return { result };
   };
 }
 module.exports = { createCommunity };

@@ -1,12 +1,13 @@
 body.smc-shell #main .community-workspace {
-  --community-border: #16496a;
-  --community-cyan: #45dcff;
-  --community-panel: linear-gradient(152deg, #0b2237, #071624 50%, #040c17);
+  --community-border: #17415e;
+  --community-cyan: #27dcff;
+  --community-panel: radial-gradient(ellipse at 31% -45%, #0a75b54a, transparent 78%),
+    linear-gradient(155deg, #081b2c 0%, #040e1a 62%, #030912 100%);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   max-width: 1800px;
-  margin: -15px auto 16px;
+  margin: -22px auto 16px;
   color: #eef8ff;
 }
 
@@ -15,7 +16,7 @@ body.smc-shell #main .community-workspace {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 6px 2px 0;
+  padding: 4px 3px 0;
 }
 .community-heading > svg {
   width: 43px;
@@ -24,27 +25,30 @@ body.smc-shell #main .community-workspace {
   filter: drop-shadow(0 0 7px #00bfff77);
 }
 .community-heading h1 {
-  font-size: clamp(23px, 2.35vw, 36px);
+  font-size: clamp(22px, 2.05vw, 32px);
   line-height: 1.13;
   margin: 0;
 }
 .community-heading p {
   margin: 4px 0 0;
-  color: #b0c9dc;
-  font-size: 13px;
+  color: #bdcfe0;
+  font-size: 12px;
 }
+.community-heading-actions { display: flex; align-items: center; gap: 6px; }
+.community-edit-photo { display: grid; place-items: center; width: 34px; height: 34px; padding: 4px; }
+.community-edit-photo svg { width: 17px; height: 17px; color: var(--community-cyan); }
 body.smc-shell #main .community-workspace .b,
 body.smc-shell dialog.community-dialog .b {
   border: 1px solid #24668d;
-  background: linear-gradient(155deg, #0d2b42, #071323);
+  background: linear-gradient(155deg, #0c2640, #06101c 74%);
   color: #eaf8ff;
   border-radius: 9px;
 }
-body.smc-shell #main .community-workspace :is(.b[aria-pressed="true"], .community-primary),
+body.smc-shell #main .community-workspace :is(.b[aria-pressed="true"], .community-primary, .community-analyst-featured),
 body.smc-shell dialog.community-dialog .community-primary {
   border-color: #53dfff;
-  background: linear-gradient(155deg, #12b9f3, #0655ce);
-  box-shadow: inset 0 1px 8px #74e9ff8c, 0 0 12px #079bff63;
+  background: linear-gradient(174deg, #10bcff, #0871e3 63%, #0940a4);
+  box-shadow: inset 0 1px 9px #84f4ffa8, 0 0 13px #079bff80;
   color: #fff;
 }
 .community-primary {
@@ -57,20 +61,30 @@ body.smc-shell dialog.community-dialog .community-primary {
   display: flex;
   gap: 9px;
   overflow-x: auto;
-  padding: 3px 2px 7px;
+  padding: 4px 3px 9px;
   scrollbar-width: thin;
 }
 body.smc-shell #main .community-workspace .community-analysts > button {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 0 0 clamp(112px, 12%, 150px);
-  justify-content: center;
+  flex: 0 0 clamp(112px, calc((100% - 75px) / 8), 165px);
+  min-width: 0;
+  justify-content: flex-start;
   min-height: 50px;
   padding: 5px 9px;
-  box-shadow: inset 0 0 11px #1590ca45;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 18% -70%, #089fff3f, transparent 86%), #051321;
+  box-shadow: inset 0 0 10px #1baff937, 0 4px 9px #01070e9e;
   white-space: nowrap;
 }
+body.smc-shell #main .community-workspace .community-analysts > :is([aria-pressed="true"], .community-analyst-featured) {
+  background: radial-gradient(ellipse at 38% 0%, #28c9ff86, transparent 70%),
+    linear-gradient(170deg, #123855, #0b619e 68%, #0879e0);
+  border-color: #39d9ff;
+  box-shadow: inset 0 0 9px #57dcff9e, 0 0 11px #139fff83;
+}
+.community-analysts strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
 .community-avatar {
   display: grid;
   place-items: center;
@@ -78,13 +92,21 @@ body.smc-shell #main .community-workspace .community-analysts > button {
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
-  border: 1px solid #62b8e4;
+  border: 1px solid #8ac4df;
   border-radius: 50%;
-  background: radial-gradient(circle at 26% 16%, #205b7a, #0b1f31 67%);
+  background: radial-gradient(circle at 33% 12%, #29678c, #152d42 51%, #091422 83%);
   color: #d8f5ff;
   font-size: 11px;
   line-height: 1;
   font-weight: 750;
+}
+.community-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 .community-avatar-admin {
   border-color: #59dcff;
@@ -94,7 +116,8 @@ body.smc-shell #main .community-workspace .community-analysts > button {
   inset: -4px -4px auto auto;
   width: 13px;
   height: 13px;
-  color: #85e9ff;
+  color: #ffdb73;
+  filter: drop-shadow(0 1px 3px #251407);
 }
 
 .community-columns {
@@ -108,7 +131,7 @@ body.smc-shell #main .community-workspace .community-analysts > button {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
-.community-mobile-options { display: none; }
+body.smc-shell #main .community-workspace .community-mobile-options { display: none; }
 body.smc-shell #main .community-workspace .card {
   min-width: 0;
   margin: 0;
@@ -116,7 +139,7 @@ body.smc-shell #main .community-workspace .card {
   border: 1px solid var(--community-border);
   border-radius: 13px;
   background: var(--community-panel);
-  box-shadow: inset 0 0 12px #1f89b92b;
+  box-shadow: inset 0 1px 12px #1f89b940, 0 5px 20px #01060e5c;
 }
 .community-sidebar h2 {
   display: flex;
@@ -192,7 +215,11 @@ body.smc-shell #main .community-filters select {
   align-items: center;
   gap: 6px;
 }
-.community-toolbar { justify-content: space-between; }
+.community-toolbar {
+  justify-content: space-between;
+  padding: 7px 4px 5px;
+  border-top: 1px solid #184060;
+}
 .community-tabs > button, .community-display > button {
   display: inline-flex;
   align-items: center;
@@ -225,6 +252,7 @@ body.smc-shell #main .community-filters select {
 .community-author strong, .community-author time { display: block; }
 .community-author strong { font-size: 13px; }
 .community-author time { color: #a8c4d8; font-size: 11px; }
+.community-author .community-avatar { width: 40px; height: 40px; flex-basis: 40px; }
 .community-verified { color: #52e4ff; }
 .community-chart {
   position: relative;
@@ -235,9 +263,10 @@ body.smc-shell #main .community-filters select {
   aspect-ratio: 2.25;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #2393bb;
+  border: 1px solid #247da3;
   border-radius: 8px;
   background: #04101b;
+  box-shadow: 0 0 8px #0196ce21;
 }
 .community-chart img { width: 100%; height: 100%; position: absolute; object-fit: contain; }
 .community-chart > span {
@@ -285,8 +314,8 @@ body.smc-shell #main .community-filters select {
 }
 .community-workspace .community-cyan { color: var(--community-cyan); }
 .community-pill.community-cyan { border-color: #187fa4; }
-.community-pill.r { border-color: #71384a; }
-.community-pill.g { border-color: #176c56; }
+.community-pill.r { border-color: #753547; background: #240f1c; color: #ff7b91; }
+.community-pill.g { border-color: #156e55; background: #07221b; color: #52e7a5; }
 .community-status { margin-left: auto; }
 .community-status.status-active { border-color: #158064; color: #58e6aa; background: #08241d; }
 .community-status.status-pending { border-color: #206790; color: #80dcff; }
@@ -336,7 +365,7 @@ body.smc-shell #main .community-filters select {
   border-radius: 8px;
   margin: 0 0 6px;
   padding: 4px;
-  background: #061624;
+  background: linear-gradient(175deg, #08192a, #05101c);
   text-align: center;
 }
 .community-prices > div {
@@ -404,7 +433,7 @@ body.smc-shell dialog.community-dialog { width: min(calc(100% - 24px), 680px); }
 @media (max-width: 880px) {
   .community-columns { grid-template-columns: minmax(0, 1fr); }
   .community-sidebar { grid-template-columns: minmax(0, 1fr) auto; }
-  .community-mobile-options { display: block; align-self: stretch; }
+  body.smc-shell #main .community-workspace .community-mobile-options { display: block; align-self: stretch; }
   .community-sidebar-options { grid-column: 1/-1; }
   .community-sidebar-options[data-expanded="false"] { display: none; }
   .community-filters { grid-column: 1/-1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -415,7 +444,7 @@ body.smc-shell dialog.community-dialog { width: min(calc(100% - 24px), 680px); }
 }
 @media (max-width: 550px) {
   .community-heading { grid-template-columns: auto minmax(0, 1fr); }
-  .community-heading > button { grid-column: 2; justify-self: start; }
+  .community-heading-actions { grid-column: 2; justify-self: start; }
   .community-posts-grid, .community-post { grid-template-columns: minmax(0, 1fr); }
   .community-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .community-status { margin-left: 0; }

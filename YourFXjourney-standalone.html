@@ -16195,14 +16195,15 @@ body.smc-shell .home-overview-card[data-home-card="risk"] .home-card-foot {
   accent-color: var(--gold);
 }
 </style><style>body.smc-shell #main .community-workspace {
-  --community-border: #16496a;
-  --community-cyan: #45dcff;
-  --community-panel: linear-gradient(152deg, #0b2237, #071624 50%, #040c17);
+  --community-border: #17415e;
+  --community-cyan: #27dcff;
+  --community-panel: radial-gradient(ellipse at 31% -45%, #0a75b54a, transparent 78%),
+    linear-gradient(155deg, #081b2c 0%, #040e1a 62%, #030912 100%);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   max-width: 1800px;
-  margin: -15px auto 16px;
+  margin: -22px auto 16px;
   color: #eef8ff;
 }
 
@@ -16211,7 +16212,7 @@ body.smc-shell .home-overview-card[data-home-card="risk"] .home-card-foot {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 6px 2px 0;
+  padding: 4px 3px 0;
 }
 .community-heading > svg {
   width: 43px;
@@ -16220,27 +16221,30 @@ body.smc-shell .home-overview-card[data-home-card="risk"] .home-card-foot {
   filter: drop-shadow(0 0 7px #00bfff77);
 }
 .community-heading h1 {
-  font-size: clamp(23px, 2.35vw, 36px);
+  font-size: clamp(22px, 2.05vw, 32px);
   line-height: 1.13;
   margin: 0;
 }
 .community-heading p {
   margin: 4px 0 0;
-  color: #b0c9dc;
-  font-size: 13px;
+  color: #bdcfe0;
+  font-size: 12px;
 }
+.community-heading-actions { display: flex; align-items: center; gap: 6px; }
+.community-edit-photo { display: grid; place-items: center; width: 34px; height: 34px; padding: 4px; }
+.community-edit-photo svg { width: 17px; height: 17px; color: var(--community-cyan); }
 body.smc-shell #main .community-workspace .b,
 body.smc-shell dialog.community-dialog .b {
   border: 1px solid #24668d;
-  background: linear-gradient(155deg, #0d2b42, #071323);
+  background: linear-gradient(155deg, #0c2640, #06101c 74%);
   color: #eaf8ff;
   border-radius: 9px;
 }
-body.smc-shell #main .community-workspace :is(.b[aria-pressed="true"], .community-primary),
+body.smc-shell #main .community-workspace :is(.b[aria-pressed="true"], .community-primary, .community-analyst-featured),
 body.smc-shell dialog.community-dialog .community-primary {
   border-color: #53dfff;
-  background: linear-gradient(155deg, #12b9f3, #0655ce);
-  box-shadow: inset 0 1px 8px #74e9ff8c, 0 0 12px #079bff63;
+  background: linear-gradient(174deg, #10bcff, #0871e3 63%, #0940a4);
+  box-shadow: inset 0 1px 9px #84f4ffa8, 0 0 13px #079bff80;
   color: #fff;
 }
 .community-primary {
@@ -16253,20 +16257,30 @@ body.smc-shell dialog.community-dialog .community-primary {
   display: flex;
   gap: 9px;
   overflow-x: auto;
-  padding: 3px 2px 7px;
+  padding: 4px 3px 9px;
   scrollbar-width: thin;
 }
 body.smc-shell #main .community-workspace .community-analysts > button {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 0 0 clamp(112px, 12%, 150px);
-  justify-content: center;
+  flex: 0 0 clamp(112px, calc((100% - 75px) / 8), 165px);
+  min-width: 0;
+  justify-content: flex-start;
   min-height: 50px;
   padding: 5px 9px;
-  box-shadow: inset 0 0 11px #1590ca45;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 18% -70%, #089fff3f, transparent 86%), #051321;
+  box-shadow: inset 0 0 10px #1baff937, 0 4px 9px #01070e9e;
   white-space: nowrap;
 }
+body.smc-shell #main .community-workspace .community-analysts > :is([aria-pressed="true"], .community-analyst-featured) {
+  background: radial-gradient(ellipse at 38% 0%, #28c9ff86, transparent 70%),
+    linear-gradient(170deg, #123855, #0b619e 68%, #0879e0);
+  border-color: #39d9ff;
+  box-shadow: inset 0 0 9px #57dcff9e, 0 0 11px #139fff83;
+}
+.community-analysts strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
 .community-avatar {
   display: grid;
   place-items: center;
@@ -16274,13 +16288,21 @@ body.smc-shell #main .community-workspace .community-analysts > button {
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
-  border: 1px solid #62b8e4;
+  border: 1px solid #8ac4df;
   border-radius: 50%;
-  background: radial-gradient(circle at 26% 16%, #205b7a, #0b1f31 67%);
+  background: radial-gradient(circle at 33% 12%, #29678c, #152d42 51%, #091422 83%);
   color: #d8f5ff;
   font-size: 11px;
   line-height: 1;
   font-weight: 750;
+}
+.community-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 .community-avatar-admin {
   border-color: #59dcff;
@@ -16290,7 +16312,8 @@ body.smc-shell #main .community-workspace .community-analysts > button {
   inset: -4px -4px auto auto;
   width: 13px;
   height: 13px;
-  color: #85e9ff;
+  color: #ffdb73;
+  filter: drop-shadow(0 1px 3px #251407);
 }
 
 .community-columns {
@@ -16304,7 +16327,7 @@ body.smc-shell #main .community-workspace .community-analysts > button {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
-.community-mobile-options { display: none; }
+body.smc-shell #main .community-workspace .community-mobile-options { display: none; }
 body.smc-shell #main .community-workspace .card {
   min-width: 0;
   margin: 0;
@@ -16312,7 +16335,7 @@ body.smc-shell #main .community-workspace .card {
   border: 1px solid var(--community-border);
   border-radius: 13px;
   background: var(--community-panel);
-  box-shadow: inset 0 0 12px #1f89b92b;
+  box-shadow: inset 0 1px 12px #1f89b940, 0 5px 20px #01060e5c;
 }
 .community-sidebar h2 {
   display: flex;
@@ -16388,7 +16411,11 @@ body.smc-shell #main .community-filters select {
   align-items: center;
   gap: 6px;
 }
-.community-toolbar { justify-content: space-between; }
+.community-toolbar {
+  justify-content: space-between;
+  padding: 7px 4px 5px;
+  border-top: 1px solid #184060;
+}
 .community-tabs > button, .community-display > button {
   display: inline-flex;
   align-items: center;
@@ -16421,6 +16448,7 @@ body.smc-shell #main .community-filters select {
 .community-author strong, .community-author time { display: block; }
 .community-author strong { font-size: 13px; }
 .community-author time { color: #a8c4d8; font-size: 11px; }
+.community-author .community-avatar { width: 40px; height: 40px; flex-basis: 40px; }
 .community-verified { color: #52e4ff; }
 .community-chart {
   position: relative;
@@ -16431,9 +16459,10 @@ body.smc-shell #main .community-filters select {
   aspect-ratio: 2.25;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #2393bb;
+  border: 1px solid #247da3;
   border-radius: 8px;
   background: #04101b;
+  box-shadow: 0 0 8px #0196ce21;
 }
 .community-chart img { width: 100%; height: 100%; position: absolute; object-fit: contain; }
 .community-chart > span {
@@ -16481,8 +16510,8 @@ body.smc-shell #main .community-filters select {
 }
 .community-workspace .community-cyan { color: var(--community-cyan); }
 .community-pill.community-cyan { border-color: #187fa4; }
-.community-pill.r { border-color: #71384a; }
-.community-pill.g { border-color: #176c56; }
+.community-pill.r { border-color: #753547; background: #240f1c; color: #ff7b91; }
+.community-pill.g { border-color: #156e55; background: #07221b; color: #52e7a5; }
 .community-status { margin-left: auto; }
 .community-status.status-active { border-color: #158064; color: #58e6aa; background: #08241d; }
 .community-status.status-pending { border-color: #206790; color: #80dcff; }
@@ -16532,7 +16561,7 @@ body.smc-shell #main .community-filters select {
   border-radius: 8px;
   margin: 0 0 6px;
   padding: 4px;
-  background: #061624;
+  background: linear-gradient(175deg, #08192a, #05101c);
   text-align: center;
 }
 .community-prices > div {
@@ -16600,7 +16629,7 @@ body.smc-shell dialog.community-dialog { width: min(calc(100% - 24px), 680px); }
 @media (max-width: 880px) {
   .community-columns { grid-template-columns: minmax(0, 1fr); }
   .community-sidebar { grid-template-columns: minmax(0, 1fr) auto; }
-  .community-mobile-options { display: block; align-self: stretch; }
+  body.smc-shell #main .community-workspace .community-mobile-options { display: block; align-self: stretch; }
   .community-sidebar-options { grid-column: 1/-1; }
   .community-sidebar-options[data-expanded="false"] { display: none; }
   .community-filters { grid-column: 1/-1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -16611,7 +16640,7 @@ body.smc-shell dialog.community-dialog { width: min(calc(100% - 24px), 680px); }
 }
 @media (max-width: 550px) {
   .community-heading { grid-template-columns: auto minmax(0, 1fr); }
-  .community-heading > button { grid-column: 2; justify-self: start; }
+  .community-heading-actions { grid-column: 2; justify-self: start; }
   .community-posts-grid, .community-post { grid-template-columns: minmax(0, 1fr); }
   .community-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .community-status { margin-left: 0; }
@@ -19902,6 +19931,7 @@ function terminalIcon(name) {
     play: "M8 5l12 7-12 7z",
     target: "M12 3a9 9 0 1 0 9 9 M12 6a6 6 0 1 0 6 6 M12 9a3 3 0 1 0 3 3 M12 12l9-9 M17 3h4v4",
     crown: "m3 6 4 4 5-6 5 6 4-4-2 13H5z M6 16h12",
+    camera: "M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm8 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
     community: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 21v-2a7 5 0 0 1 14 0v2z M17 4a3 3 0 0 1 0 6 M18 14a4 4 0 0 1 4 4v3",
     list: "M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1",
     like: "M7 10v11H3V10h4Zm0 1 4-8c2 0 3 1 3 3l-1 4h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7",
@@ -24197,15 +24227,18 @@ function communityContent() {
   const data = community.data;
   return `<div class="community-heading">
     ${terminalIcon("people")}
-    <div><h1>Comunidade SMC Elite</h1><p>Análises, sinais e acompanhamento dos traders da comunidade.</p></div>
-    ${data?.canPublish && CLOUD_BOOT ? '<button class="b community-primary" onclick="communityPublish()">＋ Publicar Análise</button>' : ""}
+    <div><h1>Comunidade SMC Elite</h1><p>Análises, ideias e acompanhamentos em tempo real com os traders da comunidade.</p></div>
+    ${data?.canPublish && CLOUD_BOOT ? `<div class="community-heading-actions">
+      ${data.portraits ? `<button class="b s community-edit-photo" aria-label="Editar minha foto" title="Editar minha foto" onclick="communityEditPhoto()">${terminalIcon("camera")}</button>` : ""}
+      <button class="b community-primary" onclick="communityPublish()">＋ Publicar Análise</button></div>` : ""}
     </div>${!CLOUD_BOOT ? '<p class="card community-empty">Entre na sua conta SMC Elite para acompanhar a Comunidade.</p>' :
       data ? communityWorkspace(data) :
       `<div class="card community-empty"><p role="status">${esc(community.error || "Carregando a Comunidade…")}</p>${community.error ? '<button class="b s" onclick="communityLoad()">Tentar novamente</button>' : ""}</div>`}`;
 }
-function communityAvatar(name, admin = false) {
+function communityAvatar(name, admin = false, id = "", portrait = "") {
   const initials = String(name || "").trim().split(/\s+/u).slice(0, 2).map((part) => Array.from(part)[0] || "").join("");
-  return `<span class="community-avatar ${admin ? "community-avatar-admin" : ""}" aria-hidden="true">${esc(initials.toUpperCase() || "SMC")}${admin ? terminalIcon("crown") : ""}</span>`;
+  const photo = portrait ? `<img src="${communityEndpoint}?action=portrait&amp;id=${esc(id)}&amp;v=${esc(portrait)}" alt="" onerror="this.remove()">` : "";
+  return `<span class="community-avatar ${admin ? "community-avatar-admin" : ""}" aria-hidden="true">${esc(initials.toUpperCase() || "SMC")}${photo}${admin ? terminalIcon("crown") : ""}</span>`;
 }
 function communityWorkspace(data) {
   const { analysts, summary, posts, viewer } = data;
@@ -24217,8 +24250,8 @@ function communityWorkspace(data) {
     ? ["pending", "active"].map((status) => `<section><h2 class="community-group-title">${communityStatuses[status]}</h2>${cards(posts.filter((p) => p.status === status))}</section>`).join("")
     : cards(posts);
   return `${analysts.length ? `<div class="community-analysts" aria-label="Analistas da comunidade">${analysts.map((person) =>
-    `<button class="b s" aria-pressed="${community.filters.analyst === person.id}" data-id="${esc(person.id)}" onclick="communitySelectAnalyst(this.dataset.id)">
-      ${communityAvatar(person.name, person.admin)}<strong>${esc(person.name)}</strong>${person.following ? '<span title="Seguindo" aria-label="Seguindo">✓</span>' : ""}</button>`).join("")}</div>` : ""}
+    `<button class="b s ${person.admin && !community.filters.analyst ? "community-analyst-featured" : ""}" aria-pressed="${community.filters.analyst === person.id}" aria-label="${esc(person.name)}" title="${esc(person.name)}" data-id="${esc(person.id)}" onclick="communitySelectAnalyst(this.dataset.id)">
+      ${communityAvatar(person.name, person.admin, person.id, person.portrait)}<strong>${esc(person.name.split(/\s+/u)[0])}</strong>${person.following ? '<span title="Seguindo" aria-label="Seguindo">✓</span>' : ""}</button>`).join("")}</div>` : ""}
     <div class="community-columns">
       <aside class="community-sidebar">${communitySidebar(analysts, summary)}</aside>
       <section class="community-feed" aria-label="Análises da comunidade">
@@ -24283,7 +24316,7 @@ function communityCard(post, viewer) {
   ];
   return `<article class="card community-post" data-id="${id}">
     <div class="community-post-media">
-      <div class="community-author">${communityAvatar(post.author_name, post.authorAdmin)}<div>
+      <div class="community-author">${communityAvatar(post.author_name, post.authorAdmin, post.author_id, post.portrait)}<div>
         <strong>${author} ${post.verified ? '<span class="community-verified" title="Analista autorizado" aria-label="Analista autorizado">✓</span>' : ""}</strong>
         <time datetime="${esc(post.created_at)}">${esc(communityWhen(post.created_at))}</time></div></div>
       ${chart}
@@ -24514,7 +24547,7 @@ async function communityFormSubmit(form, run) {
     button.disabled = false;
   }
 }
-async function communityImage(file) {
+async function communityImage(file, portrait = false) {
   if (!file?.size) return null;
   if (file.size > 12 * 1024 * 1024 || !["image/png", "image/jpeg", "image/webp"].includes(file.type))
     throw Error("Use um gráfico PNG, JPG ou WebP de até 12 MB.");
@@ -24525,12 +24558,15 @@ async function communityImage(file) {
     await image.decode();
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.width = portrait ? 144 : Math.max(1, Math.round(image.width * scale));
+    canvas.height = portrait ? 144 : Math.max(1, Math.round(image.height * scale));
     const context = canvas.getContext("2d");
     context.fillStyle = "#061421";
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    if (portrait) {
+      const side = Math.min(image.width, image.height);
+      context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 144, 144);
+    } else context.drawImage(image, 0, 0, canvas.width, canvas.height);
     const preview = canvas.toDataURL("image/jpeg", .8);
     if (preview.length > 475000) return canvas.toDataURL("image/jpeg", .58);
     return preview;
@@ -24539,6 +24575,31 @@ async function communityImage(file) {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+function communityEditPhoto() {
+  const profile = community.data?.analysts.find((person) => person.id === community.data.viewer);
+  if (!profile || !community.data.portraits) return;
+  const dialog = communityDialog("Minha foto na Comunidade", `
+    <form class="community-form">
+      ${communityAvatar(profile.name, profile.admin, profile.id, profile.portrait)}
+      <label>Foto de perfil<input type="file" name="portrait" accept="image/png,image/jpeg,image/webp" required></label>
+      <div class="row"><button class="b community-primary" type="submit">Salvar foto</button>
+      ${profile.portrait ? '<button class="b s" type="button" data-remove-portrait>Remover foto</button>' : ""}</div>
+      <p class="community-form-status" role="status"></p>
+    </form>`);
+  const form = dialog.querySelector("form");
+  const save = async (file) => {
+    const portrait = file ? await communityImage(file, true) : null;
+    await communityPost({ action: "set_portrait", portrait });
+    dialog.close();
+    await communityLoad();
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    communityFormSubmit(form, () => save(form.elements.portrait.files[0]));
+  };
+  form.querySelector("[data-remove-portrait]")?.addEventListener("click", () =>
+    communityFormSubmit(form, () => save(null)));
 }
 function communityPriceInput(name, label) {
   return `<label>${label}<input name="${name}" inputmode="decimal" placeholder="0,00" required></label>`;

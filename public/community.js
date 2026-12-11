@@ -41,15 +41,18 @@ function communityContent() {
   const data = community.data;
   return `<div class="community-heading">
     ${terminalIcon("people")}
-    <div><h1>Comunidade SMC Elite</h1><p>Análises, sinais e acompanhamento dos traders da comunidade.</p></div>
-    ${data?.canPublish && CLOUD_BOOT ? '<button class="b community-primary" onclick="communityPublish()">＋ Publicar Análise</button>' : ""}
+    <div><h1>Comunidade SMC Elite</h1><p>Análises, ideias e acompanhamentos em tempo real com os traders da comunidade.</p></div>
+    ${data?.canPublish && CLOUD_BOOT ? `<div class="community-heading-actions">
+      ${data.portraits ? `<button class="b s community-edit-photo" aria-label="Editar minha foto" title="Editar minha foto" onclick="communityEditPhoto()">${terminalIcon("camera")}</button>` : ""}
+      <button class="b community-primary" onclick="communityPublish()">＋ Publicar Análise</button></div>` : ""}
     </div>${!CLOUD_BOOT ? '<p class="card community-empty">Entre na sua conta SMC Elite para acompanhar a Comunidade.</p>' :
       data ? communityWorkspace(data) :
       `<div class="card community-empty"><p role="status">${esc(community.error || "Carregando a Comunidade…")}</p>${community.error ? '<button class="b s" onclick="communityLoad()">Tentar novamente</button>' : ""}</div>`}`;
 }
-function communityAvatar(name, admin = false) {
+function communityAvatar(name, admin = false, id = "", portrait = "") {
   const initials = String(name || "").trim().split(/\s+/u).slice(0, 2).map((part) => Array.from(part)[0] || "").join("");
-  return `<span class="community-avatar ${admin ? "community-avatar-admin" : ""}" aria-hidden="true">${esc(initials.toUpperCase() || "SMC")}${admin ? terminalIcon("crown") : ""}</span>`;
+  const photo = portrait ? `<img src="${communityEndpoint}?action=portrait&amp;id=${esc(id)}&amp;v=${esc(portrait)}" alt="" onerror="this.remove()">` : "";
+  return `<span class="community-avatar ${admin ? "community-avatar-admin" : ""}" aria-hidden="true">${esc(initials.toUpperCase() || "SMC")}${photo}${admin ? terminalIcon("crown") : ""}</span>`;
 }
 function communityWorkspace(data) {
   const { analysts, summary, posts, viewer } = data;
@@ -61,8 +64,8 @@ function communityWorkspace(data) {
     ? ["pending", "active"].map((status) => `<section><h2 class="community-group-title">${communityStatuses[status]}</h2>${cards(posts.filter((p) => p.status === status))}</section>`).join("")
     : cards(posts);
   return `${analysts.length ? `<div class="community-analysts" aria-label="Analistas da comunidade">${analysts.map((person) =>
-    `<button class="b s" aria-pressed="${community.filters.analyst === person.id}" data-id="${esc(person.id)}" onclick="communitySelectAnalyst(this.dataset.id)">
-      ${communityAvatar(person.name, person.admin)}<strong>${esc(person.name)}</strong>${person.following ? '<span title="Seguindo" aria-label="Seguindo">✓</span>' : ""}</button>`).join("")}</div>` : ""}
+    `<button class="b s ${person.admin && !community.filters.analyst ? "community-analyst-featured" : ""}" aria-pressed="${community.filters.analyst === person.id}" aria-label="${esc(person.name)}" title="${esc(person.name)}" data-id="${esc(person.id)}" onclick="communitySelectAnalyst(this.dataset.id)">
+      ${communityAvatar(person.name, person.admin, person.id, person.portrait)}<strong>${esc(person.name.split(/\s+/u)[0])}</strong>${person.following ? '<span title="Seguindo" aria-label="Seguindo">✓</span>' : ""}</button>`).join("")}</div>` : ""}
     <div class="community-columns">
       <aside class="community-sidebar">${communitySidebar(analysts, summary)}</aside>
       <section class="community-feed" aria-label="Análises da comunidade">
@@ -127,7 +130,7 @@ function communityCard(post, viewer) {
   ];
   return `<article class="card community-post" data-id="${id}">
     <div class="community-post-media">
-      <div class="community-author">${communityAvatar(post.author_name, post.authorAdmin)}<div>
+      <div class="community-author">${communityAvatar(post.author_name, post.authorAdmin, post.author_id, post.portrait)}<div>
         <strong>${author} ${post.verified ? '<span class="community-verified" title="Analista autorizado" aria-label="Analista autorizado">✓</span>' : ""}</strong>
         <time datetime="${esc(post.created_at)}">${esc(communityWhen(post.created_at))}</time></div></div>
       ${chart}
@@ -358,7 +361,7 @@ async function communityFormSubmit(form, run) {
     button.disabled = false;
   }
 }
-async function communityImage(file) {
+async function communityImage(file, portrait = false) {
   if (!file?.size) return null;
   if (file.size > 12 * 1024 * 1024 || !["image/png", "image/jpeg", "image/webp"].includes(file.type))
     throw Error("Use um gráfico PNG, JPG ou WebP de até 12 MB.");
@@ -369,12 +372,15 @@ async function communityImage(file) {
     await image.decode();
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.width = portrait ? 144 : Math.max(1, Math.round(image.width * scale));
+    canvas.height = portrait ? 144 : Math.max(1, Math.round(image.height * scale));
     const context = canvas.getContext("2d");
     context.fillStyle = "#061421";
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    if (portrait) {
+      const side = Math.min(image.width, image.height);
+      context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 144, 144);
+    } else context.drawImage(image, 0, 0, canvas.width, canvas.height);
     const preview = canvas.toDataURL("image/jpeg", .8);
     if (preview.length > 475000) return canvas.toDataURL("image/jpeg", .58);
     return preview;
@@ -383,6 +389,31 @@ async function communityImage(file) {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+function communityEditPhoto() {
+  const profile = community.data?.analysts.find((person) => person.id === community.data.viewer);
+  if (!profile || !community.data.portraits) return;
+  const dialog = communityDialog("Minha foto na Comunidade", `
+    <form class="community-form">
+      ${communityAvatar(profile.name, profile.admin, profile.id, profile.portrait)}
+      <label>Foto de perfil<input type="file" name="portrait" accept="image/png,image/jpeg,image/webp" required></label>
+      <div class="row"><button class="b community-primary" type="submit">Salvar foto</button>
+      ${profile.portrait ? '<button class="b s" type="button" data-remove-portrait>Remover foto</button>' : ""}</div>
+      <p class="community-form-status" role="status"></p>
+    </form>`);
+  const form = dialog.querySelector("form");
+  const save = async (file) => {
+    const portrait = file ? await communityImage(file, true) : null;
+    await communityPost({ action: "set_portrait", portrait });
+    dialog.close();
+    await communityLoad();
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    communityFormSubmit(form, () => save(form.elements.portrait.files[0]));
+  };
+  form.querySelector("[data-remove-portrait]")?.addEventListener("click", () =>
+    communityFormSubmit(form, () => save(null)));
 }
 function communityPriceInput(name, label) {
   return `<label>${label}<input name="${name}" inputmode="decimal" placeholder="0,00" required></label>`;

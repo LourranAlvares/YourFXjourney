@@ -25,6 +25,12 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
       await db.query("insert into auth.users(id,email) values($1,$2)", [user.id, user.email]);
       await db.query("update public.elitex_profiles set role=$2,status=$3,name=$4 where id=$1", [user.id, user.role, user.status, user.name]);
     }
+    for (const name of ["Fábio Teste", "Guilherme Teste", "Jorge Teste", "Ramon Teste", "Sidney Teste", "Vinícius Teste"]) {
+      const id = randomUUID();
+      await db.query("insert into auth.users(id,email) values($1,$2)", [id, id + "@example.test"]);
+      await db.query("update public.elitex_profiles set status='active',name=$2 where id=$1", [id, name]);
+      await db.query("insert into public.elitex_community_analysts(user_id) values($1)", [id]);
+    }
     const privilege = (await db.query(`select has_function_privilege('authenticated','public.elitex_community(uuid,text,jsonb)','execute') as execution,
       has_table_privilege('authenticated','public.elitex_community_signals','select') as reading`)).rows[0];
     assert.deepEqual(privilege, { execution: false, reading: false });
@@ -147,8 +153,22 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await post.getByText("Em andamento", { exact: true }).waitFor();
 
     const r = reader.page;
+    assert.equal((await reader.write({ action: "set_portrait", portrait: "data:image/png;base64," + chart })).status(), 403);
+    await p.getByRole("button", { name: "Editar minha foto" }).click();
+    const pictureDialog = p.getByRole("dialog", { name: "Minha foto na Comunidade" });
+    await pictureDialog.getByLabel("Foto de perfil").setInputFiles({
+      name: "foto-teste.png", mimeType: "image/png", buffer: Buffer.from(chart, "base64"),
+    });
+    await pictureDialog.getByRole("button", { name: "Salvar foto" }).click();
+    const ownPortrait = p.locator(".community-analysts button").filter({ hasText: "alice" }).locator("img");
+    await ownPortrait.waitFor();
     await r.getByRole("button", { name: "Comunidade", exact: true }).click();
     const followedPost = r.locator(".community-post").filter({ hasText: sample.title });
+    const portrait = followedPost.locator(".community-avatar img");
+    assert(await portrait.evaluate(async (img) => { await img.decode(); return img.naturalWidth === 144; }));
+    await p.getByRole("button", { name: "Editar minha foto" }).click();
+    await pictureDialog.getByRole("button", { name: "Remover foto" }).click();
+    await ownPortrait.waitFor({ state: "detached" });
     await followedPost.getByRole("button", { name: /Seguir$/ }).click();
     await followedPost.getByRole("button", { name: /Seguindo$/ }).waitFor();
     await followedPost.getByRole("button", { name: "Curtir" }).click();
@@ -176,6 +196,11 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
 
     await admin.page.getByRole("button", { name: "Comunidade", exact: true }).click();
     await admin.page.getByRole("heading", { name: sample.title, exact: true }).waitFor();
+    const roster = admin.page.locator(".community-analysts");
+    assert.equal(await roster.locator("button").count(), 8);
+    assert.equal(await admin.page.getByRole("button", { name: "Resumo e filtros" }).isVisible(), false);
+    assert(await roster.evaluate((row) => row.scrollWidth <= row.clientWidth + 1));
+    assert.equal(await roster.getByRole("button", { name: "Vinícius Teste" }).locator("strong").innerText(), "Vinícius");
     await admin.page.locator(".community-post img").evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
     await admin.page.evaluate(() => window.scrollTo(0, 0));
     await admin.page.screenshot({ path: "/tmp/smc-community-desktop.png", fullPage: true });
