@@ -133,7 +133,12 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     const post = p.locator(".community-post").filter({ hasText: sample.title });
     await post.getByText("Aguardando configuração", { exact: true }).waitFor();
     const id = await post.getAttribute("data-id");
+    assert.equal((await analyst.write({ action: "presence" })).status(), 200);
     const initialFeed = await (await reader.get()).json();
+    assert.equal(initialFeed.analysts.find((person) => person.id === fixture.a.id).online, true);
+    await db.query("update public.elitex_community_presence set seen_at=now()-interval '6 minutes' where user_id=$1", [fixture.a.id]);
+    const expiredFeed = await (await reader.get()).json();
+    assert.equal(expiredFeed.analysts.find((person) => person.id === fixture.a.id).online, false);
     assert.equal(initialFeed.posts[0].id, id);
     assert.equal(initialFeed.posts[0].chart, undefined);
     assert.equal(initialFeed.posts[0].hasChart, true);

@@ -212,6 +212,8 @@ begin
     with directory as (
       select p.id,coalesce(p.community_name,nullif(btrim(p.name),''),'Analista SMC Elite') as name,p.community_bio as bio,p.role='admin' as admin,
         md5(p.community_portrait) as portrait,
+        exists(select 1 from public.elitex_community_presence presence
+          where presence.user_id=p.id and presence.seen_at>now()-interval '5 minutes') as online,
         exists(select 1 from public.elitex_community_follows f where f.follower_id=viewer and f.analyst_id=p.id) as following
       from public.elitex_profiles p
       where public.elitex_community_actor_active(p.id)

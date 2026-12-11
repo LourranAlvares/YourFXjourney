@@ -163,13 +163,6 @@ body.smc-shell #main .community-workspace .community-analysts > :is([aria-presse
   height: 40px;
   font-size: 13px;
 }
-.community-analysts .community-avatar .community-bull {
-  inset: -6px -5px auto auto;
-  width: 18px;
-  height: 18px;
-  color: #66e3ff;
-  filter: drop-shadow(0 0 4px #20b9ffb0);
-}
 .community-avatar img {
   position: absolute;
   inset: 0;
@@ -178,16 +171,16 @@ body.smc-shell #main .community-workspace .community-analysts > :is([aria-presse
   object-fit: cover;
   border-radius: inherit;
 }
-.community-avatar-admin {
-  border-color: #59dcff;
-}
-.community-avatar-admin svg {
+.community-avatar-online {
   position: absolute;
-  inset: -4px -4px auto auto;
-  width: 13px;
-  height: 13px;
-  color: #ffdb73;
-  filter: drop-shadow(0 1px 3px #251407);
+  right: -2px;
+  bottom: -2px;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid #071827;
+  border-radius: 50%;
+  background: #37eb8c;
 }
 
 .community-columns {
@@ -331,7 +324,6 @@ body.smc-shell #main .community-workspace .community-tabs > button[title="Salvas
 .community-author strong { font-size: 13px; }
 .community-author time { color: #a8c4d8; font-size: 11px; }
 .community-author .community-avatar { width: 40px; height: 40px; flex-basis: 40px; }
-.community-verified { color: #52e4ff; }
 .community-chart {
   position: relative;
   display: grid;
