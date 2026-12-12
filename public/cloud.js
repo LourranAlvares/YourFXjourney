@@ -30,7 +30,7 @@ function eliteCloudState(state, message) {
 }
 function eliteCloudCache(acceptedMutation = null, replace = false) {
   try {
-    const existing = JSON.parse(localStorage.getItem(K) || "null");
+    const existing = JSON.parse(localStorage.getItem(tradingAccountStorageKey()) || "null");
     if (
       !replace &&
       existing &&
@@ -41,9 +41,9 @@ function eliteCloudCache(acceptedMutation = null, replace = false) {
     )
       return;
     localStorage.setItem(
-      K,
+      tradingAccountStorageKey(),
       JSON.stringify({
-        data: S,
+        data: tradingAccountPack(),
         revision: eliteCloud.revision,
         dirty: !!eliteCloud.pending,
         mutationId: eliteCloud.mutation,
@@ -63,7 +63,7 @@ function eliteCloudPersist(next) {
     );
   const snapshot = JSON.parse(encoded),
     mutation = crypto.randomUUID();
-  const existing = JSON.parse(localStorage.getItem(K) || "null");
+  const existing = JSON.parse(localStorage.getItem(tradingAccountStorageKey()) || "null");
   if (
     existing &&
     (existing.revision > eliteCloud.revision ||
@@ -80,7 +80,7 @@ function eliteCloudPersist(next) {
   }
   try {
     localStorage.setItem(
-      K,
+      tradingAccountStorageKey(),
       JSON.stringify({
         data: snapshot,
         revision: eliteCloud.revision,
@@ -114,10 +114,10 @@ async function eliteCloudFlush() {
   if (!eliteCloud.ready || !eliteCloud.pending || eliteCloud.conflict)
     return false;
   if (eliteCloud.flight) return eliteCloud.flight;
-  const owner = K,
+  const owner = tradingAccountStorageKey(),
     generation = eliteCloud.generation;
   const ownsFlight = () =>
-    eliteCloud.ready && K === owner && eliteCloud.generation === generation;
+    eliteCloud.ready && tradingAccountStorageKey() === owner && eliteCloud.generation === generation;
   const data = eliteCloud.pending,
     mutationId = eliteCloud.mutation,
     revision = eliteCloud.revision;
@@ -269,11 +269,11 @@ async function eliteCloudBoot() {
       cached.data &&
       Array.isArray(cached.data.trades)
     ) {
-      S = cached.data;
+      tradingAccountLoad(cached.data);
       eliteCloud.pending = cached.data;
       eliteCloud.mutation = cached.mutationId || crypto.randomUUID();
       if (cached.revision !== remote.revision) eliteCloud.conflict = true;
-    } else S = { ...eliteCloudDefault(), ...remote.data };
+    } else tradingAccountLoad(remote.data);
     if (!S.assistantProfile?.name && user.name)
       S.assistantProfile = {
         ...taProfile(),
@@ -331,8 +331,8 @@ async function eliteCloudLogout() {
   try {
     await taApi("/api/auth/logout", { method: "POST", body: "{}" });
     try {
-      localStorage.removeItem(K);
-      localStorage.removeItem(K + ":conflict-backup");
+      localStorage.removeItem(tradingAccountStorageKey());
+      localStorage.removeItem(tradingAccountStorageKey() + ":conflict-backup");
     } catch {}
     S = eliteCloudDefault();
     eliteCloud.ready = false;
@@ -342,7 +342,7 @@ async function eliteCloudLogout() {
   }
 }
 function eliteCloudDownload() {
-  const blob = new Blob([JSON.stringify(S, null, 2)], {
+  const blob = new Blob([JSON.stringify(tradingAccountPack(), null, 2)], {
       type: "application/json",
     }),
     a = document.createElement("a");
@@ -361,8 +361,8 @@ async function eliteCloudLoadRemote() {
     return;
   try {
     const remote = await taApi("/api/workspace");
-    localStorage.setItem(K + ":conflict-backup", JSON.stringify(S));
-    S = remote.data;
+    localStorage.setItem(tradingAccountStorageKey() + ":conflict-backup", JSON.stringify(tradingAccountPack()));
+    tradingAccountLoad(remote.data, tradingAccountId);
     eliteCloud.revision = remote.revision;
     eliteCloud.pending = null;
     eliteCloud.mutation = null;
@@ -402,14 +402,19 @@ function eliteCloudImportLegacy() {
   d.showModal();
   document.getElementById("cloud-legacy-import").onclick = () => {
     if (!document.getElementById("cloud-legacy-confirm").checked) return;
-    S = { ...eliteCloudDefault(), ...data };
-    save();
-    d.close();
-    R();
+    try {
+      const next = { ...eliteCloudDefault(), ...tradingAccountDirectory(data)[0].data };
+      persistState(next);
+      S = next;
+      d.close();
+      R();
+    } catch (error) {
+      alert(error.message);
+    }
   };
 }
 function eliteCloudSettingsPanel() {
-  return `<section class="card cloud-account-panel"><div class="section-head"><div><div class="eyebrow">Sua conta</div><h2>Conta e nuvem</h2><p>${esc(eliteCloud.user.email)}</p></div><span class="badge">${eliteCloud.user.role === "admin" ? "Administradora" : "Conta pessoal"}</span></div><p class="cloud-status" data-state="${eliteCloud.state}" role="status">${esc(eliteCloud.message)}</p><p>Diário, prints, plano e preferências de trading são salvos nesta conta. O acesso aos serviços online usa a sua sessão.</p><div class="cloud-account-actions"><button class="b s" onclick="eliteCloudFlush()" ${eliteCloud.flight ? "disabled" : ""}>Salvar agora</button><button class="b s" onclick="eliteCloudDownload()">Baixar meu backup</button><button class="b s" onclick="eliteCloudVersions()">Versões anteriores</button><a class="b s" href="/account?change_password=1">Alterar senha</a><button class="b s" onclick="eliteCloudLogout()">Sair da minha conta</button></div>${eliteCloud.conflict ? '<div class="cloud-banner"><h3>Conflito entre sessões</h3><p>Suas alterações locais foram preservadas. Baixe uma cópia antes de decidir qual versão usar.</p><div class="cloud-conflict-actions"><button class="b" onclick="eliteCloudDownload()">Baixar minhas alterações</button><button class="b s" onclick="eliteCloudLoadRemote()">Usar versão da nuvem</button></div></div>' : ""}${eliteCloudLegacy() && !eliteCloudHasHistory(S) ? '<div class="cloud-banner"><h3>Seu histórico anterior</h3><p>Há dados antigos neste navegador. Eles não foram associados automaticamente a esta conta.</p><button class="b" onclick="eliteCloudImportLegacy()">Revisar e importar meu histórico</button></div>' : ""}</section>`;
+  return `<section class="card cloud-account-panel"><div class="section-head"><div><div class="eyebrow">Sua conta</div><h2>Conta e nuvem</h2><p>${esc(eliteCloud.user.email)}</p></div><span class="badge">${eliteCloud.user.role === "admin" ? "Administradora" : "Conta pessoal"}</span></div><p class="cloud-status" data-state="${eliteCloud.state}" role="status">${esc(eliteCloud.message)}</p><p>Diário, prints, plano e preferências de trading são salvos nesta conta. O acesso aos serviços online usa a sua sessão.</p><div class="cloud-account-actions"><button class="b s" onclick="eliteCloudFlush()" ${eliteCloud.flight ? "disabled" : ""}>Salvar agora</button><button class="b s" onclick="eliteCloudDownload()">Baixar meu backup</button><button class="b s" onclick="tradingAccountsDialog()">Contas</button><button class="b s" onclick="eliteCloudVersions()">Versões anteriores</button><a class="b s" href="/account?change_password=1">Alterar senha</a><button class="b s" onclick="eliteCloudLogout()">Sair da minha conta</button></div>${eliteCloud.conflict ? '<div class="cloud-banner"><h3>Conflito entre sessões</h3><p>Suas alterações locais foram preservadas. Baixe uma cópia antes de decidir qual versão usar.</p><div class="cloud-conflict-actions"><button class="b" onclick="eliteCloudDownload()">Baixar minhas alterações</button><button class="b s" onclick="eliteCloudLoadRemote()">Usar versão da nuvem</button></div></div>' : ""}${eliteCloudLegacy() && !eliteCloudHasHistory(S) ? '<div class="cloud-banner"><h3>Seu histórico anterior</h3><p>Há dados antigos neste navegador. Eles não foram associados automaticamente a esta conta.</p><button class="b" onclick="eliteCloudImportLegacy()">Revisar e importar meu histórico</button></div>' : ""}</section>`;
 }
 function vSettings() {
   const html = vSettingsLegacy();
@@ -449,6 +454,8 @@ async function eliteCloudRestore(revision) {
       ),
       row = result.versions[0];
     if (!row?.data) throw Error("Versão indisponível.");
+    const restored = tradingAccountDirectory(row.data).find(({ id }) => id === tradingAccountId);
+    if (!restored) throw Error("Esta conta ainda não existia nessa versão.");
     if (eliteCloud.conflict)
       throw Error("Resolva o conflito de versões antes de restaurar.");
     if (eliteCloud.pending) {
@@ -460,12 +467,13 @@ async function eliteCloudRestore(revision) {
     }
     if (
       !confirm(
-        `Restaurar a versão ${revision}, com ${row.data.trades?.length || 0} trade(s)? O estado atual ficará no histórico de versões após o salvamento.`,
+        `Restaurar a versão ${revision}, de ${tradingAccountCurrent().name}, com ${restored.data.trades.length} trade(s)? O estado atual ficará no histórico de versões após o salvamento.`,
       )
     )
       return;
-    S = row.data;
-    save();
+    persistState(restored.data);
+    S = restored.data;
+    planDraftSaved();
     document.getElementById("ta-dialog").close();
     R();
   } catch (e) {

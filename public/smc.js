@@ -33,8 +33,9 @@ function smcWorkspaceGreeting() {
   const hour = Number(taDailyParts().hour);
   const name = String(taProfile().name || "trader").trim().split(/\s+/)[0] || "trader";
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  const account = tradingAccountCurrent();
   const date = SessionEngine.formatInZone(new Date(), taProfile().timezone, { dateStyle: "full" });
-  return `<div class="workspace-greeting"><span aria-hidden="true">${terminalIcon("user")}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}</small></div></div>`;
+  return `<div class="workspace-greeting"><span aria-hidden="true">${terminalIcon("user")}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}${tradingAccountsState?.length > 1 && account ? ` · ${esc(account.name)}` : ""}</small></div></div>`;
 }
 
 function smcWorkspaceTopbar(menu, alerts) {
@@ -54,6 +55,7 @@ function smcWorkspaceProfile() {
     <p>${esc(taProfile().name || "Trader")} · ${esc(eliteConnectionLabel())}</p>
     <p><time id="elite-live-clock">${eliteClockText()}</time> · ${esc(taProfile().timezone)}</p>
     <div class="row">${accountCurrencyControl()}
+      <button class="b s" type="button" onclick="tradingAccountsDialog()">Contas</button>
       <button class="b s" type="button" aria-pressed="${eliteContrast}" onclick="eliteToggleContrast();smcWorkspaceProfile()">Alternar contraste</button>
       <button class="b s" onclick="this.closest('dialog').close();taGo('settings')">Configurações</button>
     </div>`);

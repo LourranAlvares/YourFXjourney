@@ -231,6 +231,67 @@ const { chromium } = require("playwright"),
       await p2.locator(".cloud-account-panel").innerText(),
       /Conflito entre sessões/,
     );
+    await p.evaluate(() => setAccountCurrency("USD"));
+    async function openTradingAccounts(page) {
+      await page.getByRole("button", { name: "Perfil e preferências" }).click();
+      await page.getByRole("dialog", { name: "Perfil e preferências" })
+        .getByRole("button", { name: "Contas", exact: true }).click();
+      return page.getByRole("dialog", { name: "Contas", exact: true });
+    }
+    const tradingAccounts = await openTradingAccounts(p);
+    async function createTradingAccount(name, currency) {
+      await tradingAccounts.getByRole("button", { name: "Nova conta" }).click();
+      const create = p.getByRole("dialog", { name: "Nova conta" });
+      await create.getByLabel("Nome da conta").fill(name);
+      await create.locator("[name=currency]").selectOption(currency);
+      await create.getByRole("button", { name: "Criar conta" }).click();
+      await tradingAccounts.getByRole("button", { name: "Abrir " + name, exact: true }).waitFor();
+    }
+    await createTradingAccount("Mesa Forex", "USD");
+    await createTradingAccount("B3", "BRL");
+    assert.equal(await tradingAccounts.getByRole("button", { name: "Nova conta" }).count(), 0);
+    await tradingAccounts.getByRole("button", { name: "Renomear B3", exact: true }).click();
+    const rename = p.getByRole("dialog", { name: "Renomear conta" });
+    await rename.getByLabel("Nome da conta").fill("Minha B3");
+    await rename.getByRole("button", { name: "Salvar nome" }).click();
+    await tradingAccounts.getByRole("button", { name: "Abrir Minha B3", exact: true }).click();
+    assert.equal(await p.evaluate(() => S.currency), "BRL");
+    assert.equal(await p.evaluate(() => S.trades.length), 0);
+    await p.evaluate(() => {
+      S.trades = [mk({ id: "b3-trade", close: "2026-10-30T11:00", pnl: -20, risk: 10 })];
+      save();
+    });
+    await p.waitForFunction(() => !eliteCloud.pending);
+    const savedAccounts = f.workspaces.get(f.a.id).data;
+    assert.equal(savedAccounts.trades[0].id, "alice-trade");
+    const overLimit = await p.evaluate(async () => {
+      const data = tradingAccountPack();
+      data.tradingAccounts.additional.push({
+        id: crypto.randomUUID(), name: "Quarta conta", data: eliteCloudDefault(),
+      });
+      try {
+        await taApi("/api/workspace", { method: "PUT", body: JSON.stringify({
+          data, revision: eliteCloud.revision, mutationId: crypto.randomUUID(),
+        }) });
+      } catch (error) {
+        return error.status;
+      }
+    });
+    assert.equal(overLimit, 400);
+    assert.equal(savedAccounts.tradingAccounts.additional.find((account) => account.name === "Minha B3").data.trades[0].id, "b3-trade");
+    await p.reload();
+    await p.waitForFunction(() => typeof eliteCloud !== "undefined" && eliteCloud.ready);
+    assert.equal(await p.evaluate(() => S.trades[0].id), "b3-trade");
+    await openTradingAccounts(p);
+    await tradingAccounts.getByRole("button", { name: "Resultados consolidados" }).click();
+    const consolidated = p.getByRole("dialog", { name: "Resultados consolidados" });
+    await consolidated.getByText("150,00 USD", { exact: true }).first().waitFor();
+    await consolidated.getByText("-20,00 BRL", { exact: true }).first().waitFor();
+    assert.equal(await p.evaluate(() => tradingAccountReportMetrics(tradingAccountDirectory(tradingAccountPack()), "", "").count), 2);
+    await consolidated.getByRole("button", { name: "Voltar para Contas" }).click();
+    await tradingAccounts.getByRole("button", { name: "Abrir Conta principal", exact: true }).click();
+    assert.equal(await p.evaluate(() => S.trades[0].pnl), 150);
+
     const owner = await browser.newContext(),
       po = await owner.newPage();
     await po.goto(origin);
@@ -304,7 +365,7 @@ const { chromium } = require("playwright"),
         eliteCloud.adminRows.find((u) => u.id === id).status === "blocked",
       f.b.id,
     );
-    await pb.evaluate(() => taApi("/api/workspace").catch(() => {}));
+    await pb.evaluate(() => { void taApi("/api/workspace").catch(() => {}); });
     await pb.waitForURL("**/account");
     assert.match(
       await pb.locator("#account-access").innerText(),

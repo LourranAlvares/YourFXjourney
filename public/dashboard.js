@@ -223,7 +223,7 @@ function eliteDashboardView(ts) {
         ? day(t).slice(0, 7)
         : insAddDays(day(t), -(new Date(day(t) + "T12:00").getDay() + 6) % 7),
     );
-  return `<section class="elite-dashboard"><div class="smc-result-coverage"><small>${m.known}/${m.rows.length} trades com R conhecido${m.rows.some((t) => t.est) ? " · contém P&L estimado *" : ""}</small></div><div class="primary-metrics elite-dash-metrics">${
+  return `<section class="elite-dashboard"><div class="smc-result-coverage ${tradingAccountsState?.length > 1 ? "trading-account-dashboard" : ""}"><small>${m.known}/${m.rows.length} trades com R conhecido${m.rows.some((t) => t.est) ? " · contém P&L estimado *" : ""}</small>${tradingAccountsState?.length > 1 ? '<button type="button" class="b s" onclick="tradingAccountReport()">Resultados consolidados</button>' : ""}</div><div class="primary-metrics elite-dash-metrics">${
     metricCard(
       "P&L líquido",
       has ? eliteDashSigned(s.net) : "—",

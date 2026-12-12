@@ -2,6 +2,24 @@
 const crypto = require("node:crypto");
 const { APIError } = require("../providers.cjs");
 const EMPTY = { trades: [], reviews: {}, strats: [], balance: 10000 };
+function validWorkspaceData(value) {
+  return !!value && Array.isArray(value.trades) && Array.isArray(value.strats) &&
+    !!value.reviews && !Array.isArray(value.reviews) && typeof value.reviews === "object";
+}
+function validTradingAccounts(config) {
+  if (config === undefined) return true;
+  const validName = (name) => typeof name === "string" && name.trim().length > 0 && name.length <= 60;
+  if (!config || !validName(config.primaryName) || !Array.isArray(config.additional) || config.additional.length > 2)
+    return false;
+  const ids = new Set();
+  for (const account of config.additional) {
+    if (!account || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(account.id || "") ||
+        ids.has(account.id) || !validName(account.name) || !validWorkspaceData(account.data) ||
+        Object.hasOwn(account.data, "tradingAccounts")) return false;
+    ids.add(account.id);
+  }
+  return true;
+}
 function createCloud({ env, fetchFn = fetch, secure = false }) {
   const enabled = env.ELITEX_CLOUD_ENABLED === "true" || !!env.SUPABASE_URL;
   if (!enabled) return null;
@@ -581,12 +599,8 @@ function createCloud({ env, fetchFn = fetch, secure = false }) {
       !Number.isSafeInteger(data.revision) ||
       data.revision < 0 ||
       !/^[-a-f0-9]{36}$/i.test(data.mutationId || "") ||
-      !data.data ||
-      !Array.isArray(data.data.trades) ||
-      !Array.isArray(data.data.strats) ||
-      !data.data.reviews ||
-      Array.isArray(data.data.reviews) ||
-      typeof data.data.reviews !== "object"
+      !validWorkspaceData(data.data) ||
+      !validTradingAccounts(data.data.tradingAccounts)
     )
       fail(
         400,

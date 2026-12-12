@@ -9029,6 +9029,48 @@ body:has(.elite-dashboard)::before {
     gap: 0;
   }
 }
+
+.trading-account-list {
+  display: grid;
+  gap: 7px;
+  margin-block: 10px;
+}
+.trading-account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid #24516e;
+  border-radius: 9px;
+  background: #081b2c;
+}
+.trading-account-row > div { flex: 1 1 145px; min-width: 0; overflow-wrap: anywhere; }
+.trading-account-row small { display: block; color: #a7c8df; margin-top: 3px; }
+.trading-account-actions { align-items: center; margin-block: 12px; }
+.trading-account-report h3 { margin-block: 12px 6px; }
+.trading-account-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 7px;
+  margin: 0;
+}
+.trading-account-metrics > div {
+  padding: 9px 11px;
+  border: 1px solid #24516e;
+  border-radius: 9px;
+  background: #0a2236;
+}
+.trading-account-metrics dt { color: #a7c8df; font-size: 12px; }
+.trading-account-metrics dd { font-size: 17px; font-weight: 700; margin: 3px 0 0; overflow-wrap: anywhere; }
+
+.trading-account-dashboard {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+}
 </style><style>@font-face {
   font-family: "SMC Inter";
   font-style: normal;
@@ -16973,7 +17015,7 @@ body.smc-shell dialog.community-thread-dialog .b.community-comment-delete {
 <script>
 const CLOUD_BOOT=!!document.querySelector('meta[name=elitex-cloud]');let K='yfx1';let S={trades:[],reviews:{},strats:[],balance:10000};
 try{if(!CLOUD_BOOT)S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
-function persistState(next){if(CLOUD_BOOT)return eliteCloudPersist(next);localStorage.setItem(K,JSON.stringify(next))}
+function persistState(next, directory){const data=tradingAccountPack(next,directory);if(CLOUD_BOOT)return eliteCloudPersist(data);localStorage.setItem(tradingAccountStorageKey(),JSON.stringify(data))}
 const save=()=>{try{persistState(S)}catch(e){alert('Armazenamento do navegador cheio. Exporte um backup e remova alguns prints.')}};
 const f2=n=>(n==null||!isFinite(n))?'—':(n<0?'−':'')+Math.abs(n).toFixed(2),cl=n=>n>0?'g':n<0?'r':'',esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -17062,8 +17104,8 @@ function saveT(){return diarySaveRecord()}
 function delT(){if(confirm('Excluir este trade?')){S.trades=S.trades.filter(x=>x.id!=cur.id);save();$('#dlg').close();R()}}
 function openClearHistory(){if(!S.trades.length)return;const dialog=$('#clear-history-dlg');dialog.innerHTML=`<h2 id="clear-history-title">Limpar histórico de trades?</h2><p>Serão apagadas <b>${S.trades.length} operações</b>, importadas e manuais, incluindo notas e prints vinculados.</p><p class="muted-note">Esta ação limpa todo o histórico, inclusive operações ocultas pelos filtros. Planejamentos, estratégias, revisões e configurações serão mantidos. Sem backup, a limpeza não pode ser desfeita. Exporte um backup antes de confirmar se quiser poder restaurar os dados.</p><div class="row"><button class="b s" onclick="bk()">Exportar backup</button><button class="b s" onclick="$('#clear-history-dlg').close()">Cancelar</button><button class="b d" onclick="confirmClearHistory()">Confirmar limpeza</button></div><p id="clear-history-status" role="status"></p>`;dialog.showModal();dialog.querySelector('button[onclick*=close]').focus()}
 function confirmClearHistory(){const dialog=$('#clear-history-dlg');if(!dialog.open)return;const next={...S,trades:[]};try{persistState(next)}catch(e){$('#clear-history-status').textContent='Não foi possível salvar a limpeza no navegador. Nenhuma operação foi apagada. Exporte um backup e tente novamente.';return}S=next;selDay=null;cur=null;shotGeneration++;dialog.close();R()}
-function bk(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='yourfxjourney-backup.json';a.click()}
-function rb(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(confirm('Substituir os dados atuais pelo backup?')){S=Object.assign({trades:[],reviews:{},strats:[],balance:10000},d);save();R()}}catch(e){alert('Backup inválido.')}};r.readAsText(f)}
+function bk(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(tradingAccountPack())],{type:'application/json'}));a.download='yourfxjourney-backup.json';a.click()}
+function rb(f){if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(confirm('Substituir os dados atuais pelo backup?'))tradingAccountImportBackup(data)}catch(e){alert('Não foi possível importar o backup. '+e.message)}};reader.readAsText(f)}
 // ---------- router ----------
 // Phase 2 uses the original store, filters, st(), grp(), editor and importers.
 let rangePreset='all', chartMode='pnl';
@@ -24288,7 +24330,7 @@ function eliteDashboardView(ts) {
         ? day(t).slice(0, 7)
         : insAddDays(day(t), -(new Date(day(t) + "T12:00").getDay() + 6) % 7),
     );
-  return `<section class="elite-dashboard"><div class="smc-result-coverage"><small>${m.known}/${m.rows.length} trades com R conhecido${m.rows.some((t) => t.est) ? " · contém P&L estimado *" : ""}</small></div><div class="primary-metrics elite-dash-metrics">${
+  return `<section class="elite-dashboard"><div class="smc-result-coverage ${tradingAccountsState?.length > 1 ? "trading-account-dashboard" : ""}"><small>${m.known}/${m.rows.length} trades com R conhecido${m.rows.some((t) => t.est) ? " · contém P&L estimado *" : ""}</small>${tradingAccountsState?.length > 1 ? '<button type="button" class="b s" onclick="tradingAccountReport()">Resultados consolidados</button>' : ""}</div><div class="primary-metrics elite-dash-metrics">${
     metricCard(
       "P&L líquido",
       has ? eliteDashSigned(s.net) : "—",
@@ -25343,7 +25385,7 @@ function eliteCloudState(state, message) {
 }
 function eliteCloudCache(acceptedMutation = null, replace = false) {
   try {
-    const existing = JSON.parse(localStorage.getItem(K) || "null");
+    const existing = JSON.parse(localStorage.getItem(tradingAccountStorageKey()) || "null");
     if (
       !replace &&
       existing &&
@@ -25354,9 +25396,9 @@ function eliteCloudCache(acceptedMutation = null, replace = false) {
     )
       return;
     localStorage.setItem(
-      K,
+      tradingAccountStorageKey(),
       JSON.stringify({
-        data: S,
+        data: tradingAccountPack(),
         revision: eliteCloud.revision,
         dirty: !!eliteCloud.pending,
         mutationId: eliteCloud.mutation,
@@ -25376,7 +25418,7 @@ function eliteCloudPersist(next) {
     );
   const snapshot = JSON.parse(encoded),
     mutation = crypto.randomUUID();
-  const existing = JSON.parse(localStorage.getItem(K) || "null");
+  const existing = JSON.parse(localStorage.getItem(tradingAccountStorageKey()) || "null");
   if (
     existing &&
     (existing.revision > eliteCloud.revision ||
@@ -25393,7 +25435,7 @@ function eliteCloudPersist(next) {
   }
   try {
     localStorage.setItem(
-      K,
+      tradingAccountStorageKey(),
       JSON.stringify({
         data: snapshot,
         revision: eliteCloud.revision,
@@ -25427,10 +25469,10 @@ async function eliteCloudFlush() {
   if (!eliteCloud.ready || !eliteCloud.pending || eliteCloud.conflict)
     return false;
   if (eliteCloud.flight) return eliteCloud.flight;
-  const owner = K,
+  const owner = tradingAccountStorageKey(),
     generation = eliteCloud.generation;
   const ownsFlight = () =>
-    eliteCloud.ready && K === owner && eliteCloud.generation === generation;
+    eliteCloud.ready && tradingAccountStorageKey() === owner && eliteCloud.generation === generation;
   const data = eliteCloud.pending,
     mutationId = eliteCloud.mutation,
     revision = eliteCloud.revision;
@@ -25582,11 +25624,11 @@ async function eliteCloudBoot() {
       cached.data &&
       Array.isArray(cached.data.trades)
     ) {
-      S = cached.data;
+      tradingAccountLoad(cached.data);
       eliteCloud.pending = cached.data;
       eliteCloud.mutation = cached.mutationId || crypto.randomUUID();
       if (cached.revision !== remote.revision) eliteCloud.conflict = true;
-    } else S = { ...eliteCloudDefault(), ...remote.data };
+    } else tradingAccountLoad(remote.data);
     if (!S.assistantProfile?.name && user.name)
       S.assistantProfile = {
         ...taProfile(),
@@ -25644,8 +25686,8 @@ async function eliteCloudLogout() {
   try {
     await taApi("/api/auth/logout", { method: "POST", body: "{}" });
     try {
-      localStorage.removeItem(K);
-      localStorage.removeItem(K + ":conflict-backup");
+      localStorage.removeItem(tradingAccountStorageKey());
+      localStorage.removeItem(tradingAccountStorageKey() + ":conflict-backup");
     } catch {}
     S = eliteCloudDefault();
     eliteCloud.ready = false;
@@ -25655,7 +25697,7 @@ async function eliteCloudLogout() {
   }
 }
 function eliteCloudDownload() {
-  const blob = new Blob([JSON.stringify(S, null, 2)], {
+  const blob = new Blob([JSON.stringify(tradingAccountPack(), null, 2)], {
       type: "application/json",
     }),
     a = document.createElement("a");
@@ -25674,8 +25716,8 @@ async function eliteCloudLoadRemote() {
     return;
   try {
     const remote = await taApi("/api/workspace");
-    localStorage.setItem(K + ":conflict-backup", JSON.stringify(S));
-    S = remote.data;
+    localStorage.setItem(tradingAccountStorageKey() + ":conflict-backup", JSON.stringify(tradingAccountPack()));
+    tradingAccountLoad(remote.data, tradingAccountId);
     eliteCloud.revision = remote.revision;
     eliteCloud.pending = null;
     eliteCloud.mutation = null;
@@ -25715,14 +25757,19 @@ function eliteCloudImportLegacy() {
   d.showModal();
   document.getElementById("cloud-legacy-import").onclick = () => {
     if (!document.getElementById("cloud-legacy-confirm").checked) return;
-    S = { ...eliteCloudDefault(), ...data };
-    save();
-    d.close();
-    R();
+    try {
+      const next = { ...eliteCloudDefault(), ...tradingAccountDirectory(data)[0].data };
+      persistState(next);
+      S = next;
+      d.close();
+      R();
+    } catch (error) {
+      alert(error.message);
+    }
   };
 }
 function eliteCloudSettingsPanel() {
-  return `<section class="card cloud-account-panel"><div class="section-head"><div><div class="eyebrow">Sua conta</div><h2>Conta e nuvem</h2><p>${esc(eliteCloud.user.email)}</p></div><span class="badge">${eliteCloud.user.role === "admin" ? "Administradora" : "Conta pessoal"}</span></div><p class="cloud-status" data-state="${eliteCloud.state}" role="status">${esc(eliteCloud.message)}</p><p>Diário, prints, plano e preferências de trading são salvos nesta conta. O acesso aos serviços online usa a sua sessão.</p><div class="cloud-account-actions"><button class="b s" onclick="eliteCloudFlush()" ${eliteCloud.flight ? "disabled" : ""}>Salvar agora</button><button class="b s" onclick="eliteCloudDownload()">Baixar meu backup</button><button class="b s" onclick="eliteCloudVersions()">Versões anteriores</button><a class="b s" href="/account?change_password=1">Alterar senha</a><button class="b s" onclick="eliteCloudLogout()">Sair da minha conta</button></div>${eliteCloud.conflict ? '<div class="cloud-banner"><h3>Conflito entre sessões</h3><p>Suas alterações locais foram preservadas. Baixe uma cópia antes de decidir qual versão usar.</p><div class="cloud-conflict-actions"><button class="b" onclick="eliteCloudDownload()">Baixar minhas alterações</button><button class="b s" onclick="eliteCloudLoadRemote()">Usar versão da nuvem</button></div></div>' : ""}${eliteCloudLegacy() && !eliteCloudHasHistory(S) ? '<div class="cloud-banner"><h3>Seu histórico anterior</h3><p>Há dados antigos neste navegador. Eles não foram associados automaticamente a esta conta.</p><button class="b" onclick="eliteCloudImportLegacy()">Revisar e importar meu histórico</button></div>' : ""}</section>`;
+  return `<section class="card cloud-account-panel"><div class="section-head"><div><div class="eyebrow">Sua conta</div><h2>Conta e nuvem</h2><p>${esc(eliteCloud.user.email)}</p></div><span class="badge">${eliteCloud.user.role === "admin" ? "Administradora" : "Conta pessoal"}</span></div><p class="cloud-status" data-state="${eliteCloud.state}" role="status">${esc(eliteCloud.message)}</p><p>Diário, prints, plano e preferências de trading são salvos nesta conta. O acesso aos serviços online usa a sua sessão.</p><div class="cloud-account-actions"><button class="b s" onclick="eliteCloudFlush()" ${eliteCloud.flight ? "disabled" : ""}>Salvar agora</button><button class="b s" onclick="eliteCloudDownload()">Baixar meu backup</button><button class="b s" onclick="tradingAccountsDialog()">Contas</button><button class="b s" onclick="eliteCloudVersions()">Versões anteriores</button><a class="b s" href="/account?change_password=1">Alterar senha</a><button class="b s" onclick="eliteCloudLogout()">Sair da minha conta</button></div>${eliteCloud.conflict ? '<div class="cloud-banner"><h3>Conflito entre sessões</h3><p>Suas alterações locais foram preservadas. Baixe uma cópia antes de decidir qual versão usar.</p><div class="cloud-conflict-actions"><button class="b" onclick="eliteCloudDownload()">Baixar minhas alterações</button><button class="b s" onclick="eliteCloudLoadRemote()">Usar versão da nuvem</button></div></div>' : ""}${eliteCloudLegacy() && !eliteCloudHasHistory(S) ? '<div class="cloud-banner"><h3>Seu histórico anterior</h3><p>Há dados antigos neste navegador. Eles não foram associados automaticamente a esta conta.</p><button class="b" onclick="eliteCloudImportLegacy()">Revisar e importar meu histórico</button></div>' : ""}</section>`;
 }
 function vSettings() {
   const html = vSettingsLegacy();
@@ -25762,6 +25809,8 @@ async function eliteCloudRestore(revision) {
       ),
       row = result.versions[0];
     if (!row?.data) throw Error("Versão indisponível.");
+    const restored = tradingAccountDirectory(row.data).find(({ id }) => id === tradingAccountId);
+    if (!restored) throw Error("Esta conta ainda não existia nessa versão.");
     if (eliteCloud.conflict)
       throw Error("Resolva o conflito de versões antes de restaurar.");
     if (eliteCloud.pending) {
@@ -25773,12 +25822,13 @@ async function eliteCloudRestore(revision) {
     }
     if (
       !confirm(
-        `Restaurar a versão ${revision}, com ${row.data.trades?.length || 0} trade(s)? O estado atual ficará no histórico de versões após o salvamento.`,
+        `Restaurar a versão ${revision}, de ${tradingAccountCurrent().name}, com ${restored.data.trades.length} trade(s)? O estado atual ficará no histórico de versões após o salvamento.`,
       )
     )
       return;
-    S = row.data;
-    save();
+    persistState(restored.data);
+    S = restored.data;
+    planDraftSaved();
     document.getElementById("ta-dialog").close();
     R();
   } catch (e) {
@@ -25836,6 +25886,218 @@ document.addEventListener("visibilitychange", () => {
     eliteCloudFlush();
 });
 </script>
+<script>/* Keep the original workspace at the root so existing data and cloud revisions stay compatible. */
+const tradingAccountsLimit = 3;
+const tradingAccountPrimary = "primary";
+let tradingAccountId = tradingAccountPrimary;
+let tradingAccountsState = null;
+
+function tradingAccountStorageKey() {
+  return CLOUD_BOOT ? "elitex-workspace:" + eliteCloud.user.id : "yfx1";
+}
+function tradingAccountDirectory(data) {
+  const { tradingAccounts, ...primary } = data;
+  return [
+    { id: tradingAccountPrimary, name: tradingAccounts?.primaryName || "Conta principal", data: primary },
+    ...(tradingAccounts?.additional || []),
+  ];
+}
+function tradingAccountPack(next = S, directory = tradingAccountsState) {
+  const { tradingAccounts: _metadata, ...data } = next;
+  if (!directory) return data;
+  const accounts = directory.map((account) => account.id === tradingAccountId ? { ...account, data } : account);
+  const [primary, ...additional] = accounts;
+  if (!additional.length && primary.name === "Conta principal") return primary.data;
+  return { ...primary.data, tradingAccounts: { primaryName: primary.name, additional } };
+}
+function tradingAccountCurrent() {
+  return tradingAccountsState?.find((account) => account.id === tradingAccountId);
+}
+function tradingAccountLoad(data, preferred) {
+  const key = tradingAccountStorageKey();
+  if (preferred === undefined) {
+    try { preferred = sessionStorage.getItem(key + ":trading-account"); } catch {}
+  }
+  tradingAccountsState = tradingAccountDirectory(data);
+  const account = tradingAccountsState.find(({ id }) => id === preferred) || tradingAccountsState[0];
+  tradingAccountId = account.id;
+  K = account.id === tradingAccountPrimary ? key : key + ":" + account.id;
+  S = { ...eliteCloudDefault(), ...account.data };
+  try { sessionStorage.setItem(key + ":trading-account", account.id); } catch {}
+}
+function tradingAccountSelect(id) {
+  if (id === tradingAccountId) return true;
+  if (!tradingAccountsState.some((account) => account.id === id)) return false;
+  if (!planDraftCapture()) return false;
+  tradingAccountLoad(tradingAccountPack(), id);
+  F = { from: "", to: "", sym: "", strat: "" };
+  cm = new Date();
+  selDay = null;
+  cur = null;
+  shotGeneration++;
+  diaryPeriod = "all";
+  diaryDate = "";
+  diaryPage = 0;
+  rangePreset = "all";
+  eliteDashSession = "";
+  riskCalculator = { base: "", percent: "", manualBase: false };
+  R();
+  return true;
+}
+
+function tradingAccountImportBackup(backup) {
+  if (!backup || typeof backup !== "object" || Array.isArray(backup))
+    throw Error("Backup inválido.");
+  const data = { ...eliteCloudDefault(), ...backup };
+  const accounts = tradingAccountDirectory(data);
+  if (accounts.length > tradingAccountsLimit || accounts.some((account) =>
+    typeof account.name !== "string" || !account.name.trim() || account.name.length > 60 ||
+    !Array.isArray(account.data?.trades) || !Array.isArray(account.data?.strats) ||
+    !account.data.reviews || typeof account.data.reviews !== "object" || Array.isArray(account.data.reviews)))
+    throw Error("Backup inválido.");
+  if (!data.tradingAccounts) {
+    persistState(data);
+    S = data;
+  } else {
+    if (CLOUD_BOOT) eliteCloudPersist(data);
+    else localStorage.setItem(tradingAccountStorageKey(), JSON.stringify(data));
+    tradingAccountLoad(data, tradingAccountId);
+  }
+  planDraftSaved();
+  R();
+}
+
+function tradingAccountsDialog() {
+  const directory = tradingAccountDirectory(tradingAccountPack());
+  const dialog = growthDialog("Contas", `
+    <div class="trading-account-list">${directory.map((account) => {
+      const current = account.id === tradingAccountId;
+      return `<div class="trading-account-row">
+        <div><strong>${esc(account.name)}</strong><small>${esc(account.data.currency || "Moeda a definir")}${current ? " · Conta ativa" : ""}</small></div>
+        <button type="button" class="b s" data-select-account="${esc(account.id)}" ${current ? "disabled" : ""} aria-label="Abrir ${esc(account.name)}">Abrir</button>
+        <button type="button" class="b s" data-rename-account="${esc(account.id)}" aria-label="Renomear ${esc(account.name)}">Renomear</button>
+      </div>`;
+    }).join("")}</div>
+    <div class="row trading-account-actions">
+      ${directory.length < tradingAccountsLimit ? '<button type="button" class="b" onclick="tradingAccountForm()">Nova conta</button>' : "<small>3 de 3 contas</small>"}
+      <button type="button" class="b s" onclick="tradingAccountReport()">Resultados consolidados</button>
+    </div>`);
+  const status = dialog.querySelector('[role="status"]');
+  for (const button of dialog.querySelectorAll("[data-select-account]")) {
+    button.onclick = () => {
+      if (tradingAccountSelect(button.dataset.selectAccount)) dialog.close();
+      else status.textContent = "Revise o rascunho do Trading Plan antes de trocar de conta.";
+    };
+  }
+  for (const button of dialog.querySelectorAll("[data-rename-account]"))
+    button.onclick = () => tradingAccountForm(button.dataset.renameAccount);
+}
+function tradingAccountForm(id) {
+  const account = tradingAccountsState.find((item) => item.id === id);
+  if (!account && tradingAccountsState.length >= tradingAccountsLimit) return;
+  const dialog = growthDialog(account ? "Renomear conta" : "Nova conta", `
+    <form class="community-form">
+      <label>Nome da conta<input name="name" required maxlength="60" value="${esc(account?.name || "")}" placeholder="Ex. Mesa Forex ou B3"></label>
+      ${account ? "" : `<label>Moeda da conta<select name="currency" required><option value="">Selecione</option>
+        ${ACCOUNT_CURRENCIES.map(([code]) => `<option value="${code}">${code}</option>`).join("")}</select></label>`}
+      <div class="row"><button type="submit" class="b">${account ? "Salvar nome" : "Criar conta"}</button>
+        <button type="button" class="b s" onclick="tradingAccountsDialog()">Voltar</button></div>
+      <p class="community-form-status" role="status"></p>
+    </form>`);
+  const form = dialog.querySelector("form");
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    communityFormSubmit(form, async () => {
+      const name = form.elements.name.value.trim();
+      if (!name) throw Error("Informe o nome da conta.");
+      if (!planDraftCapture()) throw Error("Revise o rascunho do Trading Plan antes de continuar.");
+      const directory = tradingAccountDirectory(tradingAccountPack());
+      if (directory.some((item) => item.id !== id && item.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR")))
+        throw Error("Já existe uma conta com esse nome.");
+      if (account) {
+        directory.find((item) => item.id === id).name = name;
+      } else {
+        if (directory.length >= tradingAccountsLimit) throw Error("Você já tem três contas.");
+        const currency = form.elements.currency.value;
+        if (!ACCOUNT_CURRENCIES.some(([code]) => code === currency)) throw Error("Selecione a moeda da conta.");
+        const profile = taProfile();
+        directory.push({ id: crypto.randomUUID(), name, data: {
+          ...eliteCloudDefault(), currency,
+          assistantProfile: { name: profile.name, timezone: profile.timezone },
+        } });
+      }
+      persistState(S, directory);
+      tradingAccountsState = directory;
+      R();
+      tradingAccountsDialog();
+    });
+  };
+}
+
+function tradingAccountReportMetrics(directory, from, to) {
+  const currencies = new Map();
+  let count = 0, wins = 0, knownR = 0, totalR = 0;
+  const accounts = directory.map((account) => {
+    const trades = account.data.trades.filter((trade) =>
+      trade.status !== "open" && typeof trade.close === "string" && insDate(day(trade)) &&
+      Number.isFinite(trade.pnl) && (!from || day(trade) >= from) && (!to || day(trade) <= to));
+    const net = trades.reduce((sum, trade) => sum + trade.pnl, 0);
+    const currency = typeof account.data.currency === "string" ? account.data.currency.toUpperCase() : "";
+    if (trades.length && /^[A-Z]{3}$/.test(currency))
+      currencies.set(currency, (currencies.get(currency) || 0) + net);
+    count += trades.length;
+    wins += trades.filter((trade) => trade.pnl > 0).length;
+    for (const trade of trades) {
+      const result = realizedTradeR(trade);
+      if (result.value === null || (result.source === "price" && account.data.riskReturn?.includePrices === false)) continue;
+      knownR++;
+      totalR += result.value;
+    }
+    return { name: account.name, count: trades.length, net, currency };
+  });
+  return { accounts, currencies, count, wins, knownR, totalR };
+}
+function tradingAccountReport() {
+  const dialog = growthDialog("Resultados consolidados", `
+    <div class="row trading-account-actions">
+      <label>De <input type="date" data-account-from></label>
+      <label>Até <input type="date" data-account-to></label>
+      <button type="button" class="b s" onclick="tradingAccountsDialog()">Voltar para Contas</button>
+    </div>
+    <div class="trading-account-report" aria-live="polite"></div>`);
+  const from = dialog.querySelector("[data-account-from]");
+  const to = dialog.querySelector("[data-account-to]");
+  const report = dialog.querySelector(".trading-account-report");
+  const format = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+  function displayMoney(value, currency) {
+    return dashboardMoneyHidden() ? "••••" : esc(format.format(value) + (currency ? " " + currency : ""));
+  }
+  function render() {
+    if (from.value && to.value && from.value > to.value) {
+      report.textContent = "A data inicial precisa ser anterior ou igual à data final.";
+      return;
+    }
+    const { accounts, currencies, count, wins, knownR, totalR } =
+      tradingAccountReportMetrics(tradingAccountDirectory(tradingAccountPack()), from.value, to.value);
+    report.innerHTML = `<dl class="trading-account-metrics">
+      <div><dt>Operações fechadas</dt><dd>${count}</dd></div>
+      <div><dt>Win rate</dt><dd>${count ? format.format(wins / count * 100) + "%" : "—"}</dd></div>
+      <div><dt>Resultado em R · ${knownR}/${count}</dt><dd>${knownR ? format.format(totalR) + "R" : "—"}</dd></div>
+    </dl>
+    ${currencies.size ? `<h3>P&L por moeda</h3><dl class="trading-account-metrics">${[...currencies].map(([currency, net]) =>
+      `<div><dt>${currency}</dt><dd class="${cl(net)}">${displayMoney(net, currency)}</dd></div>`).join("")}</dl>` : ""}
+    <h3>Resultado por conta</h3>
+    <div class="trading-account-list">${accounts.map((account) =>
+      `<div class="trading-account-row"><div><strong>${esc(account.name)}</strong><small>${account.count} operação(ões)</small></div>
+        <strong class="${cl(account.net)}">${account.count ? displayMoney(account.net, account.currency) : "—"}</strong></div>`).join("")}</div>
+    ${accounts.some((account) => account.count && !/^[A-Z]{3}$/.test(account.currency))
+      ? '<p class="muted-note">Resultados sem moeda definida aparecem apenas na respectiva conta.</p>' : ""}`;
+  }
+  from.addEventListener("change", render);
+  to.addEventListener("change", render);
+  render();
+}
+</script>
 <script>/* SMC Elite identity and reference composition. Existing account/storage keys remain stable. */
 function eliteReferenceHome() {
   return smcHomeView();
@@ -25871,8 +26133,9 @@ function smcWorkspaceGreeting() {
   const hour = Number(taDailyParts().hour);
   const name = String(taProfile().name || "trader").trim().split(/\s+/)[0] || "trader";
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  const account = tradingAccountCurrent();
   const date = SessionEngine.formatInZone(new Date(), taProfile().timezone, { dateStyle: "full" });
-  return `<div class="workspace-greeting"><span aria-hidden="true">${terminalIcon("user")}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}</small></div></div>`;
+  return `<div class="workspace-greeting"><span aria-hidden="true">${terminalIcon("user")}</span><div><strong>${greeting}, ${esc(name)}!</strong><small>${esc(date)}${tradingAccountsState?.length > 1 && account ? ` · ${esc(account.name)}` : ""}</small></div></div>`;
 }
 
 function smcWorkspaceTopbar(menu, alerts) {
@@ -25892,6 +26155,7 @@ function smcWorkspaceProfile() {
     <p>${esc(taProfile().name || "Trader")} · ${esc(eliteConnectionLabel())}</p>
     <p><time id="elite-live-clock">${eliteClockText()}</time> · ${esc(taProfile().timezone)}</p>
     <div class="row">${accountCurrencyControl()}
+      <button class="b s" type="button" onclick="tradingAccountsDialog()">Contas</button>
       <button class="b s" type="button" aria-pressed="${eliteContrast}" onclick="eliteToggleContrast();smcWorkspaceProfile()">Alternar contraste</button>
       <button class="b s" onclick="this.closest('dialog').close();taGo('settings')">Configurações</button>
     </div>`);
@@ -33274,4 +33538,4 @@ edit = function () {
   });
 })();
 </script>
-<script>if(CLOUD_BOOT){eliteCloudBoot()}else{taRestoreTab();R();taCheckConnection()}setInterval(()=>{if(CLOUD_BOOT&&!eliteCloud.ready)return;if(['home','economic'].includes(tab)&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))R()},60000);</script></body></html>
+<script>if(CLOUD_BOOT){eliteCloudBoot()}else{tradingAccountLoad(S);taRestoreTab();R();taCheckConnection()}setInterval(()=>{if(CLOUD_BOOT&&!eliteCloud.ready)return;if(['home','economic'].includes(tab)&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))R()},60000);</script></body></html>

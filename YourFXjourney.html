@@ -52,7 +52,7 @@ body{font-size:14px;letter-spacing:.01em}button,input,select{min-height:38px}but
 <script>
 const CLOUD_BOOT=!!document.querySelector('meta[name=elitex-cloud]');let K='yfx1';let S={trades:[],reviews:{},strats:[],balance:10000};
 try{if(!CLOUD_BOOT)S=Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
-function persistState(next){if(CLOUD_BOOT)return eliteCloudPersist(next);localStorage.setItem(K,JSON.stringify(next))}
+function persistState(next, directory){const data=tradingAccountPack(next,directory);if(CLOUD_BOOT)return eliteCloudPersist(data);localStorage.setItem(tradingAccountStorageKey(),JSON.stringify(data))}
 const save=()=>{try{persistState(S)}catch(e){alert('Armazenamento do navegador cheio. Exporte um backup e remova alguns prints.')}};
 const f2=n=>(n==null||!isFinite(n))?'—':(n<0?'−':'')+Math.abs(n).toFixed(2),cl=n=>n>0?'g':n<0?'r':'',esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -141,8 +141,8 @@ function saveT(){return diarySaveRecord()}
 function delT(){if(confirm('Excluir este trade?')){S.trades=S.trades.filter(x=>x.id!=cur.id);save();$('#dlg').close();R()}}
 function openClearHistory(){if(!S.trades.length)return;const dialog=$('#clear-history-dlg');dialog.innerHTML=`<h2 id="clear-history-title">Limpar histórico de trades?</h2><p>Serão apagadas <b>${S.trades.length} operações</b>, importadas e manuais, incluindo notas e prints vinculados.</p><p class="muted-note">Esta ação limpa todo o histórico, inclusive operações ocultas pelos filtros. Planejamentos, estratégias, revisões e configurações serão mantidos. Sem backup, a limpeza não pode ser desfeita. Exporte um backup antes de confirmar se quiser poder restaurar os dados.</p><div class="row"><button class="b s" onclick="bk()">Exportar backup</button><button class="b s" onclick="$('#clear-history-dlg').close()">Cancelar</button><button class="b d" onclick="confirmClearHistory()">Confirmar limpeza</button></div><p id="clear-history-status" role="status"></p>`;dialog.showModal();dialog.querySelector('button[onclick*=close]').focus()}
 function confirmClearHistory(){const dialog=$('#clear-history-dlg');if(!dialog.open)return;const next={...S,trades:[]};try{persistState(next)}catch(e){$('#clear-history-status').textContent='Não foi possível salvar a limpeza no navegador. Nenhuma operação foi apagada. Exporte um backup e tente novamente.';return}S=next;selDay=null;cur=null;shotGeneration++;dialog.close();R()}
-function bk(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='yourfxjourney-backup.json';a.click()}
-function rb(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(confirm('Substituir os dados atuais pelo backup?')){S=Object.assign({trades:[],reviews:{},strats:[],balance:10000},d);save();R()}}catch(e){alert('Backup inválido.')}};r.readAsText(f)}
+function bk(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(tradingAccountPack())],{type:'application/json'}));a.download='yourfxjourney-backup.json';a.click()}
+function rb(f){if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(confirm('Substituir os dados atuais pelo backup?'))tradingAccountImportBackup(data)}catch(e){alert('Não foi possível importar o backup. '+e.message)}};reader.readAsText(f)}
 // ---------- router ----------
 // Phase 2 uses the original store, filters, st(), grp(), editor and importers.
 let rangePreset='all', chartMode='pnl';
@@ -313,6 +313,7 @@ const sidebarNote=document.createElement('div');sidebarNote.className='sidebar-n
 <script src="public/mobile.js"></script>
 <script src="public/community.js"></script>
 <script src="public/cloud.js"></script>
+<script src="public/trading-accounts.js"></script>
 <script src="public/smc.js"></script>
 <script src="public/management.js"></script>
 <script src="public/growth-engine.js"></script>
@@ -326,4 +327,4 @@ const sidebarNote=document.createElement('div');sidebarNote.className='sidebar-n
 <script src="public/plan-drafts.js"></script>
 <script src="public/journal-quick.js"></script>
 <script src="public/smc-analysis.js"></script>
-<script>if(CLOUD_BOOT){eliteCloudBoot()}else{taRestoreTab();R();taCheckConnection()}setInterval(()=>{if(CLOUD_BOOT&&!eliteCloud.ready)return;if(['home','economic'].includes(tab)&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))R()},60000);</script></body></html>
+<script>if(CLOUD_BOOT){eliteCloudBoot()}else{tradingAccountLoad(S);taRestoreTab();R();taCheckConnection()}setInterval(()=>{if(CLOUD_BOOT&&!eliteCloud.ready)return;if(['home','economic'].includes(tab)&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))R()},60000);</script></body></html>
