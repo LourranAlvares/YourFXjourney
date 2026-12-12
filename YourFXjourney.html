@@ -326,4 +326,4 @@ const sidebarNote=document.createElement('div');sidebarNote.className='sidebar-n
 <script src="public/plan-drafts.js"></script>
 <script src="public/journal-quick.js"></script>
 <script src="public/smc-analysis.js"></script>
-<script>if(CLOUD_BOOT){eliteCloudBoot()}else{R();taCheckConnection()}setInterval(()=>{if(CLOUD_BOOT&&!eliteCloud.ready)return;if(['home','economic'].includes(tab)&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))R()},60000);</script></body></html>
+<script>if(CLOUD_BOOT){eliteCloudBoot()}else{taRestoreTab();R();taCheckConnection()}setInterval(()=>{if(CLOUD_BOOT&&!eliteCloud.ready)return;if(['home','economic'].includes(tab)&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))R()},60000);</script></body></html>

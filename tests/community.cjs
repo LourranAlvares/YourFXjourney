@@ -370,9 +370,15 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     assert.equal((await (await reader.get()).json()).posts.length, 0);
     assert.equal((await (await reader.get("?view=following")).json()).posts.length, 2);
     assert.equal((await (await reader.get("?view=saved")).json()).posts.length, 1);
+    await r.getByRole("button", { name: "Dashboard", exact: true }).click();
     await r.goto(origin + "/?signal=" + id);
     await r.getByRole("heading", { name: sample.title, exact: true }).waitFor();
     assert.match(await r.locator(".community-result").innerText(), /\+3,00R/);
+    await r.getByRole("button", { name: "Dashboard", exact: true }).click();
+    assert.equal(new URL(r.url()).searchParams.has("signal"), false);
+    await r.reload();
+    await r.locator('#nav [aria-current="page"][aria-label="Dashboard"]').waitFor();
+
     await p.getByRole("button", { name: "Publicar Análise", exact: true }).click();
     const publish = p.getByRole("dialog", { name: "Publicar Análise" });
     const analysisTitle = "Cenários para a próxima sessão";

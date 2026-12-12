@@ -147,10 +147,12 @@ const { chromium } = require("playwright"),
       "private alice note",
     );
     assert.equal(f.workspaces.has(f.b.id), false);
+    await p.getByRole("button", { name: "Diário de Trading", exact: true }).click();
     await p.reload();
     await p.waitForFunction(
       () => typeof eliteCloud !== "undefined" && eliteCloud.ready,
     );
+    assert.equal(await p.evaluate(() => tab), "trades");
     assert.equal(await p.evaluate(() => S.trades[0].pnl), 123);
     assert.equal(
       await p.evaluate(() => growthData().checkins[0].note),

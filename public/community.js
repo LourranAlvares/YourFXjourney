@@ -83,6 +83,7 @@ function communityInitialLink() {
   if (signal) {
     community.target = signal;
     tab = "community";
+    taRememberTab();
   }
 }
 function vCommunity() {

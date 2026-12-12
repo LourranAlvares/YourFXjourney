@@ -18748,9 +18748,26 @@ function taPersist(patch) {
     return false;
   }
 }
+function taTabStorageKey() {
+  return "smc-active-tab:" + (CLOUD_BOOT ? eliteCloud.user.id : "offline");
+}
+function taRestoreTab() {
+  tab = "home";
+  try {
+    const saved = sessionStorage.getItem(taTabStorageKey());
+    if (tabs.some(([id]) => id === saved)) tab = saved;
+  } catch {}
+}
+function taRememberTab() {
+  try {
+    sessionStorage.setItem(taTabStorageKey(), tab);
+  } catch {}
+}
 function taGo(next) {
   const changed = tab !== next;
+  if (changed && tab === "community") communityClearTarget();
   tab = next;
+  taRememberTab();
   R();
   if (changed) window.scrollTo(0, 0);
 }
@@ -24588,6 +24605,7 @@ function communityInitialLink() {
   if (signal) {
     community.target = signal;
     tab = "community";
+    taRememberTab();
   }
 }
 function vCommunity() {
@@ -25594,6 +25612,7 @@ async function eliteCloudBoot() {
           ? "Retomando salvamento…"
           : "Salvo na nuvem",
     );
+    taRestoreTab();
     communityInitialLink();
     R();
     if (eliteCloud.pending && !eliteCloud.conflict) eliteCloudFlush();
@@ -33255,4 +33274,4 @@ edit = function () {
   });
 })();
 </script>
-<script>if(CLOUD_BOOT){eliteCloudBoot()}else{R();taCheckConnection()}setInterval(()=>{if(CLOUD_BOOT&&!eliteCloud.ready)return;if(['home','economic'].includes(tab)&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))R()},60000);</script></body></html>
+<script>if(CLOUD_BOOT){eliteCloudBoot()}else{taRestoreTab();R();taCheckConnection()}setInterval(()=>{if(CLOUD_BOOT&&!eliteCloud.ready)return;if(['home','economic'].includes(tab)&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))R()},60000);</script></body></html>

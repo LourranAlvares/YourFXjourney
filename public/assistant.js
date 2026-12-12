@@ -89,9 +89,26 @@ function taPersist(patch) {
     return false;
   }
 }
+function taTabStorageKey() {
+  return "smc-active-tab:" + (CLOUD_BOOT ? eliteCloud.user.id : "offline");
+}
+function taRestoreTab() {
+  tab = "home";
+  try {
+    const saved = sessionStorage.getItem(taTabStorageKey());
+    if (tabs.some(([id]) => id === saved)) tab = saved;
+  } catch {}
+}
+function taRememberTab() {
+  try {
+    sessionStorage.setItem(taTabStorageKey(), tab);
+  } catch {}
+}
 function taGo(next) {
   const changed = tab !== next;
+  if (changed && tab === "community") communityClearTarget();
   tab = next;
+  taRememberTab();
   R();
   if (changed) window.scrollTo(0, 0);
 }

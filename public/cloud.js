@@ -299,6 +299,7 @@ async function eliteCloudBoot() {
           ? "Retomando salvamento…"
           : "Salvo na nuvem",
     );
+    taRestoreTab();
     communityInitialLink();
     R();
     if (eliteCloud.pending && !eliteCloud.conflict) eliteCloudFlush();
