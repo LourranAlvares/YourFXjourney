@@ -24689,18 +24689,18 @@ function communityCommentItem(comment) {
         <time datetime="${esc(comment.created_at)}">${esc(communityDateTime(comment.created_at))}</time></div>
       <p>${esc(comment.message)}</p>
       ${comment.canDelete ? `<button class="b s community-delete-action community-comment-delete" type="button"
-        data-comment-id="${esc(comment.id)}">Apagar comentário</button>` : ""}
+        data-comment-id="${esc(comment.id)}">Apagar pergunta</button>` : ""}
     </div>
   </article>`;
 }
 function communityCommentPreview(post) {
   if (!post.commentPreview?.length) return "";
-  return `<section class="community-comment-preview" aria-label="Comentários recentes">
+  return `<section class="community-comment-preview" aria-label="Dúvidas recentes">
     <div class="community-comment-preview-heading">
-      <strong>Comentários recentes</strong>
-      <button type="button" class="b s" onclick="communityComments(this.closest('article').dataset.id)">Ver todos (${post.comments})</button>
+      <strong>Dúvidas recentes</strong>
+      <button type="button" class="b s" onclick="communityComments(this.closest('article').dataset.id)">Ver todas (${post.comments})</button>
     </div>
-    <div class="community-comment-scroll" role="region" aria-label="Prévia dos comentários com rolagem" tabindex="0">
+    <div class="community-comment-scroll" role="region" aria-label="Prévia das dúvidas com rolagem" tabindex="0">
       ${post.commentPreview.map(communityCommentItem).join("")}
     </div>
   </section>`;
@@ -24757,7 +24757,7 @@ function communityCard(post, viewer, online) {
       </dl>` : ""}
       <div class="community-actions">
         <button type="button" aria-label="${post.liked ? "Retirar curtida" : "Curtir"}" aria-pressed="${post.liked}" onclick="communityReact(this,'like')">${terminalIcon("like")} ${post.likes}</button>
-        <button type="button" aria-label="Comentários (${post.comments})" onclick="communityComments(this.closest('article').dataset.id)">${terminalIcon("comment")} ${post.comments}</button>
+        <button type="button" aria-label="Dúvidas (${post.comments})" onclick="communityComments(this.closest('article').dataset.id)">${terminalIcon("comment")} ${post.comments}</button>
         <button type="button" aria-pressed="${post.saved}" onclick="communityReact(this,'save')">${terminalIcon("bookmark")} ${post.saved ? "Salva" : "Salvar"}</button>
         <button type="button" aria-label="Compartilhar análise" title="Compartilhar análise" onclick="communityShare(this.closest('article').dataset.id)">${terminalIcon("share-link")}</button>
         ${post.author_id && post.author_id !== viewer && (post.verified || post.following) ?
@@ -24962,7 +24962,7 @@ function communityDelete(id) {
   if (!post || post.author_id !== community.data.viewer) return;
   const dialog = communityDialog("Apagar análise", `<form class="community-form">
     <p><strong>${esc(post.title)}</strong></p>
-    <p>A análise, o gráfico e os comentários serão removidos da Comunidade e do histórico. A exclusão é permanente.</p>
+    <p>A análise, o gráfico e as dúvidas serão removidos da Comunidade e do histórico. A exclusão é permanente.</p>
     <button class="b s community-delete-action" type="submit">Apagar definitivamente</button>
     <p class="community-form-status" role="status"></p>
   </form>`);
@@ -24994,12 +24994,12 @@ function communityDetails(id) {
 async function communityComments(id) {
   const post = communityFind(id);
   if (!post) return;
-  const dialog = communityDialog("Comentários", `
+  const dialog = communityDialog("Dúvidas", `
     <div class="community-thread-heading">${terminalIcon("comment")}<strong>${esc(post.title)}</strong></div>
-    <div class="community-comments community-comment-scroll" role="region" aria-label="Lista de comentários" tabindex="0" aria-live="polite">Carregando…</div>
+    <div class="community-comments community-comment-scroll" role="region" aria-label="Lista de dúvidas" tabindex="0" aria-live="polite">Carregando…</div>
     <form class="community-form community-comment-form">
-      <label>Seu comentário<textarea name="message" maxlength="1000" rows="3" required></textarea></label>
-      <button class="b community-primary" type="submit">Enviar comentário</button><p class="community-form-status" role="status"></p>
+      <label>Sua pergunta sobre a análise<textarea name="message" maxlength="1000" rows="3" required></textarea></label>
+      <button class="b community-primary" type="submit">Enviar pergunta</button><p class="community-form-status" role="status"></p>
     </form>`);
   dialog.classList.add("community-thread-dialog");
   dialog.addEventListener("close", () => dialog.classList.remove("community-thread-dialog"), { once: true });
@@ -25008,7 +25008,7 @@ async function communityComments(id) {
     try {
       const comments = await taApi(communityEndpoint + "?action=comments&id=" + encodeURIComponent(id));
       list.innerHTML = comments.length ? comments.map(communityCommentItem).join("") :
-        '<p class="community-thread-empty">Seja o primeiro a comentar.</p>';
+        '<p class="community-thread-empty">Ainda não há dúvidas sobre esta análise.</p>';
       if (scrollToLatest) list.scrollTop = list.scrollHeight;
     } catch (error) {
       list.textContent = error.message;
@@ -25019,7 +25019,7 @@ async function communityComments(id) {
   const message = form.querySelector(".community-form-status");
   list.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-comment-id]");
-    if (!button || submit.disabled || !confirm("Apagar este comentário definitivamente?")) return;
+    if (!button || submit.disabled || !confirm("Apagar esta pergunta definitivamente?")) return;
     submit.disabled = button.disabled = true;
     message.textContent = "";
     try {
