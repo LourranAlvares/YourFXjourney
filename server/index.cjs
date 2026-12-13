@@ -65,6 +65,9 @@ function createApp(options = {}) {
     fetchFn: options.fetchFn || global.fetch,
     secure,
   });
+  const notificationEmail = require("./cloud/notification-email.cjs").createNotificationEmail({
+    env, cloud, providers, fetchFn: options.emailFetchFn || global.fetch,
+  });
   const timingEqual = (a, b) =>
       a.length === b.length && crypto.timingSafeEqual(a, b),
     json = (res, status, data) => {
@@ -410,6 +413,7 @@ function createApp(options = {}) {
             const input = req.method === "GET" ? url.searchParams : await body(req, 510000);
             const { result, image } = await cloud.community(current, req.method, input);
             if (req.method === "POST" && input.action === "publish" && result?.id) {
+              void notificationEmail.tick(true);
               for (const stream of communityStreams)
                 if (stream.viewer !== current.user.id && !stream.res.writableEnded && !stream.res.writableNeedDrain)
                   stream.res.write("event: publication\ndata: {}\n\n");
@@ -773,6 +777,8 @@ function createApp(options = {}) {
     }
   };
   const server = http.createServer(handler);
+  server.once("listening", () => notificationEmail.start());
+  server.once("close", () => notificationEmail.stop());
   server.requestTimeout = 90000;
   server.headersTimeout = 15000;
   server.keepAliveTimeout = 5000;

@@ -685,6 +685,11 @@ function createCloud({ env, fetchFn = fetch, secure = false }) {
   });
   return {
     management,
+    emailNotifications(operation, payload) {
+      return request("/rest/v1/rpc/elitex_email_notifications", {
+        admin: true, method: "POST", data: { operation, payload },
+      });
+    },
     community: require("./community.cjs").createCommunity({ request, admin }),
     registrationHealth(current) {
       admin(current);

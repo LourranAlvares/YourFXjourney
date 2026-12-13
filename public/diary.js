@@ -198,11 +198,11 @@ function diaryPageMove(delta) {
     ?.scrollIntoView({ block: "start" });
 }
 function diaryCard(t) {
-  const r = performanceTradeR(t),
+  const r = performanceTradeR(t), commission = diaryTradeCommission(t),
     image = (t.img || []).find((src) =>
       /^data:image\/(png|jpeg|webp|gif);base64,/.test(src),
     );
-  return `<article class="card diary-entry">${image ? `<img class="diary-cover" src="${esc(image)}" alt="Print da operação ${esc(t.symbol)}" loading="lazy">` : '<div class="diary-no-print">Sem print · adicione ao revisar</div>'}<div class="section-head"><h3>${esc(t.symbol)}</h3><b class="${cl(t.pnl)}">${money(t.pnl)}${t.est ? " *" : ""}</b></div><small>${esc(t.close.replace("T", " "))} · ${t.side === "long" ? "Compra" : t.side === "short" ? "Venda" : "Lado não informado"}</small><div class="diary-tags"><span class="badge" title="${esc(r.reason)}">${shareR(r.value)}</span> ${rNumber(t.plannedRR) > 0 ? `<span class="badge">Alvo planejado ${esc(t.plannedRR)}R</span>` : ""} ${t.emotion ? `<span class="badge">${esc(t.emotion)}</span>` : ""}</div><div class="diary-preview">${[
+  return `<article class="card diary-entry">${image ? `<img class="diary-cover" src="${esc(image)}" alt="Print da operação ${esc(t.symbol)}" loading="lazy">` : '<div class="diary-no-print">Sem print · adicione ao revisar</div>'}<div class="section-head"><h3>${esc(t.symbol)}</h3><b class="${cl(t.pnl)}">${money(t.pnl)}${t.est ? " *" : ""}</b></div><small>${esc(t.close.replace("T", " "))} · ${t.side === "long" ? "Compra" : t.side === "short" ? "Venda" : "Lado não informado"}</small><div class="diary-tags"><span class="badge" title="${esc(r.reason)}">${shareR(r.value)}</span> ${rNumber(t.plannedRR) > 0 ? `<span class="badge">Alvo planejado ${esc(t.plannedRR)}R</span>` : ""} ${t.emotion ? `<span class="badge">${esc(t.emotion)}</span>` : ""}${commission !== null ? `<span class="badge">Comissão ${money(commission)}</span>` : ""}</div><div class="diary-preview">${[
     ["Motivo", t.notes],
     ["Como me senti", t.feelings],
     ["Aprendizado", t.lesson],

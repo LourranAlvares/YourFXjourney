@@ -117,7 +117,9 @@ function journalQuickRefresh(showPrices = false) {
     reviewInput = document.getElementById("shot-reviewed");
   if (confirmation && reviewInput)
     confirmation.append(reviewInput.closest("label"));
-  const pnl = diaryNumericValue(document.getElementById("f_pnl")?.value),
+  const enteredPnl = diaryNumericValue(document.getElementById("f_pnl")?.value),
+    pnl = diaryNetAfterCommission(enteredPnl,
+      diaryNumericValue(document.getElementById("f_commission")?.value)),
     closeInput = document.getElementById("f_close"),
     close = closeInput.value,
     invalidClose = closeInput.validity.badInput || (!!close && !diaryValidClose(close)),
@@ -134,24 +136,24 @@ function journalQuickRefresh(showPrices = false) {
     fixYear.textContent = "Corrigir ano para " + corrected.slice(0, 4);
     fixYear.onclick = () => journalQuickChoice("close", corrected);
   }
-  if (pnl !== null)
+  if (enteredPnl !== null)
     document.getElementById("f_pnl").dataset.resultSign =
-      pnl < 0 ? "loss" : "gain";
+      enteredPnl < 0 ? "loss" : "gain";
   const hint = document.getElementById("journal-result-hint");
   hint.textContent = invalidClose
     ? diaryCloseError
     : pnl === null
       ? "Pode salvar só o print ou as notas. Nenhum resultado será inventado."
-      : `Resultado informado: ${formatAccountMoney(pnl)}. ${!close ? "Escolha o fechamento (ou Agora) para concluir a operação." : review && !review.checked ? "Confira os dados reconhecidos e marque a confirmação do print para incluir no P&L." : "Este resultado entrará nas estatísticas ao salvar."}`;
+      : `${pnl !== enteredPnl ? "Resultado após comissão" : "Resultado informado"}: ${formatAccountMoney(pnl)}. ${!close ? "Escolha o fechamento (ou Agora) para concluir a operação." : review && !review.checked ? "Confira os dados reconhecidos e marque a confirmação do print para incluir no P&L." : "Este resultado entrará nas estatísticas ao salvar."}`;
   form
     .querySelectorAll("[data-result-sign]")
     .forEach((b) =>
       b.setAttribute(
         "aria-pressed",
         String(
-          (pnl === null
+          (enteredPnl === null
             ? document.getElementById("f_pnl").dataset.resultSign
-            : pnl < 0
+            : enteredPnl < 0
               ? "loss"
               : "gain") === b.dataset.resultSign,
         ),
@@ -313,6 +315,8 @@ function journalQuickMount() {
   resultButtons.innerHTML =
     '<button type="button" class="b s" data-result-sign="gain" onclick="journalResultSign(\'gain\')">Ganho</button><button type="button" class="b s" data-result-sign="loss" onclick="journalResultSign(\'loss\')">Perda</button>';
   document.getElementById("f_pnl").after(resultButtons);
+  const commissionEditor = document.getElementById("diary-commission-editor");
+  quick.after(commissionEditor);
   const now = document.createElement("button");
   now.type = "button";
   now.className = "b s";
@@ -331,7 +335,7 @@ function journalQuickMount() {
   hint.id = "journal-result-hint";
   hint.className = "journal-result-hint";
   hint.setAttribute("role", "status");
-  quick.after(hint);
+  commissionEditor.after(hint);
   const prices = document.createElement("details");
   prices.id = "journal-prices";
   prices.className = "journal-prices";

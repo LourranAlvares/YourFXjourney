@@ -80,9 +80,27 @@ const assert = require("node:assert/strict"),
       .click();
     assert.equal(await p.evaluate(() => S.trades.at(-1).pnl), -5.2);
     assert.equal(await p.evaluate(() => S.trades.at(-1).id), id);
+    await p.evaluate(() => edit(null));
+    await p.locator("#f_symbol").fill("GBPUSD");
+    await p.locator("#f_pnl").fill("100");
+    await p.locator("#f_commission").fill("4,50");
+    await p.getByRole("button", { name: "Encerrada agora", exact: true }).click();
+    await p.locator("#dlg").getByRole("button", { name: "Salvar", exact: true }).click();
+    const commissionTrade = await p.evaluate(() => S.trades.at(-1));
+    assert.equal(commissionTrade.pnl, 95.5);
+    assert.equal(commissionTrade.commission, 4.5);
+    await p.evaluate((id) => edit(id), commissionTrade.id);
+    assert.equal(await p.locator("#f_pnl").inputValue(), "100");
+    await p.locator("#dlg").getByRole("button", { name: "Salvar", exact: true }).click();
+    assert.equal(await p.evaluate((id) => S.trades.find((trade) => trade.id === id).pnl, commissionTrade.id), 95.5);
+    await p.evaluate((id) => edit(id), commissionTrade.id);
+    await p.locator("#f_pnl").fill("95.5");
+    await p.locator("#f_commission_included").check();
+    await p.locator("#dlg").getByRole("button", { name: "Salvar", exact: true }).click();
+    assert.equal(await p.evaluate((id) => S.trades.find((trade) => trade.id === id).pnl, commissionTrade.id), 95.5);
     await p.reload();
-    await p.waitForSelector(".smc-home");
-    assert.equal(await p.evaluate(() => S.trades.at(-1).pnl), -5.2);
+    await p.locator('#nav [aria-current="page"][aria-label="Diário de Trading"]').waitFor();
+    assert.equal(await p.evaluate((id) => S.trades.find((trade) => trade.id === id).pnl, id), -5.2);
     const screenshotId = await p.evaluate(() => {
       const draft = mk({ id: "legacy-screenshot", img: [document.createElement("canvas").toDataURL()] });
       S.tradeDrafts.push(draft);
@@ -110,7 +128,7 @@ const assert = require("node:assert/strict"),
     await p.evaluate((id) => edit(id), screenshotId);
     await p.getByRole("button", { name: "Salvar", exact: true }).click();
     await p.reload();
-    await p.waitForSelector(".smc-home");
+    await p.locator('#nav [aria-current="page"][aria-label="Diário de Trading"]').waitFor();
     const recovered = await p.evaluate((id) => S.trades.find((t) => t.id === id), screenshotId);
     assert.equal(recovered.pnl, -20);
     assert.equal(recovered.close, "2026-12-04T13:12");

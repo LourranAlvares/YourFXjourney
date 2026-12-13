@@ -109,3 +109,11 @@ O cadastro mantém primeiro nome e sobrenome separados nos metadados de autentic
 ## Cadastro com limite de e-mail ou destinatário não autorizado
 
 Consulte [REGISTRATION.md](REGISTRATION.md) para configurar SMTP próprio e validar os envios reais. O aplicativo distingue falhas de envio e de autenticação, evita duplicatas e oferece reenvio de confirmação, sem remover a verificação de e-mail.
+
+### Avisos por e-mail
+
+1. No Supabase, execute `community.sql` atualizado e depois `notification-email.sql` no SQL Editor. A fila é separada dos Diários e começa com as novas publicações.
+2. No Resend, verifique o domínio do remetente e gere uma chave de envio. No ambiente do serviço web do Render, configure `SMC_RESEND_API_KEY` e `SMC_NOTIFICATION_FROM` (por exemplo, `SMC Elite <avisos@seu-dominio.example>`). Mantenha `TRADE_ALLOWED_ORIGIN` com a URL do site.
+3. Configure o serviço para ficar disponível continuamente. O servidor precisa estar ativo para processar a fila e verificar os horários de alto impacto, mesmo quando nenhum usuário está com o site aberto. As mensagens vão para os e-mails confirmados dos membros ativos. Valide com uma publicação de teste e confira a entrega no painel do Resend.
+
+O SMTP de autenticação do Supabase continua atendendo os e-mails de cadastro e recuperação.

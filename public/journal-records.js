@@ -79,6 +79,28 @@ async function diaryAddImages(files) {
   }
 }
 addImg = diaryAddImages;
+function diaryTradeCommission(trade) {
+  if (Object.hasOwn(trade, "commission")) return rNumber(trade.commission);
+  const imported = rNumber(trade.costBreakdown?.commission);
+  return imported === null ? null : Math.abs(imported);
+}
+function diaryCommissionTotal(trades) {
+  const known = trades.map(diaryTradeCommission).filter(Number.isFinite);
+  return known.length ? known.reduce((total, cost) => total + cost, 0) : null;
+}
+function diaryCommissionEditor(trade) {
+  const commission = diaryTradeCommission(trade);
+  const included = trade.commissionIncluded ?? (!trade.isNew || !!trade.importSource || !!trade.ext);
+  return `<div id="diary-commission-editor"><label>Comissão (opcional)${S.currency ? " · " + esc(S.currency) : ""}
+    <input id="f_commission" inputmode="decimal" aria-describedby="diary-commission-help" value="${Number.isFinite(commission) ? esc(commission) : ""}" placeholder="Ex. 4,50"></label>
+    <label><input id="f_commission_included" type="checkbox" ${included ? "checked" : ""}>
+    O P&L informado já inclui a comissão</label><small id="diary-commission-help">Informe o total cobrado na abertura e no fechamento.</small></div>`;
+}
+function diaryNetAfterCommission(pnl, commission) {
+  if (pnl === null || !Number.isFinite(commission) || commission < 0 ||
+      document.getElementById("f_commission_included")?.checked) return pnl;
+  return Number((pnl - commission).toFixed(10));
+}
 function diaryReadRecord() {
   const record = { ...cur };
   for (const [key, , type] of FL) {
@@ -97,6 +119,19 @@ function diaryReadRecord() {
         );
       record[key] = parsed;
     } else record[key] = raw;
+  }
+  const commissionInput = document.getElementById("f_commission");
+  if (commissionInput) {
+    const raw = commissionInput.value.trim();
+    const commission = diaryNumericValue(raw);
+    if (raw && (commission === null || commission < 0)) {
+      commissionInput.focus();
+      throw Error("Informe a comissão total como um valor positivo ou deixe o campo vazio.");
+    }
+    record.commission = commission;
+    record.commissionIncluded = document.getElementById("f_commission_included").checked;
+    record.pnlBeforeCommission = !record.commissionIncluded && commission > 0 ? record.pnl : null;
+    record.pnl = diaryNetAfterCommission(record.pnl, commission);
   }
   if (document.getElementById("f_leverage")) {
     const raw = document.getElementById("f_leverage").value;
@@ -224,8 +259,9 @@ function diaryEditPartial(id) {
   cur.draftId = id;
   for (const [key] of FL) {
     const input = document.getElementById("f_" + key);
-    if (input) input.value = cur[key] ?? "";
+    if (input) input.value = (key === "pnl" ? cur.pnlBeforeCommission ?? cur.pnl : cur[key]) ?? "";
   }
+  document.getElementById("diary-commission-editor").outerHTML = diaryCommissionEditor(cur);
   for (const key of ["feelings", "notes", "lesson"])
     document.getElementById("f_" + key).value = cur[key] || "";
   const behavior = document.querySelector("#dlg .behavior-panel");
