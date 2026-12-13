@@ -324,6 +324,16 @@ button.diary-calendar-date[aria-pressed="true"] {
   border-radius: 8px;
 }
 
+.diary-result-fields {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.diary-result-fields #f_commission {
+  width: 100%;
+  box-sizing: border-box;
+}
 #diary-commission-editor {
   display: grid;
   gap: 5px;

@@ -14852,6 +14852,16 @@ button.diary-calendar-date[aria-pressed="true"] {
   border-radius: 8px;
 }
 
+.diary-result-fields {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.diary-result-fields #f_commission {
+  width: 100%;
+  box-sizing: border-box;
+}
 #diary-commission-editor {
   display: grid;
   gap: 5px;
@@ -33028,9 +33038,11 @@ function journalQuickMount() {
   resultButtons.setAttribute("aria-label", "Tipo do resultado");
   resultButtons.innerHTML =
     '<button type="button" class="b s" data-result-sign="gain" onclick="journalResultSign(\'gain\')">Ganho</button><button type="button" class="b s" data-result-sign="loss" onclick="journalResultSign(\'loss\')">Perda</button><button class="b s" type="button" data-result-sign="break" onclick="journalResultSign(\'break\')">Break-even</button>';
-  document.getElementById("f_pnl").after(resultButtons);
-  const commissionEditor = document.getElementById("diary-commission-editor");
-  quick.after(commissionEditor);
+  const pnlLabel = document.getElementById("f_pnl").closest("label");
+  const resultFields = document.createElement("div");
+  resultFields.className = "diary-result-fields";
+  pnlLabel.before(resultFields);
+  resultFields.append(pnlLabel, resultButtons, document.getElementById("diary-commission-editor"));
   const now = document.createElement("button");
   now.type = "button";
   now.className = "b s";
@@ -33049,7 +33061,7 @@ function journalQuickMount() {
   hint.id = "journal-result-hint";
   hint.className = "journal-result-hint";
   hint.setAttribute("role", "status");
-  commissionEditor.after(hint);
+  quick.after(hint);
   const prices = document.createElement("details");
   prices.id = "journal-prices";
   prices.className = "journal-prices";
