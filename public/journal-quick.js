@@ -298,10 +298,10 @@ function journalQuickMount() {
   choices.className = "journal-side-choices";
   choices.setAttribute("role", "group");
   choices.setAttribute("aria-label", "Direção da operação");
-  choices.innerHTML = ["long", "short", ""]
+  choices.innerHTML = ["long", "short"]
     .map(
       (v, i) =>
-        `<button class="b s" type="button" data-side-choice="${v}" onclick="journalQuickChoice('side',this.dataset.sideChoice)">${["Compra", "Venda", "Não sei"][i]}</button>`,
+        `<button class="b s" type="button" data-side-choice="${v}" onclick="journalQuickChoice('side',this.dataset.sideChoice)">${["Compra", "Venda"][i]}</button>`,
     )
     .join("");
   side.after(choices);
