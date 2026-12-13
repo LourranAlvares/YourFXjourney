@@ -120,10 +120,8 @@ function terminalTopbar() {
     innerWidth <= 760
       ? document.body.classList.contains("elite-mobile-nav-open")
       : !terminalCollapsed;
-  const unread = eliteAttentionModel().filter((a) => a.unread).length;
   const menu = `<button class="terminal-icon-button" onclick="terminalToggleNav()" aria-label="${navExpanded ? "Recolher" : "Expandir"} navegação" aria-expanded="${navExpanded}">${terminalIcon("menu")}</button>`;
-  const alerts = `<button class="reference-icon reference-alert ${unread ? "has-alerts" : ""}" onclick="eliteOpenAlerts()" aria-label="Ver pontos de atenção" title="${unread ? unread + " novo(s) alerta(s)" : "Nenhum novo alerta"}">${terminalIcon("alert")}${unread ? `<span class="elite-alert-count" aria-hidden="true">${unread}</span><span class="sr-only" role="status">${unread} novos pontos de atenção nos registros.</span>` : ""}</button>`;
-  return smcWorkspaceTopbar(menu, alerts);
+  return smcWorkspaceTopbar(menu, workspaceNoticeBell());
 }
 setInterval(() => {
   const node = document.getElementById("elite-live-clock");
@@ -182,11 +180,11 @@ function eliteOpenAlerts() {
   if (!d) {
     d = document.createElement("dialog");
     d.id = "elite-alerts-dialog";
-    d.setAttribute("aria-label", "Pontos de atenção");
+    d.setAttribute("aria-label", "Notificações");
     document.body.append(d);
   }
   const alerts = eliteAttentionModel();
-  d.innerHTML = `<div class="section-head"><h2>Pontos de atenção</h2><button class="b s" onclick="document.getElementById('elite-alerts-dialog').close()">Fechar</button></div>${alerts.length ? alerts.map((a) => `<article class="elite-attention-item"><span class="badge">${a.unread ? "Novo" : "Visto"}</span><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><p>${esc(a.action)}</p><button class="b s" data-target="${a.target}" onclick="document.getElementById('elite-alerts-dialog').close();taGo(this.dataset.target)">Revisar ${terminalIcon("arrow")}</button></article>`).join("") : '<p>Nenhum padrão de atenção identificado com os dados avaliados disponíveis.</p><p class="muted-note">Dados insuficientes não comprovam ausência de dificuldades. Registre a execução e confira seu plano.</p>'}<p class="muted-note">Leitura por regras dos últimos registros avaliados. Uma sequência de perdas, por si só, não indica indisciplina ou um problema emocional.</p>${alerts.some((a) => a.unread) ? '<button class="b s" onclick="eliteMarkAttentionSeen()">Marcar como lido</button>' : ""}<p id="elite-attention-message" role="status"></p>`;
+  d.innerHTML = `<div class="section-head"><h2>Notificações</h2><button class="b s" onclick="document.getElementById('elite-alerts-dialog').close()">Fechar</button></div>${workspaceNoticeList()}<h3>Pontos de atenção</h3>${alerts.length ? alerts.map((a) => `<article class="elite-attention-item"><span class="badge">${a.unread ? "Novo" : "Visto"}</span><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p><p>${esc(a.action)}</p><button class="b s" data-target="${a.target}" onclick="document.getElementById('elite-alerts-dialog').close();taGo(this.dataset.target)">Revisar ${terminalIcon("arrow")}</button></article>`).join("") : '<p>Nenhum padrão de atenção identificado com os dados avaliados disponíveis.</p><p class="muted-note">Dados insuficientes não comprovam ausência de dificuldades. Registre a execução e confira seu plano.</p>'}<p class="muted-note">Leitura por regras dos últimos registros avaliados. Uma sequência de perdas, por si só, não indica indisciplina ou um problema emocional.</p>${alerts.some((a) => a.unread) ? '<button class="b s" onclick="eliteMarkAttentionSeen()">Marcar como lido</button>' : ""}<p id="elite-attention-message" role="status"></p>`;
   if (!d.open) d.showModal();
 }
 function eliteMarkAttentionSeen() {

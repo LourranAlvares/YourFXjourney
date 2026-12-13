@@ -220,6 +220,17 @@ begin
     return response;
   end if;
 
+  if operation='notifications' then
+    return coalesce((select jsonb_agg(to_jsonb(recent) order by recent.created_at desc,recent.id desc) from (
+      select s.id,s.title,s.created_at,coalesce(p.community_name,nullif(btrim(p.name),''),s.author_name) as author_name,
+        coalesce(p.role='admin',false) as admin
+      from public.elitex_community_signals s
+      left join public.elitex_profiles p on p.id=s.author_id
+      where s.author_id is distinct from viewer and s.created_at > now()-interval '24 hours'
+      order by s.created_at desc,s.id desc limit 40
+    ) recent),'[]');
+  end if;
+
   if operation='feed' then
     select count(*), count(*) filter (where result_r>0) into total_closed,total_won
       from public.elitex_community_signals where status='finalized' and result_r is not null and closed_at>=now()-interval '7 days';

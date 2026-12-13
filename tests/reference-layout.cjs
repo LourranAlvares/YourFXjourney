@@ -209,7 +209,7 @@ const { chromium } = require("playwright"),
     await p.getByRole("button", { name: "Fechar", exact: true }).click();
     await p.evaluate(() => toggleDashboardMoney());
     await p.evaluate(() => taGo("home"));
-    await p.getByRole("button", { name: "Ver pontos de atenção" }).click();
+    await p.getByRole("button", { name: "Notificações" }).click();
     assert.match(
       await p.locator("#elite-alerts-dialog").innerText(),
       /Nenhum padrão de atenção identificado/,

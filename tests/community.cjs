@@ -119,7 +119,44 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
       }
       return canvas.toDataURL("image/png").split(",")[1];
     });
+    await reader.page.waitForFunction(() =>
+      workspaceNotices.initialized && workspaceNotices.stream?.readyState === EventSource.OPEN);
     assert.equal((await analyst.write({ ...sample, chart: "data:image/png;base64," + chart })).status(), 200);
+    await reader.page.locator("#workspace-notice-toast").getByText(sample.title, { exact: true }).waitFor({ timeout: 8000 });
+    const notifications = await (await reader.get("?action=notifications")).json();
+    assert.equal(notifications[0].id, sample.id);
+    await reader.page.getByRole("button", { name: "Notificações", exact: true }).click();
+    const bellDialog = reader.page.getByRole("dialog", { name: "Notificações" });
+    await bellDialog.getByText(sample.title, { exact: true }).waitFor();
+    await bellDialog.getByRole("button", { name: "Marcar avisos como lidos" }).click();
+    assert.equal(await bellDialog.getByRole("button", { name: "Marcar avisos como lidos" }).count(), 0);
+    await bellDialog.getByRole("button", { name: "Abrir análise", exact: true }).click();
+    await reader.page.getByRole("heading", { name: sample.title, exact: true }).waitFor();
+    assert.equal(new URL(reader.page.url()).searchParams.get("signal"), sample.id);
+    await reader.page.getByRole("button", { name: "Home", exact: true }).click();
+    assert.equal((await (await analyst.get("?action=notifications")).json()).some((item) => item.id === sample.id), false);
+    const countdown = await reader.page.evaluate(() => {
+      const base = Date.now();
+      const time = new Date(base + 15 * 60000).toISOString();
+      workspaceNotices.events = [
+        { id: "calendar-test", time, impact: "high", name: "Inflação", currency: "USD" },
+        { id: "low-test", time, impact: "low", name: "Evento secundário", currency: "USD" },
+      ];
+      const marks = [];
+      for (const minutes of [0, 10, 14]) {
+        workspaceNoticeCalendarTick(base + minutes * 60000);
+        marks.push(document.querySelector("#workspace-news-countdown time").textContent);
+      }
+      workspaceNoticeCalendarTick(base + 15 * 60000);
+      const data = {
+        marks, hidden: document.querySelector("#workspace-news-countdown").hidden,
+        alerts: workspaceNotices.news.filter((item) => item.title === "USD · Inflação").length,
+        lowAlerts: workspaceNotices.news.filter((item) => item.title.includes("secundário")).length,
+      };
+      workspaceNotices.events = [];
+      return data;
+    });
+    assert.deepEqual(countdown, { marks: ["15:00", "05:00", "01:00"], hidden: true, alerts: 3, lowAlerts: 0 });
     await p.getByRole("button", { name: "Minhas Publicações" }).click();
     const post = p.locator(".community-post").filter({ hasText: sample.title });
     await post.getByText("Aguardando configuração", { exact: true }).waitFor();
@@ -179,6 +216,7 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await ownPortrait.waitFor();
     await r.getByRole("button", { name: "Comunidade", exact: true }).click();
     const followedPost = r.locator(".community-post").filter({ hasText: sample.title });
+    await r.evaluate(() => communityLoad());
     const portrait = followedPost.locator(".community-avatar img");
     assert(await portrait.evaluate(async (img) => { await img.decode(); return img.naturalWidth === 144; }));
     await p.getByRole("button", { name: "Editar minha foto" }).click();
@@ -277,14 +315,15 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
         return { centered, clear, fits: document.documentElement.scrollWidth <= innerWidth + 1 };
       });
       assert.deepEqual(layout, { centered: true, clear: true, fits: true }, `Controles em ${width}px`);
-      const badgesFit = await admin.page.locator(".community-workspace").evaluate((root) => {
+      const oversized = await admin.page.locator(".community-workspace").evaluate((root) => {
         const tab = root.querySelector(".community-tabs > button");
-        return [...root.querySelectorAll(".community-post-labels .community-pill")].every((badge) =>
-          badge.offsetHeight <= tab.offsetHeight &&
-          parseFloat(getComputedStyle(badge).fontSize) <= parseFloat(getComputedStyle(tab).fontSize));
+        return [...root.querySelectorAll(".community-post-labels .community-pill")].filter((badge) =>
+          badge.offsetHeight > tab.offsetHeight ||
+          parseFloat(getComputedStyle(badge).fontSize) > parseFloat(getComputedStyle(tab).fontSize))
+          .map((badge) => ({ badge: badge.textContent.trim(), height: badge.offsetHeight, tabHeight: tab.offsetHeight,
+            font: getComputedStyle(badge).fontSize, tabFont: getComputedStyle(tab).fontSize }));
       });
-      assert(badgesFit, `Selos maiores que as abas em ${width}px`);
-
+      assert.deepEqual(oversized, [], `Selos maiores que as abas em ${width}px`);
       if (width === 390) {
         const name = roster.getByRole("button", { name: "Lourran", exact: true }).locator("strong");
         assert(await name.evaluate((node) => node.scrollWidth <= node.clientWidth));

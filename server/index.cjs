@@ -186,6 +186,26 @@ function createApp(options = {}) {
       throw new APIError(400, "invalid_json", "Objeto JSON obrigatório.");
     return result;
   }
+  const communityStreams = new Set();
+  function openCommunityStream(res, viewer) {
+    if ([...communityStreams].filter((stream) => stream.viewer === viewer).length >= 6)
+      throw new APIError(429, "stream_limit", "Já há várias abas recebendo notificações.");
+    res.writeHead(200, {
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-cache, no-transform",
+      "x-accel-buffering": "no",
+    });
+    res.write("retry: 5000\n: connected\n\n");
+    const stream = { res, viewer };
+    communityStreams.add(stream);
+    const heartbeat = setInterval(() => res.write(": heartbeat\n\n"), 20000);
+    const expires = setTimeout(() => res.end(), 5 * 60e3);
+    res.once("close", () => {
+      clearInterval(heartbeat);
+      clearTimeout(expires);
+      communityStreams.delete(stream);
+    });
+  }
   const handler = async (req, res) => {
     res.setHeader("x-content-type-options", "nosniff");
     res.setHeader("referrer-policy", "no-referrer");
@@ -380,13 +400,20 @@ function createApp(options = {}) {
             url.pathname === "/api/community" ? 600 : 120,
             60 * 60e3,
           );
+          if (url.pathname === "/api/community/stream" && req.method === "GET") {
+            openCommunityStream(res, current.user.id);
+            return;
+          }
           if (url.pathname === "/api/community") {
             if (!["GET", "POST"].includes(req.method))
               throw new APIError(405, "method_not_allowed", "Use GET ou POST.");
-            const { result, image } = await cloud.community(
-              current, req.method,
-              req.method === "GET" ? url.searchParams : await body(req, 510000),
-            );
+            const input = req.method === "GET" ? url.searchParams : await body(req, 510000);
+            const { result, image } = await cloud.community(current, req.method, input);
+            if (req.method === "POST" && input.action === "publish" && result?.id) {
+              for (const stream of communityStreams)
+                if (stream.viewer !== current.user.id && !stream.res.writableEnded && !stream.res.writableNeedDrain)
+                  stream.res.write("event: publication\ndata: {}\n\n");
+            }
             if (image) {
               res.setHeader("content-type", image.type);
               res.setHeader("cache-control", "private, no-cache");

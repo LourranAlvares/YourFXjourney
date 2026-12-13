@@ -71,7 +71,7 @@ function readCommand(params) {
   const action = params.get("action") || "feed";
   if (["comments", "chart", "portrait"].includes(action))
     return { action, payload: { id: id(params.get("id")) } };
-  if (["roles", "live", "live_settings", "my_profile"].includes(action)) return { action, payload: {} };
+  if (["roles", "live", "live_settings", "my_profile", "notifications"].includes(action)) return { action, payload: {} };
   choice(action, ["feed"]);
   const optional = (key, parser) => params.get(key) ? parser(params.get(key)) : undefined;
   const offset = Number(params.get("offset") || 0);

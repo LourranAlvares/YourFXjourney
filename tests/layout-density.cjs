@@ -89,7 +89,7 @@ const { chromium } = require("playwright"),
     });
     assert.equal(await p.locator(".elite-alert-count").innerText(), "1");
     await p
-      .getByRole("button", { name: "Ver pontos de atenção", exact: true })
+      .getByRole("button", { name: "Notificações", exact: true })
       .click();
     assert.match(
       await p.locator("#elite-alerts-dialog").innerText(),
