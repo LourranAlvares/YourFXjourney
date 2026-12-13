@@ -93,7 +93,7 @@ function eliteMomentumModel() {
     let j = i;
     while (j >= 0 && pool[j].close === pool[i].close) j--;
     const group = pool.slice(j + 1, i + 1);
-    if (group.some((t) => t.pnl >= 0)) break;
+    if (group.some((t) => tradeOutcome(t) >= 0)) break;
     streak += group.length;
     i = j;
   }

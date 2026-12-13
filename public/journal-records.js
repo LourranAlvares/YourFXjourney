@@ -120,6 +120,8 @@ function diaryReadRecord() {
       record[key] = parsed;
     } else record[key] = raw;
   }
+  if (document.getElementById("f_pnl")?.dataset.breakEven === "true") record.breakEven = true;
+  else delete record.breakEven;
   const commissionInput = document.getElementById("f_commission");
   if (commissionInput) {
     const raw = commissionInput.value.trim();
@@ -261,6 +263,7 @@ function diaryEditPartial(id) {
     const input = document.getElementById("f_" + key);
     if (input) input.value = (key === "pnl" ? cur.pnlBeforeCommission ?? cur.pnl : cur[key]) ?? "";
   }
+  document.getElementById("f_pnl").dataset.breakEven = String(cur.breakEven === true);
   document.getElementById("diary-commission-editor").outerHTML = diaryCommissionEditor(cur);
   for (const key of ["feelings", "notes", "lesson"])
     document.getElementById("f_" + key).value = cur[key] || "";

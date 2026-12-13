@@ -158,7 +158,7 @@ function tradingAccountReportMetrics(directory, from, to) {
     if (trades.length && /^[A-Z]{3}$/.test(currency))
       currencies.set(currency, (currencies.get(currency) || 0) + net);
     count += trades.length;
-    wins += trades.filter((trade) => trade.pnl > 0).length;
+    wins += trades.filter((trade) => tradeOutcome(trade) > 0).length;
     for (const trade of trades) {
       const result = realizedTradeR(trade);
       if (result.value === null || (result.source === "price" && account.data.riskReturn?.includePrices === false)) continue;

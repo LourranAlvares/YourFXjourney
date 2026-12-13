@@ -11,7 +11,7 @@ const html = fs.readFileSync("YourFXjourney.html", "utf8"),
   };
 vm.createContext(ctx);
 vm.runInContext(
-  html.slice(html.indexOf("function st(ts)"), html.indexOf("function grp(")),
+  html.slice(html.indexOf("function tradeOutcome("), html.indexOf("function grp(")),
   ctx,
 );
 const trade = (id, pnl, date = "2026-10-10", risk = 100) => ({

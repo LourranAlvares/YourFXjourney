@@ -421,7 +421,7 @@
         : null;
     let currentStreak = { kind: "break", n: 0 };
     for (const t of rows) {
-      const kind = t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : "break";
+      const kind = t.breakEven ? "break" : t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : "break";
       currentStreak =
         kind === "break"
           ? { kind, n: 0 }
@@ -437,7 +437,7 @@
     }
     const afterLoss =
         ids.length <= 1
-          ? rows.filter((t, i) => i > 0 && rows[i - 1].pnl < 0)
+          ? rows.filter((t, i) => i > 0 && !rows[i - 1].breakEven && rows[i - 1].pnl < 0)
           : [],
       within = process.checked.filter((x) => x.c.plan === true).map((x) => x.t),
       outside = process.checked

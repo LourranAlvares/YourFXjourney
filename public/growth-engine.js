@@ -305,7 +305,7 @@
             const close = instant(t.close, zone);
             return (
               close &&
-              t.pnl < 0 &&
+              !t.breakEven && t.pnl < 0 &&
               Date.parse(l.at) >= Date.parse(close) &&
               Date.parse(l.at) - Date.parse(close) <= 30 * 60000
             );

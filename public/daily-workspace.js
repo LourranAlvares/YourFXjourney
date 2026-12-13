@@ -431,7 +431,7 @@ function performanceTradeR(trade) {
 }
 
 function averageWinningTradeR(results) {
-  const wins = results.filter(({ pnl, value }) => pnl > 0 && value !== null);
+  const wins = results.filter(({ pnl, value, breakEven }) => !breakEven && pnl > 0 && value !== null);
   const total = wins.reduce((sum, { value }) => sum + value, 0);
   return { knownWins: wins.length, avgWinR: wins.length ? total / wins.length : null };
 }
@@ -451,7 +451,7 @@ function taDailyWeekStats() {
     process = typeof panelProcess === "function" ? panelProcess(current) : insProcess(current);
   function risk(rows) {
     const results = rows.slice().sort((a, b) => a.close.localeCompare(b.close))
-      .map((t) => ({ ...performanceTradeR(t), pnl: t.pnl, estimatedPnl: t.est === true }))
+      .map((t) => ({ ...performanceTradeR(t), pnl: t.pnl, breakEven: t.breakEven, estimatedPnl: t.est === true }))
       .filter((r) => r.value !== null);
     let total = 0;
     const curve = results.map((r) => total += r.value);

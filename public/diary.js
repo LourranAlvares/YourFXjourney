@@ -75,7 +75,7 @@ function diaryRows(universe = insUniverse(), range = diaryRange()) {
     if (range && (date < range.from || date > range.to)) return false;
     if (symbol && trade.symbol !== symbol) return false;
     if (side && (side === "unknown" ? ["long", "short"].includes(trade.side) : trade.side !== side)) return false;
-    if (outcome && Math.sign(trade.pnl) !== Number(outcome)) return false;
+    if (outcome && tradeOutcome(trade) !== Number(outcome)) return false;
     if (!query) return true;
     return diarySearchText([trade.symbol, date, trade.strategy, trade.setup,
       trade.notes, trade.feelings, trade.lesson, trade.emotion].join(" ")).includes(query);
@@ -83,11 +83,11 @@ function diaryRows(universe = insUniverse(), range = diaryRange()) {
 }
 function diaryStats(rows) {
   const totals = st(rows);
-  const results = rows.map((trade) => ({ pnl: trade.pnl, value: performanceTradeR(trade).value }))
+  const results = rows.map((trade) => ({ pnl: tradeOutcome(trade), value: performanceTradeR(trade).value }))
     .filter(({ value }) => value !== null);
   const netR = results.reduce((sum, { value }) => sum + value, 0);
-  const direction = Math.sign(rows[0]?.pnl ?? 0);
-  const firstDifferent = direction ? rows.findIndex((t) => Math.sign(t.pnl) !== direction) : 0;
+  const direction = tradeOutcome(rows[0]);
+  const firstDifferent = direction ? rows.findIndex((t) => tradeOutcome(t) !== direction) : 0;
   const streak = firstDifferent < 0 ? rows.length : firstDifferent;
   return { totals, known: results.length, netR, ...averageWinningTradeR(results), direction, streak };
 }
@@ -202,7 +202,7 @@ function diaryCard(t) {
     image = (t.img || []).find((src) =>
       /^data:image\/(png|jpeg|webp|gif);base64,/.test(src),
     );
-  return `<article class="card diary-entry">${image ? `<img class="diary-cover" src="${esc(image)}" alt="Print da operação ${esc(t.symbol)}" loading="lazy">` : '<div class="diary-no-print">Sem print · adicione ao revisar</div>'}<div class="section-head"><h3>${esc(t.symbol)}</h3><b class="${cl(t.pnl)}">${money(t.pnl)}${t.est ? " *" : ""}</b></div><small>${esc(t.close.replace("T", " "))} · ${t.side === "long" ? "Compra" : t.side === "short" ? "Venda" : "Lado não informado"}</small><div class="diary-tags"><span class="badge" title="${esc(r.reason)}">${shareR(r.value)}</span> ${rNumber(t.plannedRR) > 0 ? `<span class="badge">Alvo planejado ${esc(t.plannedRR)}R</span>` : ""} ${t.emotion ? `<span class="badge">${esc(t.emotion)}</span>` : ""}${commission !== null ? `<span class="badge">Comissão ${money(commission)}</span>` : ""}</div><div class="diary-preview">${[
+  return `<article class="card diary-entry">${image ? `<img class="diary-cover" src="${esc(image)}" alt="Print da operação ${esc(t.symbol)}" loading="lazy">` : '<div class="diary-no-print">Sem print · adicione ao revisar</div>'}<div class="section-head"><h3>${esc(t.symbol)}</h3><b class="${cl(t.pnl)}">${money(t.pnl)}${t.est ? " *" : ""}</b></div><small>${esc(t.close.replace("T", " "))} · ${t.side === "long" ? "Compra" : t.side === "short" ? "Venda" : "Lado não informado"}</small><div class="diary-tags">${tradeOutcome(t) === 0 ? '<span class="badge">Break-even</span>' : ""}<span class="badge" title="${esc(r.reason)}">${shareR(r.value)}</span> ${rNumber(t.plannedRR) > 0 ? `<span class="badge">Alvo planejado ${esc(t.plannedRR)}R</span>` : ""} ${t.emotion ? `<span class="badge">${esc(t.emotion)}</span>` : ""}${commission !== null ? `<span class="badge">Comissão ${money(commission)}</span>` : ""}</div><div class="diary-preview">${[
     ["Motivo", t.notes],
     ["Como me senti", t.feelings],
     ["Aprendizado", t.lesson],

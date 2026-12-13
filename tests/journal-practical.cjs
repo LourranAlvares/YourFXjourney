@@ -101,6 +101,21 @@ const assert = require("node:assert/strict"),
     await p.reload();
     await p.locator('#nav [aria-current="page"][aria-label="Diário de Trading"]').waitFor();
     assert.equal(await p.evaluate((id) => S.trades.find((trade) => trade.id === id).pnl, id), -5.2);
+    await p.evaluate(() => edit(null));
+    await p.locator("#f_symbol").fill("EURJPY");
+    await p.locator("#f_pnl").fill("0,30");
+    await p.getByRole("button", { name: "Break-even", exact: true }).click();
+    await p.getByRole("button", { name: "Encerrada agora", exact: true }).click();
+    await p.locator("#dlg").getByRole("button", { name: "Salvar", exact: true }).click();
+    const breakeven = await p.evaluate(() => {
+      const trade = S.trades.find((item) => item.symbol === "EURJPY");
+      const { n, w, l, net } = st([trade]);
+      return { id: trade.id, n, w, l, net };
+    });
+    assert.deepEqual({ ...breakeven, id: undefined }, { id: undefined, n: 1, w: 0, l: 0, net: 0.3 });
+    await p.evaluate((id) => edit(id), breakeven.id);
+    assert.equal(await p.getByRole("button", { name: "Break-even", exact: true }).getAttribute("aria-pressed"), "true");
+    await p.locator("#dlg").getByRole("button", { name: "Cancelar", exact: true }).click();
     const screenshotId = await p.evaluate(() => {
       const draft = mk({ id: "legacy-screenshot", img: [document.createElement("canvas").toDataURL()] });
       S.tradeDrafts.push(draft);

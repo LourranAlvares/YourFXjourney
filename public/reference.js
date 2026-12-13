@@ -437,7 +437,7 @@ function eliteAnalysisCoachModel(rows) {
     chronological = [...rows].sort((a, b) =>
       String(b.close).localeCompare(String(a.close)),
     ),
-    streak = chronological.findIndex((t) => t.pnl >= 0),
+    streak = chronological.findIndex((t) => tradeOutcome(t) >= 0),
     losses = streak < 0 ? chronological.length : streak,
     describe = (g) =>
       `${g.name}: ${g.net.toFixed(2)} ${S.currency || "(moeda não definida)"}, ${g.n} trade(s). ${g.n < 10 ? "Amostra pequena; não conclua um padrão." : "Comparação descritiva, sem previsão de retorno."}`,

@@ -61,8 +61,10 @@ function journalPriceInput(event) {
 function journalResultSign(sign) {
   const input = document.getElementById("f_pnl"),
     value = diaryNumericValue(input.value);
+  input.dataset.breakEven = String(sign === "break");
   input.dataset.resultSign = sign;
-  if (value !== null)
+  if (sign === "break" && !input.value.trim()) input.value = "0";
+  if (sign !== "break" && value !== null)
     input.value = String((sign === "loss" ? -1 : 1) * Math.abs(value));
   input.focus();
   journalQuickRefresh();
@@ -117,7 +119,9 @@ function journalQuickRefresh(showPrices = false) {
     reviewInput = document.getElementById("shot-reviewed");
   if (confirmation && reviewInput)
     confirmation.append(reviewInput.closest("label"));
-  const enteredPnl = diaryNumericValue(document.getElementById("f_pnl")?.value),
+  const pnlInput = document.getElementById("f_pnl"),
+    breakEven = pnlInput.dataset.breakEven === "true",
+    enteredPnl = diaryNumericValue(pnlInput.value),
     pnl = diaryNetAfterCommission(enteredPnl,
       diaryNumericValue(document.getElementById("f_commission")?.value)),
     closeInput = document.getElementById("f_close"),
@@ -136,27 +140,20 @@ function journalQuickRefresh(showPrices = false) {
     fixYear.textContent = "Corrigir ano para " + corrected.slice(0, 4);
     fixYear.onclick = () => journalQuickChoice("close", corrected);
   }
-  if (enteredPnl !== null)
-    document.getElementById("f_pnl").dataset.resultSign =
-      enteredPnl < 0 ? "loss" : "gain";
+  if (enteredPnl !== null && !breakEven)
+    pnlInput.dataset.resultSign = enteredPnl < 0 ? "loss" : enteredPnl > 0 ? "gain" : "break";
   const hint = document.getElementById("journal-result-hint");
   hint.textContent = invalidClose
     ? diaryCloseError
     : pnl === null
       ? "Pode salvar só o print ou as notas. Nenhum resultado será inventado."
-      : `${pnl !== enteredPnl ? "Resultado após comissão" : "Resultado informado"}: ${formatAccountMoney(pnl)}. ${!close ? "Escolha o fechamento (ou Agora) para concluir a operação." : review && !review.checked ? "Confira os dados reconhecidos e marque a confirmação do print para incluir no P&L." : "Este resultado entrará nas estatísticas ao salvar."}`;
+      : `${breakEven ? "Break-even · P&L registrado" : pnl !== enteredPnl ? "Resultado após comissão" : "Resultado informado"}: ${formatAccountMoney(pnl)}. ${!close ? "Escolha o fechamento (ou Agora) para concluir a operação." : review && !review.checked ? "Confira os dados reconhecidos e marque a confirmação do print para incluir no P&L." : "Este resultado entrará nas estatísticas ao salvar."}`;
   form
     .querySelectorAll("[data-result-sign]")
     .forEach((b) =>
       b.setAttribute(
         "aria-pressed",
-        String(
-          (enteredPnl === null
-            ? document.getElementById("f_pnl").dataset.resultSign
-            : enteredPnl < 0
-              ? "loss"
-              : "gain") === b.dataset.resultSign,
-        ),
+        String((breakEven ? "break" : pnlInput.dataset.resultSign) === b.dataset.resultSign),
       ),
     );
   const suggestion = document.getElementById("journal-suggest-risk");
@@ -313,7 +310,7 @@ function journalQuickMount() {
   resultButtons.setAttribute("role", "group");
   resultButtons.setAttribute("aria-label", "Tipo do resultado");
   resultButtons.innerHTML =
-    '<button type="button" class="b s" data-result-sign="gain" onclick="journalResultSign(\'gain\')">Ganho</button><button type="button" class="b s" data-result-sign="loss" onclick="journalResultSign(\'loss\')">Perda</button>';
+    '<button type="button" class="b s" data-result-sign="gain" onclick="journalResultSign(\'gain\')">Ganho</button><button type="button" class="b s" data-result-sign="loss" onclick="journalResultSign(\'loss\')">Perda</button><button class="b s" type="button" data-result-sign="break" onclick="journalResultSign(\'break\')">Break-even</button>';
   document.getElementById("f_pnl").after(resultButtons);
   const commissionEditor = document.getElementById("diary-commission-editor");
   quick.after(commissionEditor);

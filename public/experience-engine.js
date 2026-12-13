@@ -146,10 +146,10 @@
           principles.consistency,
         );
       let streak = 0,
-        sign = latest.pnl > 0 ? 1 : latest.pnl < 0 ? -1 : 0;
+        sign = latest.breakEven ? 0 : Math.sign(latest.pnl);
       for (
         let i = rows.length - 1;
-        i >= 0 && sign && Math.sign(rows[i].pnl) === sign;
+        i >= 0 && sign && !rows[i].breakEven && Math.sign(rows[i].pnl) === sign;
         i--
       )
         streak++;

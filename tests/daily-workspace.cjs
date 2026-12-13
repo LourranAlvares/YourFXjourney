@@ -108,7 +108,7 @@ const profile = {
   };
 vm.createContext(ctx);
 vm.runInContext(
-  html.slice(html.indexOf("function st(ts)"), html.indexOf("function grp(")),
+  html.slice(html.indexOf("function tradeOutcome("), html.indexOf("function grp(")),
   ctx,
 );
 vm.runInContext(

@@ -424,7 +424,7 @@ function panelEfficiency(m) {
         "Maior ganho",
         panelMoney(
           s.w
-            ? Math.max(...m.rows.filter((t) => t.pnl > 0).map((t) => t.pnl))
+            ? Math.max(...m.rows.filter((t) => tradeOutcome(t) > 0).map((t) => t.pnl))
             : null,
           m,
         ),
@@ -433,7 +433,7 @@ function panelEfficiency(m) {
         "Maior perda",
         panelMoney(
           s.l
-            ? Math.min(...m.rows.filter((t) => t.pnl < 0).map((t) => t.pnl))
+            ? Math.min(...m.rows.filter((t) => tradeOutcome(t) < 0).map((t) => t.pnl))
             : null,
           m,
         ),
