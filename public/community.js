@@ -87,6 +87,8 @@ function communityInitialLink() {
   }
 }
 function vCommunity() {
+  if (CLOUD_BOOT && communityProfileTarget() && !communitySignalFromUrl())
+    return '<section class="card smc-public-profile-page" aria-label="Perfil na Comunidade"><div class="section-head"><h2>Perfil na Comunidade</h2><button class="b s" type="button" onclick="taGo(&quot;community&quot;)">Voltar à Comunidade</button></div><p data-profile-loading role="status">Carregando perfil…</p></section>';
   return `<section class="community-workspace" aria-label="Comunidade SMC Elite">${communityContent()}</section>`;
 }
 function communityContent() {
@@ -121,8 +123,8 @@ function communityWorkspace(data) {
     ? ["pending", "active"].map((status) => `<section><h2 class="community-group-title">${communityStatuses[status]}</h2>${cards(posts.filter((p) => p.status === status))}</section>`).join("")
     : cards(posts);
   return `${analysts.length ? `<div class="community-analysts" aria-label="Analistas da comunidade">${analysts.map((person) =>
-    `<button class="b s ${person.admin && !community.filters.analyst ? "community-analyst-featured" : ""}" aria-pressed="${community.filters.analyst === person.id}" aria-label="${esc(person.name)}" ${person.online ? 'aria-description="Online"' : ""} title="${esc(person.name)}${person.online ? " · Online" : ""}" data-id="${esc(person.id)}" onclick="communitySelectAnalyst(this.dataset.id)">
-      ${communityAvatar(person.name, person.id, person.portrait, person.online)}<strong>${esc(person.name.split(/\s+/u)[0])}</strong></button>`).join("")}</div>` : ""}
+    `<button class="b s ${person.admin && !community.filters.analyst ? "community-analyst-featured" : ""}" aria-pressed="${community.filters.analyst === person.id}" aria-label="${esc(person.name)}" ${person.online ? 'aria-description="Online"' : ""} title="${esc(person.name)}${person.online ? " · Online" : ""}" data-id="${esc(person.id)}" onclick="communityOpenPublicProfile(this.dataset.id)">
+      ${communityAvatar(person.name, person.id, person.portrait, person.online)}<span class="profile-roster-name"><strong>${esc(person.name.split(/\s+/u)[0])}</strong>${person.username ? `<small>@${esc(person.username)}</small>` : ""}</span></button>`).join("")}</div>` : ""}
     <div class="community-columns">
       <aside class="community-sidebar">${communitySidebar(analysts, summary)}</aside>
       <section class="community-feed" aria-label="Análises da comunidade">
@@ -179,9 +181,9 @@ function communityAnalysisPlan(post) {
 }
 function communityCommentItem(comment) {
   return `<article class="community-comment">
-    ${communityAvatar(comment.author_name)}
     <div class="community-comment-content">
-      <div class="community-comment-meta"><strong>${esc(comment.author_name)}</strong>
+      <div class="community-comment-meta">${communityIdentity({name:comment.author_name,id:comment.author_id,
+        username:comment.username,portrait:comment.portrait,official:comment.official}, true)}
         <time datetime="${esc(comment.created_at)}">${esc(communityDateTime(comment.created_at))}</time></div>
       <p>${esc(comment.message)}</p>
       ${comment.canDelete ? `<button class="b s community-delete-action community-comment-delete" type="button"
@@ -219,9 +221,9 @@ function communityCard(post, viewer, online) {
   ];
   return `<article class="card community-post" data-id="${id}">
     <div class="community-post-media">
-      <div class="community-author">${communityAvatar(post.author_name, post.author_id, post.portrait, online)}<div>
-        <strong>${author}</strong>
-        <time datetime="${esc(post.created_at)}">Publicada em ${esc(communityDateTime(post.created_at))}</time></div></div>
+      <div class="community-author">${communityIdentity({name:post.author_name,id:post.author_id,
+        username:post.username,portrait:post.portrait,official:post.official}, true, online)}
+        <time datetime="${esc(post.created_at)}">Publicada em ${esc(communityDateTime(post.created_at))}</time></div>
       ${chart}
     </div>
     <div class="community-post-main">
@@ -269,6 +271,14 @@ function communityPaint() {
 }
 function communityAfterRender() {
   if (!CLOUD_BOOT || tab !== "community") return;
+  const profilePage = document.querySelector(".smc-public-profile-page");
+  if (profilePage) {
+    if (!profilePage.dataset.requested) {
+      profilePage.dataset.requested = "true";
+      void communityOpenPublicProfile(communityProfileTarget(), profilePage);
+    }
+    return;
+  }
   const owner = eliteCloud.user?.id;
   if (!owner) return;
   communityRefreshLive();
@@ -647,7 +657,7 @@ function communityPortraitEditor(form) {
     }
   };
 }
-async function communityOpenProfile() {
+async function communityOpenLegacyProfile() {
   const dialog = communityDialog("Perfil", '<p role="status">Carregando perfil…</p>');
   const loading = dialog.querySelector("p");
   try {
@@ -656,7 +666,7 @@ async function communityOpenProfile() {
     loading.outerHTML = `<form class="community-form">
       ${communityAvatar(profile.name || eliteCloud.user.name, profile.id, profile.portrait)}
       <label>Nome público<input name="name" maxlength="80" value="${esc(profile.name || "")}" placeholder="${esc(eliteCloud.user.name || "")}"></label>
-      <label>Bio<textarea name="bio" maxlength="500" rows="4">${esc(profile.bio)}</textarea></label>
+      <label>Bio<textarea name="bio" maxlength="300" rows="4">${esc(profile.bio)}</textarea></label>
       <label>Foto opcional<input name="portrait" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <div ${profile.portrait ? "" : "hidden"}><label><input type="checkbox" name="removePhoto"> Remover foto atual</label></div>
       <button class="b" type="submit">Salvar perfil</button><p class="community-form-status" role="status"></p>

@@ -43,6 +43,9 @@ async function eliteCloudLoadAccounts(offset = smcAdmin.offset) {
       smcAdmin.communityAnalysts = null;
       smcAdmin.communityError = error.code === "community_schema_missing" ? "migration" : error.message;
     }
+    try {
+      smcAdmin.profileRoles = new Map((await taApi("/api/community?action=profile_roles")).map((row) => [row.id, row]));
+    } catch { smcAdmin.profileRoles = null; }
     eliteCloud.adminRows = result.accounts;
     smcAdmin.ready = result.ready;
     smcAdmin.more = result.hasMore;
@@ -82,11 +85,39 @@ function vCloudAdmin() {
             }[u.status],
         self = u.role === "admin",
         analyst = smcAdmin.communityAnalysts?.has(u.id);
-      return `<article class="card smc-admin-user" data-account-search="${esc((u.name + " " + u.email).toLowerCase())}"><div class="section-head"><div><h3>${esc(u.name || "Sem nome")}</h3><p>${esc(u.email)}</p></div><span class="badge">${self ? "Administradora" : (u.status === "active" && !expired ? "✓ " : "") + state}</span></div><dl><div><dt>Cadastro</dt><dd>${esc(smcDate(u.created_at))}</dd></div><div><dt>Plano</dt><dd>${self ? "Administração" : smcPlan(u.access?.plan)}</dd></div><div><dt>Vencimento</dt><dd>${self ? "Não se aplica" : esc(smcDate(u.access?.expires_at))}</dd></div></dl><div class="cloud-account-actions">${self ? '<span class="badge">Conta protegida</span>' : `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminEdit(this.dataset.id${u.status !== "active" || expired ? ",'active'" : ""})">${u.status === "active" && !expired ? "Configurar acesso" : expired ? "Renovar acesso" : "Liberar acesso"}</button>${smcAdmin.communityAnalysts ? `<button class="b s" type="button" data-id="${esc(u.id)}" aria-pressed="${analyst}" onclick="smcAdminToggleAnalyst(this)" ${smcAdmin.saving || (!analyst && (u.status !== "active" || expired)) ? "disabled" : ""}>${analyst ? "Revogar acesso de analista" : "Autorizar analista"}</button>` : ""}${smcAdmin.ready ? `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminAudit(this.dataset.id)">Auditoria</button>` : `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminLegacy(this.dataset.id,'blocked')" ${smcAdmin.saving ? "disabled" : ""}>Bloquear</button>`}`}</div></article>`;
+      return `<article class="card smc-admin-user" data-account-search="${esc((u.name + " " + u.email).toLowerCase())}"><div class="section-head"><div><h3>${esc(u.name || "Sem nome")}</h3><p>${esc(u.email)}</p></div><span class="badge">${self ? "Administradora" : (u.status === "active" && !expired ? "✓ " : "") + state}</span></div><dl><div><dt>Cadastro</dt><dd>${esc(smcDate(u.created_at))}</dd></div><div><dt>Plano</dt><dd>${self ? "Administração" : smcPlan(u.access?.plan)}</dd></div><div><dt>Vencimento</dt><dd>${self ? "Não se aplica" : esc(smcDate(u.access?.expires_at))}</dd></div></dl><div class="cloud-account-actions">${self ? '<span class="badge">Conta protegida</span>' : `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminEdit(this.dataset.id${u.status !== "active" || expired ? ",'active'" : ""})">${u.status === "active" && !expired ? "Configurar acesso" : expired ? "Renovar acesso" : "Liberar acesso"}</button>${smcAdmin.communityAnalysts ? `<button class="b s" type="button" data-id="${esc(u.id)}" aria-pressed="${analyst}" onclick="smcAdminToggleAnalyst(this)" ${smcAdmin.saving || (!analyst && (u.status !== "active" || expired)) ? "disabled" : ""}>${analyst ? "Revogar acesso de analista" : "Autorizar analista"}</button>` : ""}${smcAdminProfileRoleButtons(u.id)}${smcAdmin.ready ? `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminAudit(this.dataset.id)">Auditoria</button>` : `<button class="b s" data-id="${esc(u.id)}" onclick="smcAdminLegacy(this.dataset.id,'blocked')" ${smcAdmin.saving ? "disabled" : ""}>Bloquear</button>`}`}</div></article>`;
     })
     .join(
       "",
     )}</div><div class="cloud-account-actions"><button class="b s" onclick="eliteCloudLoadAccounts(smcAdmin.offset-100)" ${smcAdmin.offset === 0 || eliteCloud.adminPending ? "disabled" : ""}>Anterior</button><span>Página ${Math.floor(smcAdmin.offset / 100) + 1}</span><button class="b s" onclick="eliteCloudLoadAccounts(smcAdmin.offset+100)" ${!smcAdmin.more || eliteCloud.adminPending ? "disabled" : ""}>Próxima</button></div>`;
+}
+function smcAdminProfileRoleButtons(id) {
+  if (!smcAdmin.profileRoles) return "";
+  const row = smcAdmin.profileRoles.get(id) || {};
+  return [["mentor", "Mentor"], ["student", "Aluno"]].map(([role, label]) =>
+    `<button class="b s" type="button" data-id="${esc(id)}" data-role="${role}" aria-pressed="${!!row[role]}"
+       onclick="smcAdminToggleProfileRole(this)">${row[role] ? "Remover " : "Atribuir "}${label}</button>`).join("");
+}
+async function smcAdminToggleProfileRole(button) {
+  if (smcAdmin.saving || !smcAdmin.profileRoles) return;
+  const analyst = button.dataset.id;
+  const role = button.dataset.role;
+  const row = smcAdmin.profileRoles.get(analyst) || {};
+  const enabled = !row[role];
+  smcAdmin.saving = true;
+  button.disabled = true;
+  try {
+    const result = await communityPost({ action: "grant_profile_role", analyst, role, enabled });
+    if (!result?.ok) throw Error("O servidor não confirmou a alteração.");
+    smcAdmin.profileRoles.set(analyst, { ...row, [role]: enabled });
+    smcAdmin.notice = "Papel atualizado.";
+    smcAdmin.communityError = "";
+  } catch (error) {
+    smcAdmin.communityError = error.message;
+  } finally {
+    smcAdmin.saving = false;
+    if (tab === "admin") R();
+  }
 }
 async function smcAdminToggleAnalyst(button) {
   if (smcAdmin.saving || !smcAdmin.communityAnalysts) return;

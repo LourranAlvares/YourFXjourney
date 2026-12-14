@@ -55,6 +55,7 @@ function smcWorkspaceProfile() {
     <p>${esc(taProfile().name || "Trader")} · ${esc(eliteConnectionLabel())}</p>
     <p><time id="elite-live-clock">${eliteClockText()}</time> · ${esc(taProfile().timezone)}</p>
     <div class="row">${accountCurrencyControl()}
+      ${CLOUD_BOOT ? '<button class="b s" type="button" onclick="communityOpenProfile()">Editar Perfil</button>' : ""}
       <button class="b s" type="button" onclick="tradingAccountsDialog()">Contas</button>
       <button class="b s" type="button" aria-pressed="${eliteContrast}" onclick="eliteToggleContrast();smcWorkspaceProfile()">Alternar contraste</button>
       <button class="b s" onclick="this.closest('dialog').close();taGo('settings')">Configurações</button>

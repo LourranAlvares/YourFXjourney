@@ -107,6 +107,11 @@ function taRememberTab() {
 function taGo(next) {
   const changed = tab !== next;
   if (changed && tab === "community") communityClearTarget();
+  if (tab === "community" && communityProfileTarget()) {
+    const url = new URL(location.href);
+    url.searchParams.delete("profile");
+    history.replaceState(null, "", url);
+  }
   tab = next;
   taRememberTab();
   R();

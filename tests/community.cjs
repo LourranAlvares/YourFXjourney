@@ -163,6 +163,9 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     const id = await post.getAttribute("data-id");
     assert.equal((await analyst.write({ action: "presence" })).status(), 200);
     const initialFeed = await (await reader.get()).json();
+    const publicAnalyst = await (await reader.get("?action=public_profile&id=" + fixture.a.id)).json();
+    assert.equal(publicAnalyst.official, true);
+    assert.equal(publicAnalyst.analyses[0].id, id);
     assert.equal(initialFeed.analysts.find((person) => person.id === fixture.a.id).online, true);
     await db.query("update public.elitex_community_presence set seen_at=now()-interval '6 minutes' where user_id=$1", [fixture.a.id]);
     const expiredFeed = await (await reader.get()).json();
@@ -462,6 +465,67 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     await account.getByRole("button", { name: "Autorizar analista" }).waitFor();
     assert.equal((await analyst.write({ ...sample, id: randomUUID() })).status(), 403);
     assert.equal((await (await reader.get("?view=closed")).json()).posts.length, 2);
+    await r.setViewportSize({ width: 1280, height: 900 });
+    await r.getByRole("button", { name: "Perfil e preferências" }).click();
+    await r.getByRole("button", { name: "Editar Perfil", exact: true }).click();
+    const editor = r.getByRole("dialog", { name: "Editar Perfil", exact: true });
+    await editor.getByLabel("Nome de exibição").fill("Trader B");
+    await editor.getByLabel("Nome de usuário").fill("Trader_B");
+    await editor.getByLabel("Biografia (opcional)").fill("Perfil de teste");
+    await editor.getByLabel("País (opcional)").fill("Brasil");
+    await editor.getByLabel("Cidade (opcional)").fill("Cidade privada");
+    await editor.getByLabel("Data de nascimento (opcional)").fill("1990-04-07");
+    await editor.getByLabel("Nível de experiência").selectOption("Intermediário");
+    await editor.getByRole("checkbox", { name: "Forex", exact: true }).check();
+    await editor.getByRole("checkbox", { name: "Índices", exact: true }).check();
+    await editor.getByRole("checkbox", { name: "País", exact: true }).check();
+    await editor.getByRole("checkbox", { name: "Experiência no trading", exact: true }).check();
+    await editor.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+    await editor.getByText("Perfil salvo.", { exact: true }).waitFor();
+    const own = await (await reader.get("?action=my_profile")).json();
+    assert.equal(own.username, "trader_b");
+    assert.equal(own.details.birthDate, "1990-04-07");
+    const publicReader = await (await analyst.get("?action=public_profile&username=TRADER_B")).json();
+    assert.equal(publicReader.country, "Brasil");
+    assert.equal(publicReader.city, null);
+    assert.equal(publicReader.birthday, null);
+    assert.deepEqual(publicReader.trading.markets, ["Forex", "Índices"]);
+    assert.equal(publicReader.details, undefined);
+    assert.equal((await (await analyst.get("?action=my_profile&id=" + fixture.b.id)).json()).id, fixture.a.id);
+    assert.equal((await analyst.write({ action: "save_profile", name: "Outro", username: "TRADER_B", bio: "", details: {} })).status(), 409);
+    assert.equal((await reader.write({ action: "grant_profile_role", analyst: fixture.b.id, role: "mentor", enabled: true })).status(), 403);
+    assert.equal((await admin.write({ action: "grant_profile_role", analyst: fixture.b.id, role: "mentor", enabled: true })).status(), 200);
+    const certificateId = "SMC-" + randomUUID().toUpperCase();
+    await db.query("insert into public.elitex_workspaces(user_id,data) values($1,$2::jsonb) on conflict(user_id) do update set data=excluded.data", [
+      fixture.b.id, JSON.stringify({ trades: [], strats: [], reviews: {}, growth: { certificates: [
+        { id: certificateId, status: "valid", description: "Certificado público", issuedAt: "2026-12-01", holderName: "Nome privado" },
+      ] } }),
+    ]);
+    assert.equal((await reader.write({ action: "save_profile", name: own.name, username: own.username, bio: own.bio,
+      details: { ...own.details, privacy: { ...own.details.privacy, birthday: true, portrait: false }, certificates: [certificateId] },
+      portrait: profilePhoto })).status(), 200);
+    assert.equal((await analyst.get("?action=portrait&id=" + fixture.b.id)).status(), 404);
+    const shared = await (await analyst.get("?action=public_profile&username=trader_b")).json();
+    assert.equal(shared.birthday, "04-07");
+    assert.equal(shared.portrait, null);
+    assert.equal(shared.activity, false);
+    assert.equal(shared.mentor, true);
+    assert.deepEqual(shared.achievements, [{ title: "Certificado público", issuedAt: "2026-12-01" }]);
+    assert.equal(JSON.stringify(shared).includes("1990"), false);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(origin + "/?profile=trader_b");
+    const profilePage = p.getByRole("region", { name: "Perfil na Comunidade" });
+    await profilePage.getByRole("heading", { name: "Trader B", exact: true }).waitFor();
+    await profilePage.getByRole("button", { name: "Seguir", exact: true }).click();
+    await profilePage.getByRole("button", { name: "Seguindo", exact: true }).waitFor();
+    await p.reload();
+    await profilePage.getByRole("button", { name: "Seguindo", exact: true }).waitFor();
+    await profilePage.getByRole("button", { name: "Conquistas", exact: true }).click();
+    await profilePage.getByText("Certificado público", { exact: true }).waitFor();
+    for (const width of [320, 390, 768, 1280]) {
+      await p.setViewportSize({ width, height: 900 });
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Perfil em ${width}px`);
+    }
     assert.deepEqual(errors, []);
     console.log("PASS Comunidade: migração PostgreSQL, contas, permissões, CSRF, publicação, gráfico, filtros, layouts, seguidores, reações, comentários, link e resultados.");
   } finally {

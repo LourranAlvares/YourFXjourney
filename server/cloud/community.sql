@@ -5,6 +5,13 @@ alter table public.elitex_profiles
 -- Apply after schema.sql. Community data is separate from private workspaces.
 alter table public.elitex_profiles add column if not exists community_portrait text
   check (length(community_portrait) <= 44000);
+alter table public.elitex_profiles
+  add column if not exists community_username text check(community_username ~ '^[a-z0-9_]{3,40}$'),
+  add column if not exists community_details jsonb not null default '{}',
+  add column if not exists community_mentor boolean not null default false,
+  add column if not exists community_student boolean not null default false;
+create unique index if not exists elitex_community_username_unique
+  on public.elitex_profiles(community_username);
 create table if not exists public.elitex_community_analysts (
   user_id uuid primary key references auth.users(id) on delete cascade,
   granted_at timestamptz not null default now()
@@ -196,14 +203,85 @@ begin
     return jsonb_build_object('ok',true);
   end if;
 
+  if operation='profile_roles' then
+    if not is_admin then raise sqlstate 'PT403' using message='Apenas administradores gerenciam papéis.'; end if;
+    return coalesce((select jsonb_agg(jsonb_build_object('id',id,'mentor',community_mentor,'student',community_student))
+      from public.elitex_profiles where community_mentor or community_student),'[]');
+  end if;
+  if operation='grant_profile_role' then
+    if not is_admin then raise sqlstate 'PT403' using message='Apenas administradores gerenciam papéis.'; end if;
+    if payload->>'role' not in ('mentor','student') or analyst is null then
+      raise sqlstate 'PT400' using message='Selecione um papel e uma conta.';
+    end if;
+    update public.elitex_profiles set
+      community_mentor=case when payload->>'role'='mentor' then (payload->>'enabled')::boolean else community_mentor end,
+      community_student=case when payload->>'role'='student' then (payload->>'enabled')::boolean else community_student end
+      where id=analyst and role='member';
+    if not found then raise sqlstate 'PT400' using message='Selecione uma conta de membro.'; end if;
+    insert into public.elitex_admin_audit(actor_id,user_id,action)
+      values(viewer,analyst,'community_' || (payload->>'role') || case when (payload->>'enabled')::boolean then '_granted' else '_revoked' end);
+    return '{"ok":true}'::jsonb;
+  end if;
+
+  if operation='public_profile' then
+    select p.id into signal_id from public.elitex_profiles p
+      where (p.id=signal_id or p.community_username=payload->>'username')
+        and public.elitex_community_actor_active(p.id);
+    if signal_id is null then raise sqlstate 'PT404' using message='Perfil indisponível.'; end if;
+    select jsonb_build_object(
+      'id',p.id,'name',coalesce(p.community_name,nullif(btrim(p.name),''),'Trader SMC Elite'),
+      'username',p.community_username,'admin',p.role='admin',
+      'official',exists(select 1 from public.elitex_community_analysts a where a.user_id=p.id),
+      'mentor',p.community_mentor,'student',p.community_student,
+      'bio',case when p.community_details#>>'{privacy,bio}' is distinct from 'false' then p.community_bio end,
+      'portrait',case when p.community_details#>>'{privacy,portrait}' is distinct from 'false' then md5(p.community_portrait) end,
+      'country',case when p.community_details#>>'{privacy,country}'='true' then p.community_details->>'country' end,
+      'city',case when p.community_details#>>'{privacy,city}'='true' then p.community_details->>'city' end,
+      'profession',case when p.community_details#>>'{privacy,profession}'='true' then p.community_details->>'profession' end,
+      'birthday',case when p.community_details#>>'{privacy,birthday}'='true' then substring(p.community_details->>'birthDate',6,5) end,
+      'goal',case when p.community_details#>>'{privacy,goal}'='true' then p.community_details->>'goal' end,
+      'trading',case when p.community_details#>>'{privacy,trading}'='true' then
+        jsonb_build_object('level',p.community_details->>'level','duration',p.community_details->>'duration',
+          'markets',p.community_details->'markets','styles',p.community_details->'styles','strategies',p.community_details->'strategies') end,
+      'following',exists(select 1 from public.elitex_community_follows f where f.follower_id=viewer and f.analyst_id=p.id),
+      'analyses',coalesce((select jsonb_agg(to_jsonb(a) order by a.created_at desc,a.id desc) from (
+        select s.id,s.title,s.status,s.created_at,s.closed_at from public.elitex_community_signals s
+          where s.author_id=p.id order by s.created_at desc,s.id desc limit 100
+      ) a),'[]'),
+      'activity',coalesce(p.community_details#>>'{privacy,activity}'='true',false),
+      'questions',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc,q.id desc) from (
+        select c.id,c.created_at,s.id as signal_id,s.title from public.elitex_community_comments c
+        join public.elitex_community_signals s on s.id=c.signal_id
+        where c.user_id=p.id and p.community_details#>>'{privacy,activity}'='true' order by c.created_at desc,c.id desc limit 50
+      ) q),'[]'),
+      'achievements',coalesce((select jsonb_agg(distinct jsonb_build_object('title',c->>'description','issuedAt',c->>'issuedAt'))
+        from public.elitex_workspaces w
+        cross join lateral jsonb_array_elements(
+          jsonb_build_array(w.data) || coalesce((select jsonb_agg(a->'data')
+            from jsonb_array_elements(case when jsonb_typeof(w.data#>'{tradingAccounts,additional}')='array'
+              then w.data#>'{tradingAccounts,additional}' else '[]'::jsonb end) a),'[]'::jsonb)
+        ) account
+        cross join lateral jsonb_array_elements(case when jsonb_typeof(account#>'{growth,certificates}')='array'
+          then account#>'{growth,certificates}' else '[]'::jsonb end) c
+        where w.user_id=p.id and c->>'status'='valid' and (p.community_details->'certificates') ? (c->>'id')),'[]')
+    ) into response from public.elitex_profiles p where p.id=signal_id;
+    return response;
+  end if;
+
   if operation='save_profile' then
+    begin
     update public.elitex_profiles p set community_name=payload->>'name', community_bio=payload->>'bio',
+      community_username=coalesce(payload->>'username',p.community_username),
+      community_details=coalesce(payload->'details',p.community_details),
       community_portrait=case when payload ? 'portrait' then payload->>'portrait' else p.community_portrait end
       where p.id=viewer;
+    exception when unique_violation then
+      raise sqlstate 'PT409' using message='Esse nome de usuário já está em uso.';
+    end;
   end if;
   if operation in ('save_profile','my_profile') then
     return (select jsonb_build_object('id',p.id,'name',p.community_name,'bio',p.community_bio,
-      'portrait',md5(p.community_portrait)) from public.elitex_profiles p where p.id=viewer);
+      'portrait',md5(p.community_portrait),'username',p.community_username,'details',p.community_details) from public.elitex_profiles p where p.id=viewer);
   end if;
   if operation='set_portrait' then
     if not can_publish then raise sqlstate 'PT403' using message='A foto da Comunidade é exclusiva dos analistas autorizados.'; end if;
@@ -215,7 +293,7 @@ begin
       from public.elitex_profiles p
       where p.id=signal_id and p.community_portrait is not null
         and public.elitex_community_actor_active(p.id)
-        and (p.id=viewer or p.role='admin' or exists(select 1 from public.elitex_community_analysts a where a.user_id=p.id));
+        and (p.id=viewer or p.community_details#>>'{privacy,portrait}' is distinct from 'false');
     if response is null then raise sqlstate 'PT404' using message='Foto indisponível.'; end if;
     return response;
   end if;
@@ -235,8 +313,10 @@ begin
     select count(*), count(*) filter (where result_r>0) into total_closed,total_won
       from public.elitex_community_signals where status='finalized' and result_r is not null and closed_at>=now()-interval '7 days';
     with directory as (
-      select p.id,coalesce(p.community_name,nullif(btrim(p.name),''),'Analista SMC Elite') as name,p.community_bio as bio,p.role='admin' as admin,
-        md5(p.community_portrait) as portrait,
+      select p.id,coalesce(p.community_name,nullif(btrim(p.name),''),'Analista SMC Elite') as name,p.community_username as username,
+        case when p.community_details#>>'{privacy,bio}' is distinct from 'false' then p.community_bio end as bio,p.role='admin' as admin,
+        exists(select 1 from public.elitex_community_analysts a where a.user_id=p.id) as official,
+        case when p.community_details#>>'{privacy,portrait}' is distinct from 'false' then md5(p.community_portrait) end as portrait,
         exists(select 1 from public.elitex_community_presence presence
           where presence.user_id=p.id and presence.seen_at>now()-interval '5 minutes') as online,
         exists(select 1 from public.elitex_community_follows f where f.follower_id=viewer and f.analyst_id=p.id) as following
@@ -265,7 +345,7 @@ begin
     ), rows as (
       select to_jsonb(s) || jsonb_build_object(
         'author_name',coalesce(d.name,s.author_name),
-        'authorAdmin',coalesce(d.admin,false),
+        'authorAdmin',coalesce(d.admin,false),'username',d.username,'official',coalesce(d.official,false),
         'portrait',d.portrait,
         'verified',d.id is not null,
         'canManage',is_admin or (can_publish and s.author_id=viewer),
@@ -275,9 +355,12 @@ begin
         'saved',exists(select 1 from public.elitex_community_reactions r where r.signal_id=s.id and r.kind='save' and r.user_id=viewer),
         'comments',(select count(*) from public.elitex_community_comments c where c.signal_id=s.id),
         'commentPreview',coalesce((select jsonb_agg(to_jsonb(recent) order by recent.created_at desc,recent.id desc) from (
-          select c.id,c.author_name,left(c.message,240) || case when length(c.message)>240 then '…' else '' end as message,c.created_at
-          from public.elitex_community_comments c where c.signal_id=s.id
-          order by c.created_at desc,c.id desc limit 5
+          select c.id,coalesce(cp.community_name,nullif(btrim(cp.name),''),c.author_name) as author_name,
+          cp.id as author_id,cp.community_username as username,
+          case when cp.community_details#>>'{privacy,portrait}' is distinct from 'false' then md5(cp.community_portrait) end as portrait,
+          exists(select 1 from public.elitex_community_analysts ca where ca.user_id=cp.id) as official,left(c.message,240) || case when length(c.message)>240 then '…' else '' end as message,c.created_at
+          from public.elitex_community_comments c left join public.elitex_profiles cp on cp.id=c.user_id and public.elitex_community_actor_active(cp.id)
+          where c.signal_id=s.id order by c.created_at desc,c.id desc limit 5
         ) recent),'[]')
       ) as item, case when feed_view='closed' then s.closed_at else s.created_at end as sorted_at, s.id
       from page s left join directory d on d.id=s.author_id
@@ -318,10 +401,7 @@ begin
 
   if operation='follow' then
     if (payload->>'enabled')::boolean then
-      if analyst is not distinct from viewer or not public.elitex_community_actor_active(analyst) or not (
-        exists(select 1 from public.elitex_community_analysts where user_id=analyst)
-        or exists(select 1 from public.elitex_profiles where id=analyst and role='admin')
-      ) then raise sqlstate 'PT400' using message='Este perfil não está disponível para acompanhar.'; end if;
+      if analyst is not distinct from viewer or not public.elitex_community_actor_active(analyst) then raise sqlstate 'PT400' using message='Este perfil não está disponível para acompanhar.'; end if;
       insert into public.elitex_community_follows values(viewer,analyst) on conflict do nothing;
     else
       delete from public.elitex_community_follows where follower_id=viewer and analyst_id=analyst;
@@ -349,9 +429,12 @@ begin
   end if;
   if operation='comments' then
     return coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at,c.id) from (
-      select id,author_name,message,created_at,coalesce(c.user_id=viewer,false) as "canDelete"
-      from public.elitex_community_comments c where c.signal_id=signal.id
-      order by created_at desc,id desc limit 100
+      select c.id,coalesce(cp.community_name,nullif(btrim(cp.name),''),c.author_name) as author_name,
+          cp.id as author_id,cp.community_username as username,
+          case when cp.community_details#>>'{privacy,portrait}' is distinct from 'false' then md5(cp.community_portrait) end as portrait,
+          exists(select 1 from public.elitex_community_analysts ca where ca.user_id=cp.id) as official,c.message,c.created_at,coalesce(c.user_id=viewer,false) as "canDelete"
+      from public.elitex_community_comments c left join public.elitex_profiles cp on cp.id=c.user_id and public.elitex_community_actor_active(cp.id)
+      where c.signal_id=signal.id order by created_at desc,id desc limit 100
     ) c),'[]');
   end if;
   if operation='comment' then

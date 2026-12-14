@@ -149,7 +149,9 @@ aq("account-email").addEventListener("input", accountUpdateSubmit);
 function accountAccess(user) {
   if (user?.status === "active") {
     const signal = new URLSearchParams(location.search).get("signal");
-    location.replace(signal && /^[a-f0-9-]{36}$/i.test(signal) ? "/?signal=" + signal : "/");
+    const profile = new URLSearchParams(location.search).get("profile") || "";
+    location.replace(signal && /^[a-f0-9-]{36}$/i.test(signal) ? "/?signal=" + signal :
+      /^[a-z0-9_]{3,40}$|^[a-f0-9-]{36}$/i.test(profile) ? "/?profile=" + encodeURIComponent(profile) : "/");
     return;
   }
   aq("account-content").hidden = true;

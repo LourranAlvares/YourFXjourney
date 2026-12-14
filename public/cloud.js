@@ -241,7 +241,7 @@ async function eliteCloudBoot() {
     const user = taConnection.user;
     if (!taConnection.authenticated || !user || user.status !== "active") {
       const signal = communitySignalFromUrl();
-      location.replace(signal ? "/account?signal=" + signal : "/account");
+      location.replace(signal ? "/account?signal=" + signal : communityProfileTarget() ? "/account?profile=" + encodeURIComponent(communityProfileTarget()) : "/account");
       return;
     }
     eliteCloud.user = user;
@@ -301,6 +301,8 @@ async function eliteCloudBoot() {
     );
     taRestoreTab();
     communityInitialLink();
+    const targetProfile = communityProfileTarget();
+    if (targetProfile && !communitySignalFromUrl()) tab = "community";
     R();
     if (eliteCloud.pending && !eliteCloud.conflict) eliteCloudFlush();
   } catch (e) {
@@ -419,13 +421,14 @@ function eliteCloudSettingsPanel() {
 function vSettings() {
   const html = vSettingsLegacy();
   if (!CLOUD_BOOT) return html;
-  const routine =
-    html.split('</section><section class="card">')[0] + "</section>";
+  const routine = html.split('</section><section class="card">')[0] + "</section>";
   return (
-    '<section class="card"><h2>Perfil</h2><p>Personalize seu nome público, sua bio e sua foto na Comunidade.</p><button class="b s" onclick="communityOpenProfile()">Editar perfil</button></section>' +
-    eliteCloudSettingsPanel() +
-    routine +
-    `<section class="card"><h2>Serviços conectados</h2><p>As chaves ficam no servidor e não são expostas à sua conta.</p><div class="ta-service-grid">${[
+    '<div class="smc-settings"><nav class="card smc-settings-nav" aria-label="Seções das configurações">' +
+    '<a href="#settings-profile">Perfil</a><a href="#settings-account">Conta e nuvem</a><a href="#settings-routine">Rotina</a><a href="#settings-services">Serviços</a></nav><div class="smc-settings-content">' +
+    '<section id="settings-profile" class="card"><div class="section-head"><div><h2>Perfil na Comunidade</h2><p>Edite sua identidade pública e escolha quais informações compartilhar.</p></div><button class="b" onclick="communityOpenProfile()">Editar Perfil</button></div></section>' +
+    '<div id="settings-account">' + eliteCloudSettingsPanel() + '</div>' +
+    '<div id="settings-routine">' + routine + '</div>' +
+    `<section id="settings-services" class="card"><h2>Serviços conectados</h2><p>As chaves ficam no servidor e não são expostas à sua conta.</p><div class="ta-service-grid">${[
       ["ai", "SMC Elite Analyst · IA"],
       ["economicCalendar", "Notícias"],
       ["marketConditions", "Dados de mercado"],
@@ -434,7 +437,7 @@ function vSettings() {
         ([key, label]) =>
           `<div><span>${label}</span><b>${taConnection.services?.[key] ? "Configurado · validação na consulta" : "Indisponível"}</b></div>`,
       )
-      .join("")}</div></section>`
+      .join("")}</div></section></div></div>`
   );
 }
 async function eliteCloudVersions() {

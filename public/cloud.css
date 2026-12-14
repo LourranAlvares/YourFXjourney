@@ -393,3 +393,23 @@
   align-items: center;
   gap: 6px 12px;
 }
+
+.smc-settings {
+  display: grid;
+  grid-template-columns: minmax(135px, 200px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.smc-settings-content { display: grid; gap: 12px; min-width: 0; }
+.smc-settings-nav { display: grid; gap: 3px; }
+.smc-settings-nav a {
+  padding: 8px;
+  border-radius: 6px;
+  color: #cbe6f4;
+}
+.smc-settings-nav a:hover, .smc-settings-nav a:focus-visible { background: #10314b; color: #91eaff; }
+.smc-settings [id^="settings-"] { scroll-margin-top: 90px; }
+@media (max-width: 760px) {
+  .smc-settings { grid-template-columns: minmax(0, 1fr); }
+  .smc-settings-nav { display: flex; flex-wrap: wrap; }
+}

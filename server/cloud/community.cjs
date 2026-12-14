@@ -67,11 +67,55 @@ function imageBytes(value, purpose, maxBytes) {
       !{ png, jpeg, webp }[format]) invalid("Imagem inválida. Escolha outro arquivo.");
   return { bytes, type: "image/" + format };
 }
+const profileOptions = {
+  level: ["Iniciante", "Intermediário", "Avançado"],
+  duration: ["Menos de 1 ano", "1–2 anos", "3–5 anos", "Mais de 5 anos"],
+  markets: ["Forex", "Índices", "Commodities", "Criptomoedas", "Ações", "Outros"],
+  styles: ["Scalping", "Day Trading", "Swing Trading", "Position Trading"],
+  strategies: ["SMC", "ICT", "Wyckoff", "Price Action", "Supply & Demand", "Análise Técnica Clássica", "Outras"],
+};
+function profileUsername(value) {
+  const username = text(value, 3, 41).replace(/^@/, "").toLowerCase();
+  if (!/^[a-z0-9_]{3,40}$/.test(username)) invalid("Use 3 a 40 letras A–Z, números ou sublinhados no username.");
+  return username;
+}
+function profileDetails(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) invalid("Confira os dados do perfil.");
+  const details = {};
+  for (const [key, limit] of Object.entries({ country: 80, city: 80, profession: 100, goal: 500 }))
+    details[key] = text(value[key] ?? "", 0, limit);
+  const birth = text(value.birthDate ?? "", 0, 10);
+  if (birth) {
+    const ms = Date.parse(birth + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birth) || !Number.isFinite(ms) ||
+        new Date(ms).toISOString().slice(0, 10) !== birth || ms > Date.now() || +birth.slice(0, 4) < 1900)
+      invalid("Informe uma data de nascimento válida.");
+  }
+  details.birthDate = birth;
+  for (const key of ["level", "duration"]) details[key] = value[key] ? choice(value[key], profileOptions[key]) : "";
+  for (const key of ["markets", "styles", "strategies"]) {
+    const values = value[key] ?? [];
+    if (!Array.isArray(values) || values.length > profileOptions[key].length) invalid();
+    details[key] = [...new Set(values.map((item) => choice(item, profileOptions[key])))];
+  }
+  details.privacy = {};
+  for (const key of ["bio", "portrait", "country", "city", "profession", "birthday", "goal", "trading", "activity"])
+    details.privacy[key] = flag(value.privacy?.[key] ?? ["bio", "portrait"].includes(key));
+  const certificates = value.certificates ?? [];
+  if (!Array.isArray(certificates) || certificates.length > 100) invalid();
+  details.certificates = [...new Set(certificates.map((code) => {
+    if (typeof code !== "string" || !/^SMC-[A-F0-9-]{36}$/i.test(code)) invalid();
+    return code;
+  }))];
+  return details;
+}
 function readCommand(params) {
   const action = params.get("action") || "feed";
   if (["comments", "chart", "portrait"].includes(action))
     return { action, payload: { id: id(params.get("id")) } };
-  if (["roles", "live", "live_settings", "my_profile", "notifications"].includes(action)) return { action, payload: {} };
+  if (action === "public_profile")
+    return { action, payload: params.has("id") ? { id: id(params.get("id")) } : { username: profileUsername(params.get("username")) } };
+  if (["profile_roles", "roles", "live", "live_settings", "my_profile", "notifications"].includes(action)) return { action, payload: {} };
   choice(action, ["feed"]);
   const optional = (key, parser) => params.get(key) ? parser(params.get(key)) : undefined;
   const offset = Number(params.get("offset") || 0);
@@ -147,13 +191,22 @@ function writeCommand(data) {
     case "presence":
       payload = {};
       break;
-    case "save_profile":
-      payload = { name: text(data.name, 0, 80) || null, bio: text(data.bio, 0, 500) };
+    case "grant_profile_role":
+      payload = { analyst: id(data.analyst), role: choice(data.role, ["mentor", "student"]), enabled: flag(data.enabled) };
+      break;
+    case "save_profile": {
+      const extended = Object.hasOwn(data, "details") || Object.hasOwn(data, "username");
+      payload = { name: text(data.name, extended ? 1 : 0, 80) || null, bio: text(data.bio, 0, 300) };
+      if (extended) {
+        payload.username = profileUsername(data.username);
+        payload.details = profileDetails(data.details);
+      }
       if (Object.hasOwn(data, "portrait")) {
         if (data.portrait !== null) imageBytes(data.portrait, "uma foto", 32000);
         payload.portrait = data.portrait;
       }
       break;
+    }
     case "set_portrait":
       if (data.portrait !== null) imageBytes(data.portrait, "uma foto", 32000);
       payload = { portrait: data.portrait };
@@ -166,7 +219,7 @@ function writeCommand(data) {
 function createCommunity({ request, admin }) {
   return async function community(current, method, input) {
     const command = method === "GET" ? readCommand(input) : writeCommand(input);
-    if (["roles", "grant", "live_settings", "start_live", "end_live"].includes(command.action)) admin(current);
+    if (["profile_roles", "grant_profile_role", "roles", "grant", "live_settings", "start_live", "end_live"].includes(command.action)) admin(current);
     const result = await request("/rest/v1/rpc/elitex_community", {
       admin: true,
       method: "POST",
