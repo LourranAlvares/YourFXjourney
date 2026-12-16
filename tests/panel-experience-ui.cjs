@@ -158,6 +158,7 @@ const assert = require("node:assert/strict"),
     assert.equal(await p.evaluate(() => panelModel().s.net), 240);
     assert.equal(await p.evaluate(() => panelModel().cap.balance), 1740);
     await p.reload();
+    await p.evaluate(() => taGo("home"));
     await p.waitForSelector(".smc-home");
     assert.equal(await p.evaluate(() => S.capitalMovements.length), 1);
     for (const width of [320, 390, 760, 1280, 1536, 1920]) {
