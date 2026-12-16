@@ -154,4 +154,40 @@ test("calendar dates, leap days and formatting options are validated", () => {
     }).includes("10:00"),
   );
 });
+const home = {
+  SessionEngine: E,
+  matchMedia: () => ({ addEventListener() {} }),
+  terminalIcon: () => "",
+  esc: value => value,
+  taProfile: () => ({ timezone: "Europe/London" }),
+};
+require("node:vm").runInNewContext(
+  require("node:fs").readFileSync(require.resolve("../public/smc.js"), "utf8"), home,
+);
+const card = time => home.smcMarketSessions(new Date(time));
+test("Home converts each exchange on its own trading date", () => {
+  for (const [date, hours] of [
+    ["2026-01-12", "14:30–21:00"],
+    ["2026-03-09", "13:30–20:00"],
+    ["2026-07-13", "14:30–21:00"],
+    ["2026-10-26", "13:30–20:00"],
+    ["2026-11-02", "14:30–21:00"],
+  ]) {
+    const html = card(date + "T10:00Z");
+    assert.ok(html.includes(hours));
+    assert.ok(html.includes("08:00–16:30"));
+  }
+  assert.ok(card("2026-03-06T22:00Z").includes("13:30–20:00"));
+  assert.ok(card("2026-03-28T12:00Z").includes("01:00–03:30<br>04:30–07:30"));
+});
+test("Home respects opening, closing and Tokyo lunch", () => {
+  const row = (time, index) => card("2026-01-12T" + time + "Z").split("<li>")[index].split("</li>")[0];
+  assert.match(row("14:29", 2), /Em breve/);
+  assert.match(row("14:30", 2), /Aberta/);
+  assert.match(row("21:00", 2), /Fechada/);
+  assert.match(row("00:00", 3), /Aberta.*00:00–02:30<br>03:30–06:30/);
+  assert.match(row("02:30", 3), /Em breve/);
+  assert.match(row("03:30", 3), /Aberta/);
+  assert.match(row("06:30", 3), /Fechada/);
+});
 console.log(`${passed} session-engine tests passed`);

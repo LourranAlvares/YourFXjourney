@@ -26942,25 +26942,29 @@ function smcPrepareSession() {
     <button class="b s" onclick="this.closest('dialog').close();taGo('economic')">Ver calendário</button></div>`);
 }
 
-function smcMarketSessions() {
+function smcMarketSessions(now = new Date()) {
   const zone = taProfile().timezone;
+  // Regular local trading hours, including the Tokyo lunch break.
   const sessions = [
-    ["Londres", "Europe/London", "08:00", "17:00"],
-    ["Nova York", "America/New_York", "08:00", "17:00"],
-    ["Ásia · Tóquio", "Asia/Tokyo", "09:00", "18:00"],
+    ["Londres", "Europe/London", [["08:00", "16:30"]]],
+    ["Nova York", "America/New_York", [["09:30", "16:00"]]],
+    ["Ásia · Tóquio", "Asia/Tokyo", [["09:00", "11:30"], ["12:30", "15:30"]]],
   ];
-  const timeOptions = { hour: "2-digit", minute: "2-digit" };
-  const now = new Date();
-  const content = sessions.map(([label, timezone, start, end]) => {
-    const session = SessionEngine.sessionOverview({ label, timezone, start, end, days: [1, 2, 3, 4, 5] }, now);
-    const active = session.status === "active";
-    const soon = session.configured && !active && session.secondsRemaining <= 3600;
+  const format = instant => SessionEngine.zonedParts(instant, zone).time;
+  const content = sessions.map(([label, timezone, periods]) => {
+    const parts = periods.map(([start, end]) =>
+      SessionEngine.sessionOverview({ label, timezone, start, end, days: [1, 2, 3, 4, 5] }, now)
+    );
+    const active = parts.some(part => part.current);
+    const soon = !active && parts.some(part => part.configured && part.secondsRemaining <= 3600);
     const status = active ? "Aberta" : soon ? "Em breve" : "Fechada";
-    const startAt = soon ? session.nextStartAt : session.startAt;
-    const endAt = soon ? session.nextEndAt : session.endAt;
-    const hours = session.configured
-      ? `${SessionEngine.formatInZone(startAt, zone, timeOptions)}–${SessionEngine.formatInZone(endAt, zone, timeOptions)}`
-      : "—";
+    // After the last close, use the next trading date for every period.
+    const upcoming = parts.at(-1).status === "finished";
+    const hours = parts.map(part => {
+      if (!part.configured) return "—";
+      const interval = upcoming ? part.next : part;
+      return `${format(interval.startAt)}–${format(interval.endAt)}`;
+    }).join("<br>");
     return `<li><b>${label}</b><span class="home-session-status ${active ? "home-session-open" : soon ? "home-session-soon" : ""}">${status}</span><small>${hours}</small></li>`;
   });
   // The globe uses Natural Earth public-domain land geometry.
