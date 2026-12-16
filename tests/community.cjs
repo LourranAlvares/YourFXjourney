@@ -443,10 +443,18 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     assert.equal(await plan.getByText("3,5R", { exact: true }).count(), 1);
     await analysis.getByLabel("Opções da análise").click();
     await analysis.getByRole("button", { name: "Finalizar análise", exact: true }).click();
+    const outcome = p.locator('dialog select[name="scenarioResult"]');
+    assert.equal(await outcome.evaluate(el => el.checkValidity()), false);
+    await outcome.selectOption("not_triggered");
+    await p.getByLabel("Observação (opcional)").fill("Sem confirmação na abertura.");
     await p.getByRole("dialog", { name: "Finalizar análise" }).getByRole("button", { name: "Salvar atualização" }).click();
     await analysis.getByText("Finalizada", { exact: true }).waitFor();
+    await analysis.locator(".community-result").getByText("Não configurou").waitFor();
     const withAnalysis = await (await reader.get("?view=closed")).json();
     assert.equal(withAnalysis.posts.find((item) => item.title === analysisTitle).result_r, null);
+    const archived = withAnalysis.posts.find(item => item.title === analysisTitle);
+    assert.equal(archived.scenarioResult, "not_triggered");
+    assert.equal(archived.update_note, "Sem confirmação na abertura.");
     assert.equal(withAnalysis.summary.winRate, 100);
     assert.match(await analysis.locator(".community-author time").textContent(), /Publicada em \d{2}\/\d{2}\/\d{2,4}.*\d{2}:\d{2}/);
     assert.equal(await analysis.getByText("Encerrada em", { exact: true }).count(), 1);
@@ -459,6 +467,24 @@ const { managementFixture } = require("../server/tests/helpers/management-fixtur
     const afterDelete = await (await reader.get("?view=closed")).json();
     assert.equal(afterDelete.posts.some((item) => item.id === analysisId), false);
     assert.equal(afterDelete.summary.winRate, 100);
+    for (const scenarioResult of ["target", "stop"]) {
+      const id = randomUUID();
+      const original = { action: "publish", id, title: "Plano " + scenarioResult, description: "Contexto original" };
+      assert.equal((await analyst.write(original)).status(), 200);
+      const finish = { action: "status", id, status: "finalized", scenarioResult };
+      assert.equal((await reader.write(finish)).status(), 403);
+      assert.equal((await analyst.write({ ...finish, scenarioResult: "invalid" })).status(), 400);
+      assert.equal((await analyst.write(finish)).status(), 200);
+      for (const [user, view] of [[reader, "closed"], [analyst, "mine"]]) {
+        const archive = await (await user.get("?view=" + view)).json();
+        const saved = archive.posts.find(post => post.id === id);
+        assert.equal(saved.scenarioResult, scenarioResult);
+        assert.equal(saved.description, original.description);
+        assert.equal(saved.result_r, null);
+        assert.ok(saved.closed_at);
+      }
+      assert.equal((await analyst.write({ action: "delete", id })).status(), 200);
+    }
 
     await admin.page.getByRole("button", { name: "Administração", exact: true }).click();
     await account.getByRole("button", { name: "Revogar acesso de analista" }).click();

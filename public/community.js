@@ -5,7 +5,14 @@ const communityStatuses = {
   pending: "Aguardando configuração", active: "Em andamento", finalized: "Finalizada",
   not_triggered: "Não configurou", cancelled: "Cancelada",
 };
-const communityOutcomes = { target: "Alvo atingido", stop: "Stop atingido", breakeven: "Breakeven", manual: "Saída manual" };
+const communityOutcomes = { target: "Take", stop: "Stop", breakeven: "Breakeven", manual: "Saída manual" };
+const communityScenarioResults = { not_triggered: "Não configurou", stop: "Stop", target: "Take" };
+function communityScenarioResult(post) {
+  const key = post.scenarioResult;
+  if (!key) return "";
+  const tone = key === "target" ? "g" : key === "stop" ? "r" : "";
+  return `<p class="community-result">Resultado do cenário <strong class="${tone}">${esc(communityScenarioResults[key])}</strong></p>`;
+}
 const communityTabs = [
   ["feed", "ana", "Feed de Análises"], ["following", "target", "Em Seguimento"],
   ["closed", "rev", "Finalizadas"], ["mine", "people", "Minhas Publicações"],
@@ -247,6 +254,7 @@ function communityCard(post, viewer, online) {
       ${communityAnalysisPlan(post)}
       ${hasPrices ? `<dl class="community-prices">${priceInfo.map(([label, value, tone]) =>
         `<div><dt>${label}</dt><dd class="${tone}">${value === null ? rr.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R" : communityPrice.format(value)}</dd></div>`).join("")}</dl>` : ""}
+      ${communityScenarioResult(post)}
       ${hasResult ? `<p class="community-result"><strong>${esc(communityOutcomes[post.outcome])}</strong><span>Saída ${communityPrice.format(post.exit_price)}</span><b class="${cl(post.result_r)}">${communityR(post.result_r)}</b></p>` : ""}
       ${post.closed_at || post.activation_note || post.update_note ? `<dl class="community-card-history">
         ${post.closed_at ? `<div><dt>Encerrada em</dt><dd><time datetime="${esc(post.closed_at)}">${esc(communityDateTime(post.closed_at))}</time></dd></div>` : ""}
@@ -494,6 +502,7 @@ function communityDetails(id) {
     ${post.activated_at && post.entry != null ? `<div><dt>Configuração confirmada</dt><dd>${esc(new Date(post.activated_at).toLocaleString("pt-BR"))}</dd></div>` : ""}
     ${post.closed_at ? `<div><dt>${esc(communityStatuses[post.status])}</dt><dd>${esc(new Date(post.closed_at).toLocaleString("pt-BR"))}</dd></div>` : ""}</dl>
     ${post.activation_note ? `<p class="community-note">${esc(post.activation_note)}</p>` : ""}
+    ${communityScenarioResult(post)}
     ${post.outcome ? `<p>${esc(communityOutcomes[post.outcome])} · ${communityR(post.result_r)}</p>` : ""}
     ${post.update_note ? `<p class="community-note">${esc(post.update_note)}</p>` : ""}`);
 }
@@ -771,9 +780,12 @@ function communityUpdate(id) {
   const statuses = [["active", "Confirmar configuração e entrada"], ["not_triggered", "Não configurou"], ["cancelled", "Cancelar sinal"]];
   const dialog = communityDialog(hasPrices ? "Atualizar sinal" : "Finalizar análise", `<form class="community-form">
     <p>${esc(post.title)}</p>
-    ${!hasPrices ? "" : active ? `<label>Resultado<select name="outcome" aria-label="Resultado">${communityOption(Object.entries(communityOutcomes))}</select></label>
+    ${!hasPrices ? `<label>Resultado do cenário<select name="scenarioResult" required>
+      <option value="">Selecione o resultado</option>${communityOption(Object.entries(communityScenarioResults))}
+    </select></label>` : active ? `<label>Resultado<select name="outcome" aria-label="Resultado" required><option value="">Selecione o resultado</option>${communityOption(Object.entries(communityOutcomes))}</select></label>
       <div data-manual-exit hidden>${communityPriceInput("exit", "Preço de saída")}</div>` :
       `<label>Novo status<select name="status" aria-label="Novo status">${communityOption(statuses)}</select></label>`}
+    <p>Ao finalizar, a análise e o resultado ficarão disponíveis em Finalizadas e em Minhas Publicações.</p>
     <label>Observação (opcional)<textarea name="note" maxlength="600" rows="3"></textarea></label>
     <p class="community-form-status" role="status"></p><button class="b community-primary" type="submit">Salvar atualização</button>
     </form>`);
@@ -794,7 +806,11 @@ function communityUpdate(id) {
       if (fields.outcome === "manual") fields.exit = communityNumber(fields.exit);
       await communityPost({ ...fields, action: "status", id });
       dialog.close();
-      await communityLoad();
+      if (fields.status === "active") await communityLoad();
+      else {
+        community.filters = {};
+        communitySetView("closed");
+      }
     });
   };
 }

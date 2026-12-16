@@ -128,6 +128,9 @@ function readCommand(params) {
     status: optional("status", (value) => choice(value, statuses)), offset,
   } };
 }
+// The existing RPC reserves outcome for fills with prices. Keep the author's
+// qualitative result and note together in the same atomic close operation.
+const scenarioResults = { not_triggered: "Não configurou", stop: "Stop", target: "Take" };
 function writeCommand(data) {
   const { action } = data;
   let payload;
@@ -160,6 +163,11 @@ function writeCommand(data) {
     case "status": {
       const status = choice(data.status, ["active", "finalized", "not_triggered", "cancelled"]);
       payload = { id: id(data.id), status, note: text(data.note ?? "", 0, 600) };
+      if (data.scenarioResult != null) {
+        if (status !== "finalized" || data.outcome) invalid();
+        const key = choice(data.scenarioResult, Object.keys(scenarioResults));
+        payload.note = ("Resultado do cenário: " + scenarioResults[key] + "\n" + payload.note).trimEnd();
+      }
       if (status === "finalized" && data.outcome) {
         payload.outcome = choice(data.outcome, ["target", "stop", "breakeven", "manual"]);
         if (payload.outcome === "manual") payload.exit = price(data.exit);
@@ -227,6 +235,15 @@ function createCommunity({ request, admin }) {
     });
     if (command.action === "chart") return { image: imageBytes(result?.chart, "um gráfico", 360000) };
     if (command.action === "portrait") return { image: imageBytes(result?.image, "uma foto", 32000) };
+    for (const post of result?.posts || []) {
+      if (post.entry != null || post.status !== "finalized") continue;
+      const [header, ...lines] = (post.update_note || "").split("\n");
+      const key = Object.keys(scenarioResults).find(k => header === "Resultado do cenário: " + scenarioResults[k]);
+      if (key) {
+        post.scenarioResult = key;
+        post.update_note = lines.join("\n");
+      }
+    }
     return { result };
   };
 }
