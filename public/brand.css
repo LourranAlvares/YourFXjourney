@@ -1344,3 +1344,15 @@ body.smc-shell .home-overview-card[data-home-card="risk"] .home-card-foot {
   min-height: 0;
   accent-color: var(--gold);
 }
+
+.home-economic-list {
+  max-height: 102px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.smc-home .home-economic-list .home-economic-event b {
+  padding-inline: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
+}

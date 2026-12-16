@@ -274,12 +274,12 @@ function smcEconomicCard() {
   const empty = !connection.ready ? connection.text
     : request.status === "loading" ? "Consultando o calendário…"
     : request.status === "error" ? "Calendário indisponível. Abra o calendário para tentar novamente."
-    : "Nenhum próximo evento na cobertura disponível.";
+    : "Nenhum próximo evento de médio ou alto impacto na cobertura disponível.";
   return smcHomeCard("cal", "Próximos Eventos Econômicos",
-    events.length ? events.map((e) => `<button class="reference-event home-economic-event" data-time="${esc(e.time)}" data-currency="${esc(e.currency)}" onclick="taOpenUpcomingEvent(this.dataset.time,this.dataset.currency)">
-      <b class="impact-${["high", "medium", "low"].includes(e.impact) ? e.impact : "unknown"}">${{ high: "Alto", medium: "Médio", low: "Baixo" }[e.impact] || "—"}</b>
+    events.length ? `<div class="home-economic-list">${events.map((e) => `<button class="reference-event home-economic-event" data-time="${esc(e.time)}" data-currency="${esc(e.currency)}" onclick="taOpenUpcomingEvent(this.dataset.time,this.dataset.currency)">
+      <b class="impact-${e.impact}" role="img" aria-label="Impacto ${e.impact === "high" ? "alto" : "médio"}" title="Impacto ${e.impact === "high" ? "alto" : "médio"}">${taEventStars(e.impact)}</b>
       <span>${esc(e.currency)} · ${esc(e.name)}</span><time>${esc(taDailyFormatTime(e.time, SessionEngine.zonedParts(new Date(e.time), taProfile().timezone).date === taDailyDate() ? undefined : { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</time>
-    </button>`).join("") : `<p>${esc(empty)}</p>`,
+    </button>`).join("")}</div>` : `<p>${esc(empty)}</p>`,
     '<button onclick="taGo(\'economic\')">Ver todos</button>');
 }
 
@@ -527,4 +527,15 @@ function filt() {
   return `<details class="smc-filters-disclosure" data-view="${esc(tab)}" ${smcFilterDisclosure.get(tab) ? "open" : ""} ontoggle="smcRememberFilters(this)"><summary><span class="smc-filter-label">${terminalIcon("filter")}<b>Filtros</b>${changed ? '<i aria-label="Filtros ativos"></i>' : ""}</span><span class="smc-filter-summary">${active.map(esc).join(" · ")}</span><span class="smc-filter-chevron" aria-hidden="true">⌄</span></summary><div class="smc-filter-fields">${filterFields()}${tab === "dash" ? smcDashboardFilterControls(ft()) : ""}</div></details>`;
 }
 
-function smcSessionUpcomingEvents(){const currencies=taDailyCurrencies(),all=taUpcomingEvents(100),relevant=all.filter(e=>e.currency==='ALL'||currencies.includes(e.currency)),source=relevant.length?relevant:all;return source.sort((a,b)=>Number(taDailyEventWindow(b).withinSession)-Number(taDailyEventWindow(a).withinSession)||taDailyEventTime(a)-taDailyEventTime(b)).slice(0,3)}
+function smcSessionUpcomingEvents() {
+  const currencies = taDailyCurrencies();
+  const all = taUpcomingEvents(Infinity).filter(e => e.impact === "high" || e.impact === "medium");
+  const relevant = all.filter(e => e.currency === "ALL" || currencies.includes(e.currency));
+  const source = relevant.length ? relevant : all;
+  // Keep chronological order inside each group without dropping later releases.
+  const inside = [], outside = [];
+  for (const event of source) {
+    (taDailyEventWindow(event).withinSession ? inside : outside).push(event);
+  }
+  return inside.concat(outside);
+}

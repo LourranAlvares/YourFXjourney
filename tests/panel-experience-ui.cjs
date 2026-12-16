@@ -63,6 +63,17 @@ const assert = require("node:assert/strict"),
     await p.evaluate(()=>{taDailyState.requests.set(taDailyKey('events',taDailyDate()),{data:{events:[{id:'outside',name:'JPY fixture',currency:'JPY',time:'2026-10-31T12:30Z',impact:'high'},...['13','14','15'].map(h=>({id:h,name:'USD fixture '+h,currency:'USD',time:'2026-10-31T'+h+':00Z',impact:'high'}))]}});R()});
     assert.equal(await p.locator(".home-economic-event").count(), 3);
     assert(!(await p.locator('[data-home-card="cal"]').innerText()).includes("JPY fixture"));
+
+    await p.evaluate(() => {
+      taDailyRequestState("events", taDailyDate()).data.events.push({
+        id: "medium", name: "USD medium", currency: "USD",
+        time: "2026-10-31T16:00Z", impact: "medium",
+      });
+      R();
+    });
+    assert.deepEqual(await p.locator(".home-economic-event b").allTextContents(),
+      ["★★★", "★★★", "★★★", "★★"]);
+    assert.match(await p.evaluate(() => taDailyEventList(taDailyEvents())), /★★<\/span> Médio/);
     await p.locator(".home-more summary").click();
     assert.deepEqual(await p.locator(".home-asset-columns>span").allTextContents(),["Ativo","Variação do dia (%)","Volatilidade"]);
     assert.match(await p.locator(".smc-assets-card>.muted-note").innerText(),/não indica direção/);

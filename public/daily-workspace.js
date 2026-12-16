@@ -361,6 +361,9 @@ function taDailyAvailability(kind, date) {
     return '<p class="ta-unavailable">Esta data está fora dos dias cobertos pelo provedor disponível. Não é possível confirmar os eventos deste dia.</p>';
   return "";
 }
+function taEventStars(impact) {
+  return impact === "high" ? "★★★" : impact === "medium" ? "★★" : impact === "low" ? "★" : "";
+}
 function taDailyEventList(events, compact = false) {
   const list = compact
     ? events
@@ -389,7 +392,7 @@ function taDailyEventList(events, compact = false) {
       const elapsed = taDailyTimeLeft(e.time),
         flag =
           typeof eliteNewsFlag === "function" ? eliteNewsFlag(e.currency) : "";
-      return `<article class="ta-event ${high ? "ta-event-high" : ""}"><div class="ta-event-time"><b>${esc(taDailyFormatTime(e.time))}</b><small title="${esc(elapsed)}">${esc(elapsed === "Agora / já divulgado" ? "Divulgado" : elapsed)}</small></div><div class="ta-event-info"><div class="ta-event-heading"><span class="ta-event-currency">${flag}<span>${esc(e.currency || "—")}</span></span><strong>${esc(e.name)}</strong></div><div class="ta-event-meta"><span class="ta-event-impact impact-${["high", "medium", "low"].includes(e.impact) ? e.impact : "unknown"}">${esc(impact)}</span>${high && window.withinSession ? `<span class="ta-event-warning">Atenção na sessão${window.caution ? " · cautela" : ""}</span>` : window.caution ? '<span class="ta-event-warning">Janela de cautela</span>' : window.withinSession ? "<span>Durante sua sessão</span>" : ""}</div>${compact ? "" : `<div class="ta-event-values"><span>Anterior <b>${esc(e.previous ?? "—")}</b></span><span>Previsão <b>${esc(e.forecast ?? "—")}</b></span><span>Atual <b>${esc(e.actual ?? "—")}</b></span></div>`}</div></article>`;
+      return `<article class="ta-event ${high ? "ta-event-high" : ""}"><div class="ta-event-time"><b>${esc(taDailyFormatTime(e.time))}</b><small title="${esc(elapsed)}">${esc(elapsed === "Agora / já divulgado" ? "Divulgado" : elapsed)}</small></div><div class="ta-event-info"><div class="ta-event-heading"><span class="ta-event-currency">${flag}<span>${esc(e.currency || "—")}</span></span><strong>${esc(e.name)}</strong></div><div class="ta-event-meta"><span class="ta-event-impact impact-${["high", "medium", "low"].includes(e.impact) ? e.impact : "unknown"}"><span aria-hidden="true">${taEventStars(e.impact)}</span> ${esc(impact)}</span>${high && window.withinSession ? `<span class="ta-event-warning">Atenção na sessão${window.caution ? " · cautela" : ""}</span>` : window.caution ? '<span class="ta-event-warning">Janela de cautela</span>' : window.withinSession ? "<span>Durante sua sessão</span>" : ""}</div>${compact ? "" : `<div class="ta-event-values"><span>Anterior <b>${esc(e.previous ?? "—")}</b></span><span>Previsão <b>${esc(e.forecast ?? "—")}</b></span><span>Atual <b>${esc(e.actual ?? "—")}</b></span></div>`}</div></article>`;
     })
     .join("")}</div>`;
 }

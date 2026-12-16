@@ -16315,6 +16315,18 @@ body.smc-shell .home-overview-card[data-home-card="risk"] .home-card-foot {
   min-height: 0;
   accent-color: var(--gold);
 }
+
+.home-economic-list {
+  max-height: 102px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.smc-home .home-economic-list .home-economic-event b {
+  padding-inline: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 12px;
+}
 </style><style>body.smc-shell #main .community-workspace {
   --community-border: #17415e;
   --community-cyan: #27dcff;
@@ -18524,6 +18536,9 @@ function taDailyAvailability(kind, date) {
     return '<p class="ta-unavailable">Esta data está fora dos dias cobertos pelo provedor disponível. Não é possível confirmar os eventos deste dia.</p>';
   return "";
 }
+function taEventStars(impact) {
+  return impact === "high" ? "★★★" : impact === "medium" ? "★★" : impact === "low" ? "★" : "";
+}
 function taDailyEventList(events, compact = false) {
   const list = compact
     ? events
@@ -18552,7 +18567,7 @@ function taDailyEventList(events, compact = false) {
       const elapsed = taDailyTimeLeft(e.time),
         flag =
           typeof eliteNewsFlag === "function" ? eliteNewsFlag(e.currency) : "";
-      return `<article class="ta-event ${high ? "ta-event-high" : ""}"><div class="ta-event-time"><b>${esc(taDailyFormatTime(e.time))}</b><small title="${esc(elapsed)}">${esc(elapsed === "Agora / já divulgado" ? "Divulgado" : elapsed)}</small></div><div class="ta-event-info"><div class="ta-event-heading"><span class="ta-event-currency">${flag}<span>${esc(e.currency || "—")}</span></span><strong>${esc(e.name)}</strong></div><div class="ta-event-meta"><span class="ta-event-impact impact-${["high", "medium", "low"].includes(e.impact) ? e.impact : "unknown"}">${esc(impact)}</span>${high && window.withinSession ? `<span class="ta-event-warning">Atenção na sessão${window.caution ? " · cautela" : ""}</span>` : window.caution ? '<span class="ta-event-warning">Janela de cautela</span>' : window.withinSession ? "<span>Durante sua sessão</span>" : ""}</div>${compact ? "" : `<div class="ta-event-values"><span>Anterior <b>${esc(e.previous ?? "—")}</b></span><span>Previsão <b>${esc(e.forecast ?? "—")}</b></span><span>Atual <b>${esc(e.actual ?? "—")}</b></span></div>`}</div></article>`;
+      return `<article class="ta-event ${high ? "ta-event-high" : ""}"><div class="ta-event-time"><b>${esc(taDailyFormatTime(e.time))}</b><small title="${esc(elapsed)}">${esc(elapsed === "Agora / já divulgado" ? "Divulgado" : elapsed)}</small></div><div class="ta-event-info"><div class="ta-event-heading"><span class="ta-event-currency">${flag}<span>${esc(e.currency || "—")}</span></span><strong>${esc(e.name)}</strong></div><div class="ta-event-meta"><span class="ta-event-impact impact-${["high", "medium", "low"].includes(e.impact) ? e.impact : "unknown"}"><span aria-hidden="true">${taEventStars(e.impact)}</span> ${esc(impact)}</span>${high && window.withinSession ? `<span class="ta-event-warning">Atenção na sessão${window.caution ? " · cautela" : ""}</span>` : window.caution ? '<span class="ta-event-warning">Janela de cautela</span>' : window.withinSession ? "<span>Durante sua sessão</span>" : ""}</div>${compact ? "" : `<div class="ta-event-values"><span>Anterior <b>${esc(e.previous ?? "—")}</b></span><span>Previsão <b>${esc(e.forecast ?? "—")}</b></span><span>Atual <b>${esc(e.actual ?? "—")}</b></span></div>`}</div></article>`;
     })
     .join("")}</div>`;
 }
@@ -27079,12 +27094,12 @@ function smcEconomicCard() {
   const empty = !connection.ready ? connection.text
     : request.status === "loading" ? "Consultando o calendário…"
     : request.status === "error" ? "Calendário indisponível. Abra o calendário para tentar novamente."
-    : "Nenhum próximo evento na cobertura disponível.";
+    : "Nenhum próximo evento de médio ou alto impacto na cobertura disponível.";
   return smcHomeCard("cal", "Próximos Eventos Econômicos",
-    events.length ? events.map((e) => `<button class="reference-event home-economic-event" data-time="${esc(e.time)}" data-currency="${esc(e.currency)}" onclick="taOpenUpcomingEvent(this.dataset.time,this.dataset.currency)">
-      <b class="impact-${["high", "medium", "low"].includes(e.impact) ? e.impact : "unknown"}">${{ high: "Alto", medium: "Médio", low: "Baixo" }[e.impact] || "—"}</b>
+    events.length ? `<div class="home-economic-list">${events.map((e) => `<button class="reference-event home-economic-event" data-time="${esc(e.time)}" data-currency="${esc(e.currency)}" onclick="taOpenUpcomingEvent(this.dataset.time,this.dataset.currency)">
+      <b class="impact-${e.impact}" role="img" aria-label="Impacto ${e.impact === "high" ? "alto" : "médio"}" title="Impacto ${e.impact === "high" ? "alto" : "médio"}">${taEventStars(e.impact)}</b>
       <span>${esc(e.currency)} · ${esc(e.name)}</span><time>${esc(taDailyFormatTime(e.time, SessionEngine.zonedParts(new Date(e.time), taProfile().timezone).date === taDailyDate() ? undefined : { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</time>
-    </button>`).join("") : `<p>${esc(empty)}</p>`,
+    </button>`).join("")}</div>` : `<p>${esc(empty)}</p>`,
     '<button onclick="taGo(\'economic\')">Ver todos</button>');
 }
 
@@ -27332,7 +27347,18 @@ function filt() {
   return `<details class="smc-filters-disclosure" data-view="${esc(tab)}" ${smcFilterDisclosure.get(tab) ? "open" : ""} ontoggle="smcRememberFilters(this)"><summary><span class="smc-filter-label">${terminalIcon("filter")}<b>Filtros</b>${changed ? '<i aria-label="Filtros ativos"></i>' : ""}</span><span class="smc-filter-summary">${active.map(esc).join(" · ")}</span><span class="smc-filter-chevron" aria-hidden="true">⌄</span></summary><div class="smc-filter-fields">${filterFields()}${tab === "dash" ? smcDashboardFilterControls(ft()) : ""}</div></details>`;
 }
 
-function smcSessionUpcomingEvents(){const currencies=taDailyCurrencies(),all=taUpcomingEvents(100),relevant=all.filter(e=>e.currency==='ALL'||currencies.includes(e.currency)),source=relevant.length?relevant:all;return source.sort((a,b)=>Number(taDailyEventWindow(b).withinSession)-Number(taDailyEventWindow(a).withinSession)||taDailyEventTime(a)-taDailyEventTime(b)).slice(0,3)}
+function smcSessionUpcomingEvents() {
+  const currencies = taDailyCurrencies();
+  const all = taUpcomingEvents(Infinity).filter(e => e.impact === "high" || e.impact === "medium");
+  const relevant = all.filter(e => e.currency === "ALL" || currencies.includes(e.currency));
+  const source = relevant.length ? relevant : all;
+  // Keep chronological order inside each group without dropping later releases.
+  const inside = [], outside = [];
+  for (const event of source) {
+    (taDailyEventWindow(event).withinSession ? inside : outside).push(event);
+  }
+  return inside.concat(outside);
+}
 </script>
 <script>/* Account administration only. Trading data remains private. */
 const smcAdmin = {
