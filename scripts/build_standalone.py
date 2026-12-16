@@ -7,6 +7,7 @@ source=(root/'YourFXjourney.html').read_text()
 # World is paused: the standalone build contains only the main workspace.
 # Cache-busted served reader is still embedded in the offline build.
 source=source.replace('<script src="public/shot-reader.js?v=tv3"></script>', '<script src="public/shot-reader.js"></script>')
+source=source.replace('public/smc.js?v=regular-hours-1', 'public/smc.js')
 source=source.replace('<link rel="stylesheet" href="public/journal-quick.css">', '<style>'+(root/'public/journal-quick.css').read_text()+'</style>')
 source=source.replace('<link rel="stylesheet" href="public/smc-analysis.css">', '<style>'+(root/'public/smc-analysis.css').read_text()+'</style>')
 for name in ['plan-engine','session-engine','daily-workspace','assistant','asset-picker','account-tools','terminal','premium','diary','journal-records','shot-reader','mt5-import','office','trader-review','reference','dashboard','mobile','community','community-profile','notifications','cloud','trading-accounts','smc','management','growth-engine','growth-export','growth','panel-engine','panel','experience-engine','experience','onboarding','plan-drafts','journal-quick','smc-analysis']:
